@@ -1,0 +1,19 @@
+<section class="fixed inset-0 flex -translate-y-24 flex-col
+                items-center justify-center text-center">
+  <h1 class="text-7xl font-bold tracking-tight text-slate-900">
+    ClientCollab 
+  </h1>
+
+  <div class="mt-8 flex justify-center gap-4">
+    <%= link_to "Login",
+    new_user_session_path,
+    class: "bg-blue-600 px-7 py-4 font-semibold text-white
+            transition hover:bg-blue-700" %>
+
+     <%= link_to "Signup",
+    new_user_registration_path,
+    class: "border border-blue-600 px-7 py-4 font-semibold
+            text-blue-600 transition hover:bg-blue-50" %>
+  </div>
+</section>
+
