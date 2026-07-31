@@ -1,5 +1,5 @@
 <section class="fixed inset-0 overflow-y-auto bg-[#FFF7ED]">
-  <div class="mx-auto flex min-h-full w-full max-w-6xl flex-col items-center px-5 py-16 sm:py-20">
+  <div class="mx-auto flex min-h-full w-full max-w-6xl flex-col items-center px-5 py-10 sm:py-12">
     <header class="text-center">
       <h1 class="font-monofett text-[clamp(4rem,7vw,7rem)] leading-none tracking-tight text-slate-900">
         ClientCollab
@@ -31,9 +31,9 @@
       </div>
     </header>
 
-    <section class="mt-14 w-full overflow-hidden rounded-[2rem] border border-orange-800 bg-stone-800 text-orange-50 shadow-2xl shadow-orange-950/20"
+    <section class="mt-10 w-full max-w-5xl overflow-hidden rounded-3xl border border-orange-800 bg-stone-800 text-orange-50 shadow-2xl shadow-orange-950/20"
              aria-label="ClientCollab project progress">
-      <header class="flex flex-col gap-6 border-b border-orange-800 px-6 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+      <header class="flex flex-col gap-4 border-b border-orange-800 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div class="flex items-center gap-4">
           <div class="relative grid size-14 shrink-0 place-items-center rounded-full bg-orange-50 text-xl font-medium text-stone-900">
             X
@@ -56,73 +56,83 @@
         </p>
       </header>
 
-      <div class="grid gap-2 p-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div class="grid min-h-36 place-items-center rounded-xl bg-orange-400 px-4 text-center text-sm font-medium uppercase tracking-[0.08em] text-stone-900 lg:rounded-r">
+      <div class="grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="grid min-h-24 place-items-center rounded-xl bg-orange-400 px-3 text-center text-xs font-medium uppercase tracking-[0.08em] text-stone-900 lg:rounded-r">
           Project setup
         </div>
 
-        <div class="grid min-h-36 place-items-center rounded-xl bg-orange-400 px-4 text-center text-sm font-medium uppercase tracking-[0.08em] text-stone-900 lg:rounded">
+        <div class="grid min-h-24 place-items-center rounded-xl bg-orange-400 px-3 text-center text-xs font-medium uppercase tracking-[0.08em] text-stone-900 lg:rounded">
           Database
         </div>
 
-        <div class="client-tracker-current relative grid min-h-36 place-items-center rounded-xl border-4 border-orange-700 px-4 pt-5 text-center text-sm font-medium uppercase tracking-[0.08em] text-stone-900 lg:rounded"
+        <div class="client-tracker-current relative grid min-h-24 place-items-center rounded-xl border-4 border-orange-700 px-3 pt-4 text-center text-xs font-medium uppercase tracking-[0.08em] text-stone-900 lg:rounded"
              aria-current="step">
-          <span class="absolute top-3 rounded-full bg-stone-900 px-4 py-2 text-xs tracking-[0.08em] text-orange-50">
+          <span class="absolute top-2 rounded-full bg-stone-900 px-3 py-1 text-[0.65rem] tracking-[0.08em] text-orange-50">
             Now
           </span>
           Authentication
         </div>
 
-        <div class="grid min-h-36 place-items-center rounded-xl border-2 border-orange-800 px-4 text-center text-sm font-medium uppercase tracking-[0.08em] text-orange-50 lg:rounded">
+        <div class="grid min-h-24 place-items-center rounded-xl border-2 border-orange-800 px-3 text-center text-xs font-medium uppercase tracking-[0.08em] text-orange-50 lg:rounded">
           Dashboard
         </div>
 
-        <div class="grid min-h-36 place-items-center rounded-xl border-2 border-orange-800 px-4 text-center text-sm font-medium uppercase tracking-[0.08em] text-orange-50 lg:rounded-l">
+        <div class="grid min-h-24 place-items-center rounded-xl border-2 border-orange-800 px-3 text-center text-xs font-medium uppercase tracking-[0.08em] text-orange-50 lg:rounded-l">
           Client review
         </div>
       </div>
 
       <div class="grid border-t border-orange-800 bg-stone-950 lg:grid-cols-[2fr_1fr]">
-        <div class="px-6 py-8 sm:px-8 sm:py-10">
-          <h2 class="text-xl font-medium text-orange-50">
+        <div class="px-5 py-5 sm:px-6 sm:py-6">
+          <h2 class="text-lg font-medium text-orange-50">
             Building secure account access
           </h2>
 
-          <p class="mt-4 max-w-3xl text-stone-300">
+          <p class="mt-2 max-w-3xl text-sm text-stone-300">
             Signup and user records are ready. Login validation and recovery flows are in progress.
           </p>
 
-          <ul class="mt-7 grid gap-4 text-stone-200 sm:grid-cols-2">
+          <ul class="mt-4 grid gap-2 text-sm text-stone-200 sm:grid-cols-2">
             <li class="flex items-center gap-3">
-              <span class="grid size-6 place-items-center rounded-full bg-orange-400 text-sm text-stone-900">✓</span>
+              <span class="grid size-5 place-items-center rounded-full bg-orange-400 text-xs text-stone-900">✓</span>
               User model
             </li>
             <li class="flex items-center gap-3">
-              <span class="grid size-6 place-items-center rounded-full bg-orange-400 text-sm text-stone-900">✓</span>
+              <span class="grid size-5 place-items-center rounded-full bg-orange-400 text-xs text-stone-900">✓</span>
               Signup flow
             </li>
             <li class="flex items-center gap-3">
-              <span class="grid size-6 place-items-center rounded-full border border-orange-500 text-sm text-orange-400">•</span>
+              <span class="grid size-5 place-items-center rounded-full border border-orange-500 text-xs text-orange-400">•</span>
               Login validation
             </li>
             <li class="flex items-center gap-3">
-              <span class="grid size-6 place-items-center rounded-full border border-orange-500 text-sm text-orange-400">○</span>
+              <span class="grid size-5 place-items-center rounded-full border border-orange-500 text-xs text-orange-400">○</span>
               Password reset
             </li>
           </ul>
         </div>
 
-        <div class="border-t border-orange-800 px-6 py-8 sm:px-8 sm:py-10 lg:border-l lg:border-t-0">
+        <div class="border-t border-orange-800 px-5 py-5 sm:px-6 sm:py-6 lg:border-l lg:border-t-0">
           <div class="flex h-full flex-col justify-center border-l-4 border-orange-400 pl-5">
             <p class="text-xs font-medium uppercase tracking-[0.16em] text-orange-200">
               Coming next
             </p>
-            <p class="mt-3 font-medium leading-relaxed text-orange-50">
+            <p class="mt-2 text-sm font-medium leading-relaxed text-orange-50">
               Connect successful login to the protected dashboard.
             </p>
           </div>
         </div>
       </div>
     </section>
+
+    <footer class="mt-6 flex flex-col items-center gap-2 pb-2 text-center text-sm text-stone-500 sm:flex-row">
+      <p>&copy; <%= Time.current.year %> ClientCollab, Inc.</p>
+      <span class="hidden sm:inline" aria-hidden="true">·</span>
+      <p>
+        <span>Terms</span>
+        <span class="mx-2" aria-hidden="true">|</span>
+        <span>Privacy</span>
+      </p>
+    </footer>
   </div>
 </section>
