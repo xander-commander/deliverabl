@@ -1,1 +1,21 @@
 @import "tailwindcss";
+
+@theme {
+  --font-monofett: "Monofett", sans-serif;
+  --font-righteous: "Righteous", sans-serif;
+}
+
+.font-monofett {
+  font-family: "Monofett", sans-serif;
+}
+
+.client-tracker-current {
+  background-color: #fb923c;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #fdba74 0,
+    #fdba74 12px,
+    #fb923c 12px,
+    #fb923c 24px
+  );
+}
