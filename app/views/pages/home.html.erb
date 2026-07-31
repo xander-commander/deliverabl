@@ -5,13 +5,6 @@
         ClientCollab
       </h1>
 
-      <p class="mt-4 text-sm font-semibold uppercase tracking-[0.25em] text-stone-500 sm:text-base">
-        Connect <span class="text-[#F97316]">→</span>
-        Track <span class="text-[#F97316]">→</span>
-        Collab <span class="text-[#F97316]">→</span>
-        Complete
-      </p>
-
       <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
         <%= link_to "Login",
           new_user_session_path,
@@ -30,6 +23,14 @@
                   focus-visible:outline-none focus-visible:ring-4
                   focus-visible:ring-orange-200 active:translate-y-0" %>
       </div>
+
+      <p class="mt-6 text-sm font-semibold uppercase tracking-[0.2em] text-stone-500 sm:text-base">
+        Share <span class="text-[#F97316]">→</span>
+        Connect <span class="text-[#F97316]">→</span>
+        Track <span class="text-[#F97316]">→</span>
+        Collab <span class="text-[#F97316]">→</span>
+        Complete
+      </p>
     </header>
 
     <section class="mt-12 max-w-2xl text-center">
@@ -40,17 +41,31 @@
         Here’s how ClientCollab works
       </h2>
       <p class="mt-3 text-stone-600">
-        From first hello to final handoff, every update, decision, and deliverable stays connected.
+        From the first project share to final handoff, every update, decision, and deliverable stays connected.
       </p>
     </section>
 
     <div class="mt-8 flex w-full flex-col items-center">
+      <div class="mb-7 flex items-center gap-3 font-handwritten text-3xl text-orange-600"
+           aria-hidden="true">
+        <span>start with a clear project brief</span>
+        <span class="text-4xl">↓</span>
+      </div>
+
+      <%= render "share_panel" %>
+
+      <div class="my-7 flex items-center gap-3 font-handwritten text-3xl text-orange-600"
+           aria-hidden="true">
+        <span>bring the right people together</span>
+        <span class="text-4xl">↓</span>
+      </div>
+
       <%= render "connect_panel" %>
 
       <div class="my-7 flex items-center gap-3 font-handwritten text-3xl text-orange-600"
            aria-hidden="true">
         <span>see the work take shape</span>
-        <span class="rotate-12 text-4xl">↳</span>
+        <span class="text-4xl">↓</span>
       </div>
 
       <%= render "track_panel" %>
@@ -58,7 +73,7 @@
       <div class="my-7 flex items-center gap-3 font-handwritten text-3xl text-orange-600"
            aria-hidden="true">
         <span>turn progress into conversation</span>
-        <span class="rotate-12 text-4xl">↳</span>
+        <span class="text-4xl">↓</span>
       </div>
 
       <%= render "collaborate_panel" %>
@@ -66,7 +81,7 @@
       <div class="my-7 flex items-center gap-3 font-handwritten text-3xl text-orange-600"
            aria-hidden="true">
         <span>approve, deliver, celebrate</span>
-        <span class="rotate-12 text-4xl">↳</span>
+        <span class="text-4xl">↓</span>
       </div>
 
       <%= render "complete_panel" %>
