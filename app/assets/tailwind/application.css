@@ -3,10 +3,15 @@
 @theme {
   --font-monofett: "Monofett", sans-serif;
   --font-righteous: "Righteous", sans-serif;
+  --font-handwritten: "Caveat", cursive;
 }
 
 .font-monofett {
   font-family: "Monofett", sans-serif;
+}
+
+.font-handwritten {
+  font-family: "Caveat", cursive;
 }
 
 .client-tracker-current {

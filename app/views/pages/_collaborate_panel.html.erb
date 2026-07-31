@@ -1,0 +1,79 @@
+<section class="w-full max-w-5xl overflow-hidden rounded-3xl border border-orange-800 bg-stone-800 text-orange-50 shadow-2xl shadow-orange-950/20"
+         aria-labelledby="collaborate-heading"
+         data-controller="feedback-demo">
+  <header class="flex flex-col gap-4 border-b border-orange-800 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <div class="flex items-center gap-4">
+      <div class="grid size-14 shrink-0 place-items-center rounded-full bg-orange-50 text-xl font-medium text-stone-900">
+        J
+      </div>
+
+      <div>
+        <p class="text-xs font-medium uppercase tracking-[0.16em] text-stone-300">
+          Collaborate · Authentication
+        </p>
+        <h2 id="collaborate-heading" class="mt-2 text-lg font-medium text-orange-50 sm:text-xl">
+          Jamie left a feature request for Xander.
+        </h2>
+      </div>
+    </div>
+
+    <p class="text-sm text-stone-300">2 open requests</p>
+  </header>
+
+  <div class="grid bg-stone-950 lg:grid-cols-[2fr_1fr]">
+    <div class="px-5 py-5 sm:px-6 sm:py-6">
+      <h3 class="text-lg font-medium text-orange-50">
+        Feedback stays attached to the work
+      </h3>
+
+      <div class="mt-4 grid gap-3" data-feedback-demo-target="thread">
+        <article class="rounded-xl border border-stone-700 bg-stone-900 px-4 py-3">
+          <div class="flex justify-between gap-4 text-xs text-stone-400">
+            <span>Jamie · Client</span>
+            <span class="font-medium text-orange-300">Feature request</span>
+          </div>
+          <p class="mt-2 text-sm text-stone-100">
+            Could users sign in with Google before launch?
+          </p>
+        </article>
+
+        <article class="rounded-xl border border-stone-700 bg-stone-900 px-4 py-3">
+          <div class="flex justify-between gap-4 text-xs text-stone-400">
+            <span>Xander</span>
+            <span>Just now</span>
+          </div>
+          <p class="mt-2 text-sm text-stone-100">
+            Yes — I’ll add it after password reset. The launch date stays the same.
+          </p>
+        </article>
+      </div>
+    </div>
+
+    <aside class="border-t border-orange-800 px-5 py-5 sm:px-6 sm:py-6 lg:border-l lg:border-t-0">
+      <form class="flex h-full flex-col justify-center gap-3"
+            data-action="submit->feedback-demo#submit">
+        <label for="feedback-type" class="text-sm font-medium text-orange-50">
+          Add to Authentication
+        </label>
+
+        <select id="feedback-type"
+                class="rounded-xl border border-stone-600 bg-stone-900 px-3 py-2.5 text-sm text-stone-100"
+                data-feedback-demo-target="type">
+          <option>Comment</option>
+          <option>Feature request</option>
+          <option>Question</option>
+        </select>
+
+        <textarea class="min-h-24 resize-y rounded-xl border border-stone-600 bg-stone-900 px-3 py-2.5 text-sm text-stone-100 placeholder:text-stone-500"
+                  aria-label="Message"
+                  placeholder="Leave feedback or request a change…"
+                  data-feedback-demo-target="message"></textarea>
+
+        <button type="submit"
+                class="rounded-full bg-orange-400 px-5 py-2.5 text-sm font-semibold text-stone-900 transition hover:bg-orange-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-300/40">
+          Send to Xander
+        </button>
+      </form>
+    </aside>
+  </div>
+</section>
