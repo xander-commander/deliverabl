@@ -17,10 +17,25 @@
 
     <link rel="icon" href="/favicon.ico?v=4" sizes="any">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
+
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Monofett&family=Righteous&display=swap" rel="stylesheet">
+    <link rel="preload"
+          href="https://fonts.gstatic.com/s/monofett/v24/mFTyWbofw6zc9NtnW73Vsx0.woff2"
+          as="font"
+          type="font/woff2"
+          crossorigin>
+    <style>
+      @font-face {
+        font-family: "Monofett";
+        font-style: normal;
+        font-weight: 400;
+        font-display: block;
+        src: url("https://fonts.gstatic.com/s/monofett/v24/mFTyWbofw6zc9NtnW73Vsx0.woff2") format("woff2");
+      }
+    </style>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Righteous&display=swap" rel="stylesheet">
 
     <%# Includes all stylesheet files in app/assets/stylesheets %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
