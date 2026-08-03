@@ -22,13 +22,13 @@ default: &default
 
 development:
   <<: *default
-  database: client_collab_development
+  database: track_project_development
 
   # The specified database role being used to connect to PostgreSQL.
   # To create additional roles in PostgreSQL see `$ createuser --help`.
   # When left blank, PostgreSQL will use the default role. This is
   # the same name as the operating system user running Rails.
-  #username: client_collab
+  #username: track_project
 
   # The password associated with the PostgreSQL role (username).
   #password:
@@ -56,7 +56,7 @@ development:
 # Do not set this db to the same as development or production.
 test:
   <<: *default
-  database: client_collab_test
+  database: track_project_test
 
 # As with config/credentials.yml, you never want to store sensitive information,
 # like your database password, in your source code. If your source code is
@@ -87,19 +87,19 @@ test:
 production:
   primary: &primary_production
     <<: *default
-    database: client_collab_production
-    username: client_collab
-    password: <%= ENV["CLIENT_COLLAB_DATABASE_PASSWORD"] %>
+    database: track_project_production
+    username: track_project
+    password: <%= ENV["TRACK_PROJECT_DATABASE_PASSWORD"] %>
     url: <%= ENV["DATABASE_URL"] %>
   cache:
     <<: *primary_production
-    database: client_collab_production_cache
+    database: track_project_production_cache
     migrations_paths: db/cache_migrate
   queue:
     <<: *primary_production
-    database: client_collab_production_queue
+    database: track_project_production_queue
     migrations_paths: db/queue_migrate
   cable:
     <<: *primary_production
-    database: client_collab_production_cable
+    database: track_project_production_cable
     migrations_paths: db/cable_migrate

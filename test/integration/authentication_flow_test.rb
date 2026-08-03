@@ -1,0 +1,109 @@
+require "test_helper"
+
+class AuthenticationFlowTest < ActionDispatch::IntegrationTest
+  setup do
+    Users::RegistrationsController::SIGNUP_RATE_LIMIT_STORE.clear
+  end
+
+  test "user can log in and log out" do
+    get new_user_session_url
+    assert_response :success
+    assert_select "h2", text: "Log in to TrackProject"
+
+    post user_session_url, params: {
+      user: {
+        email: users(:one).email,
+        password: "password123456789"
+      }
+    }
+
+    assert_redirected_to dashboard_url
+    follow_redirect!
+    assert_response :success
+
+    delete destroy_user_session_url
+    assert_redirected_to root_url
+  end
+
+  test "visitor can create an account" do
+    get new_user_registration_url
+    assert_response :success
+    assert_select "h2", text: "Create your account"
+
+    assert_difference("User.count", 1) do
+      post user_registration_url, params: {
+        user: {
+          full_name: "New User",
+          email: "new-user@example.com",
+          password: "securepassword123",
+          password_confirmation: "securepassword123",
+          terms_accepted: "1"
+        }
+      }
+    end
+
+    assert_redirected_to dashboard_url
+  end
+
+  test "account creation rejects a short password" do
+    assert_no_difference("User.count") do
+      post user_registration_url, params: {
+        user: {
+          full_name: "Short Password",
+          email: "short-password@example.com",
+          password: "short",
+          password_confirmation: "short",
+          terms_accepted: "1"
+        }
+      }
+    end
+
+    assert_response :unprocessable_content
+    assert_select "#error_explanation"
+  end
+
+  test "honeypot rejects automated account creation" do
+    assert_no_difference("User.count") do
+      post user_registration_url, params: {
+        company_website: "https://spam.example",
+        user: {
+          full_name: "Spam User",
+          email: "spam@example.com",
+          password: "securepassword123",
+          password_confirmation: "securepassword123",
+          terms_accepted: "1"
+        }
+      }
+    end
+
+    assert_response :unprocessable_content
+  end
+
+  test "repeated account creation is rate limited by IP" do
+    10.times do
+      post user_registration_url, params: {
+        user: {
+          full_name: "Repeated Signup",
+          email: users(:one).email,
+          password: "securepassword123",
+          password_confirmation: "securepassword123",
+          terms_accepted: "1"
+        }
+      }
+
+      assert_response :unprocessable_content
+    end
+
+    post user_registration_url, params: {
+      user: {
+        full_name: "Repeated Signup",
+        email: users(:one).email,
+        password: "securepassword123",
+        password_confirmation: "securepassword123",
+        terms_accepted: "1"
+      }
+    }
+
+    assert_response :too_many_requests
+  end
+end
