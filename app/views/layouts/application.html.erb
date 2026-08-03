@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title><%= content_for(:title) || "TrackProject" %></title>
+    <title><%= content_for(:title) || "ProjectTracker" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="ProjectTracker gives developers a focused workspace and clients a simple read-only project view—with optional email updates and private, sign-in-protected sharing.">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="TrackProject">
+    <meta name="application-name" content="ProjectTracker">
     <meta name="mobile-web-app-capable" content="yes">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
@@ -42,7 +43,7 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="bg-[#FFF7ED] text-stone-900 antialiased">
+  <body class="bg-[#F8FAFC] text-stone-900 antialiased">
     <%= render "layouts/flash" %>
     <%= yield %>
   </body>

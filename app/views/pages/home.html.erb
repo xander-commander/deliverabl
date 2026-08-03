@@ -1,110 +1,347 @@
-<section class="fixed inset-0 overflow-y-auto bg-[#FFF7ED]">
-  <div class="mx-auto flex min-h-full w-full max-w-6xl flex-col items-center px-5 py-10 sm:py-12">
-    <header class="text-center">
-      <h1 class="font-monofett text-[clamp(4rem,7vw,7rem)] leading-none tracking-tight text-slate-900">
-        TrackProject
+<% content_for :title, "ProjectTracker — A simple project status page for your clients" %>
+
+<main class="min-h-screen overflow-hidden bg-[#F8FAFC] text-stone-950">
+  <nav class="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-6 sm:px-8">
+    <%= link_to root_path,
+      class: "flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200",
+      aria: { label: "ProjectTracker home" } do %>
+      <span class="grid size-9 place-items-center rounded-xl bg-stone-950 text-sm font-black text-orange-400">PT</span>
+      <span class="font-righteous text-xl tracking-tight sm:text-2xl">ProjectTracker</span>
+    <% end %>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <%= link_to "Sign in", new_user_session_path,
+        class: "rounded-full px-4 py-2.5 text-sm font-bold text-stone-700 transition hover:bg-white hover:text-stone-950 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200 sm:px-5" %>
+      <%= link_to "Start free", new_user_registration_path,
+        class: "rounded-full bg-stone-950 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-stone-950/10 transition hover:-translate-y-0.5 hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200 sm:px-5" %>
+    </div>
+  </nav>
+
+  <section class="relative mx-auto grid w-full max-w-7xl gap-12 px-5 pb-20 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[0.88fr_1.12fr] lg:items-center lg:gap-16 lg:pb-28 lg:pt-24">
+    <div class="relative z-10">
+      <p class="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-3.5 py-2 text-xs font-bold uppercase tracking-[0.16em] text-orange-700 shadow-sm">
+        <span class="size-2 rounded-full bg-lime-500"></span>
+        Simple project updates
+      </p>
+      <h1 class="mt-7 max-w-2xl text-[clamp(3.25rem,7vw,6.5rem)] font-black leading-[0.92] tracking-[-0.065em] text-stone-950">
+        Keep clients <span class="text-orange-500">in the loop.</span>
       </h1>
-
-      <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-        <%= link_to "Login",
-          new_user_session_path,
-          class: "rounded-full border border-stone-300 bg-white px-8 py-3.5
-                  font-semibold text-[#1C1917] shadow-sm transition duration-200
-                  hover:-translate-y-0.5 hover:border-[#F97316] hover:bg-[#FFF7ED]
-                  hover:shadow-md focus-visible:outline-none
-                  focus-visible:ring-4 focus-visible:ring-orange-200" %>
-
-        <%= link_to "Create account",
-          new_user_registration_path,
-          class: "rounded-full bg-[#F97316] px-8 py-3.5 font-semibold
-                  text-[#1C1917] shadow-lg shadow-orange-500/25 transition
-                  duration-200 hover:-translate-y-0.5 hover:bg-[#FB923C]
-                  hover:shadow-xl hover:shadow-orange-500/30
-                  focus-visible:outline-none focus-visible:ring-4
-                  focus-visible:ring-orange-200 active:translate-y-0" %>
-      </div>
-
-      <p class="mt-6 text-sm font-semibold uppercase tracking-[0.2em] text-stone-500 sm:text-base">
-        Share <span class="text-[#F97316]">→</span>
-        Connect <span class="text-[#F97316]">→</span>
-        Track <span class="text-[#F97316]">→</span>
-        Collab <span class="text-[#F97316]">→</span>
-        Complete
+      <p class="mt-7 max-w-xl text-lg leading-8 text-stone-600 sm:text-xl">
+        Manage the work your way. ProjectTracker turns your progress into a clean, read-only page clients can check anytime. Share it openly, or require sign-in when the details are sensitive.
       </p>
-    </header>
-
-    <%= render "what_is_it" %>
-
-    <%= render "why_trackproject" %>
-
-    <%= render "why_built" %>
-
-    <%= render "who_is_it_for" %>
-
-    <section class="mt-16 max-w-2xl text-center">
-      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-orange-600">
-        A smoother, simpler client workflow
-      </p>
-      <h2 class="mt-3 text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">
-        Here’s how TrackProject works
-      </h2>
-      <p class="mt-3 text-stone-600">
-        From the first project share to final handoff, every update, decision, and deliverable stays connected.
-      </p>
-    </section>
-
-    <div class="mt-8 flex w-full flex-col items-center">
-      <div class="mb-7 flex items-center gap-3 font-handwritten text-3xl text-orange-600"
-           aria-hidden="true">
-        <span>start with a clear project brief</span>
-        <span class="text-4xl">↓</span>
+      <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+        <%= link_to "Track your first project", new_user_registration_path,
+          class: "rounded-full bg-orange-500 px-7 py-4 text-center font-bold text-stone-950 shadow-xl shadow-orange-500/20 transition hover:-translate-y-0.5 hover:bg-orange-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200" %>
+        <a href="#how-it-works"
+           class="rounded-full border border-stone-300 bg-white px-7 py-4 text-center font-bold text-stone-800 transition hover:border-stone-950 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200">
+          See how it works ↓
+        </a>
       </div>
-
-      <%= render "share_panel" %>
-
-      <div class="my-7 flex items-center gap-3 font-handwritten text-3xl text-orange-600"
-           aria-hidden="true">
-        <span>bring the right people together</span>
-        <span class="text-4xl">↓</span>
-      </div>
-
-      <%= render "connect_panel" %>
-
-      <div class="my-7 flex items-center gap-3 font-handwritten text-3xl text-orange-600"
-           aria-hidden="true">
-        <span>see the work take shape</span>
-        <span class="text-4xl">↓</span>
-      </div>
-
-      <%= render "track_panel" %>
-
-      <div class="my-7 flex items-center gap-3 font-handwritten text-3xl text-orange-600"
-           aria-hidden="true">
-        <span>turn progress into conversation</span>
-        <span class="text-4xl">↓</span>
-      </div>
-
-      <%= render "collaborate_panel" %>
-
-      <div class="my-7 flex items-center gap-3 font-handwritten text-3xl text-orange-600"
-           aria-hidden="true">
-        <span>approve, deliver, celebrate</span>
-        <span class="text-4xl">↓</span>
-      </div>
-
-      <%= render "complete_panel" %>
+      <p class="mt-5 text-sm font-medium text-stone-500">First project free · Public links or protected client access</p>
     </div>
 
-    <%= render "pricing" %>
+    <div class="relative">
+      <div class="absolute -right-24 -top-24 size-72 rounded-full bg-orange-200/70 blur-3xl" aria-hidden="true"></div>
+      <div class="absolute -bottom-20 -left-16 size-56 rounded-full bg-lime-200/60 blur-3xl" aria-hidden="true"></div>
 
-    <footer class="mt-8 flex flex-col items-center gap-2 pb-2 text-center text-sm text-stone-500 sm:flex-row">
-      <p>&copy; <%= Time.current.year %> TrackProject, Inc.</p>
-      <span class="hidden sm:inline" aria-hidden="true">·</span>
-      <p>
-        <span>Terms</span>
-        <span class="mx-2" aria-hidden="true">|</span>
-        <span>Privacy</span>
-      </p>
-    </footer>
-  </div>
-</section>
+      <div class="relative rotate-1 overflow-hidden rounded-[2rem] border border-stone-300 bg-white shadow-2xl shadow-stone-900/15 transition duration-500 hover:rotate-0">
+        <div class="flex items-center gap-2 border-b border-stone-200 bg-stone-100 px-5 py-3">
+          <span class="size-2.5 rounded-full bg-red-400"></span>
+          <span class="size-2.5 rounded-full bg-amber-400"></span>
+          <span class="size-2.5 rounded-full bg-lime-500"></span>
+          <div class="ml-3 flex-1 truncate rounded-lg bg-white px-3 py-1.5 text-center text-[0.65rem] font-medium text-stone-400">projecttracker.co/p/website-refresh</div>
+        </div>
+
+        <div class="p-5 sm:p-7">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-[0.16em] text-orange-600">Acme Studio</p>
+              <h2 class="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Website refresh</h2>
+            </div>
+            <span class="shrink-0 rounded-full bg-lime-100 px-3 py-1.5 text-xs font-bold text-lime-800">On track</span>
+          </div>
+
+          <div class="mt-7 rounded-2xl bg-stone-950 p-5 text-white sm:p-6">
+            <div class="flex items-center justify-between gap-4">
+              <p class="text-xs font-bold uppercase tracking-[0.14em] text-orange-300">In progress</p>
+              <p class="text-xs text-stone-400">Updated 12 min ago</p>
+            </div>
+            <h3 class="mt-3 text-xl font-bold">Building secure account access</h3>
+            <p class="mt-2 text-sm leading-6 text-stone-300">Signup is complete. Login validation and password recovery are next.</p>
+            <div class="mt-5 h-2 overflow-hidden rounded-full bg-stone-700">
+              <div class="h-full w-[58%] rounded-full bg-orange-400"></div>
+            </div>
+            <div class="mt-2 flex justify-between text-xs text-stone-400">
+              <span>Milestone 3 of 5</span>
+              <span>Target: Sep 18</span>
+            </div>
+          </div>
+
+          <div class="mt-4 grid grid-cols-2 gap-2 text-center text-[0.65rem] font-bold uppercase tracking-wide sm:grid-cols-5 sm:text-xs"
+               aria-label="Project milestones">
+            <div class="rounded-xl bg-emerald-100 px-2 py-3 text-emerald-800">
+              <span class="block text-[0.55rem] tracking-wider text-emerald-600">Completed</span>
+              <span class="mt-1 block">Setup ✓</span>
+            </div>
+            <div class="rounded-xl bg-emerald-100 px-2 py-3 text-emerald-800">
+              <span class="block text-[0.55rem] tracking-wider text-emerald-600">Completed</span>
+              <span class="mt-1 block">Database ✓</span>
+            </div>
+            <div class="rounded-xl border-2 border-orange-700 bg-orange-600 px-2 py-3 text-white shadow-md shadow-orange-600/20"
+                 aria-current="step">
+              <span class="block text-[0.55rem] tracking-wider text-orange-100">Current</span>
+              <span class="mt-1 block">Auth •</span>
+            </div>
+            <div class="rounded-xl border border-stone-200 bg-stone-100 px-2 py-3 text-stone-500">
+              <span class="block text-[0.55rem] tracking-wider text-stone-400">Upcoming</span>
+              <span class="mt-1 block">Dashboard</span>
+            </div>
+            <div class="rounded-xl border border-stone-200 bg-stone-100 px-2 py-3 text-stone-500">
+              <span class="block text-[0.55rem] tracking-wider text-stone-400">Upcoming</span>
+              <span class="mt-1 block">Review</span>
+            </div>
+          </div>
+
+          <div class="mt-5 flex flex-col gap-3 rounded-2xl border border-stone-200 bg-stone-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="text-sm font-bold">Want updates in your inbox?</p>
+              <p class="mt-0.5 text-xs text-stone-500">Only when the project changes.</p>
+            </div>
+            <div class="flex gap-2">
+              <span class="min-w-0 rounded-full border border-stone-300 bg-white px-3 py-2 text-xs text-stone-400">you@company.com</span>
+              <span class="rounded-full bg-stone-950 px-4 py-2 text-xs font-bold text-white">Notify me</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="border-y border-stone-200 bg-white" aria-label="ProjectTracker product promise">
+    <div class="mx-auto grid max-w-7xl divide-y divide-stone-200 px-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-8">
+      <div class="py-7 sm:px-6"><p class="text-sm font-black text-stone-950">Public or private</p><p class="mt-1 text-sm text-stone-500">Share instantly or protect sensitive work.</p></div>
+      <div class="py-7 sm:px-6"><p class="text-sm font-black text-stone-950">No client busywork</p><p class="mt-1 text-sm text-stone-500">They view progress without managing tasks.</p></div>
+      <div class="py-7 sm:px-6"><p class="text-sm font-black text-stone-950">No update chasing</p><p class="mt-1 text-sm text-stone-500">Optional emails bring the update to them.</p></div>
+    </div>
+  </section>
+
+  <section class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="status-tax-heading">
+    <div class="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-20">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Stop paying the status tax</p>
+        <h2 id="status-tax-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] text-stone-950 sm:text-6xl">
+          “Quick update?” is never just a quick update.
+        </h2>
+        <p class="mt-6 text-lg leading-8 text-stone-600">
+          You stop building, reopen the project, reconstruct the context, write the reply, and find your focus again. ProjectTracker lets one thoughtful update answer every client before they have to ask.
+        </p>
+
+        <div class="mt-8 grid gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+          <div class="rounded-2xl border border-stone-200 bg-white p-5">
+            <span class="text-2xl" aria-hidden="true">⏱</span>
+            <h3 class="mt-3 font-black">Protect focus</h3>
+            <p class="mt-1 text-sm leading-6 text-stone-500">Fewer interruptions and repeated explanations.</p>
+          </div>
+          <div class="rounded-2xl border border-stone-200 bg-white p-5">
+            <span class="text-2xl" aria-hidden="true">◎</span>
+            <h3 class="mt-3 font-black">Build trust</h3>
+            <p class="mt-1 text-sm leading-6 text-stone-500">Visible progress makes clients feel looked after.</p>
+          </div>
+          <div class="rounded-2xl border border-stone-200 bg-white p-5">
+            <span class="text-2xl" aria-hidden="true">↗</span>
+            <h3 class="mt-3 font-black">Look polished</h3>
+            <p class="mt-1 text-sm leading-6 text-stone-500">A dependable experience clients remember and refer.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-hidden rounded-[2rem] bg-stone-950 text-white shadow-2xl shadow-stone-950/15">
+        <div class="border-b border-stone-800 px-6 py-5 sm:px-8">
+          <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">The cost of “just checking in”</p>
+        </div>
+        <div class="p-6 sm:p-8">
+          <div class="grid gap-3 text-sm sm:text-base">
+            <div class="flex items-center justify-between rounded-xl bg-stone-900 px-4 py-3">
+              <span class="text-stone-400">Active clients</span>
+              <strong>5</strong>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-stone-900 px-4 py-3">
+              <span class="text-stone-400">Status questions per week</span>
+              <strong>× 2 each</strong>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-stone-900 px-4 py-3">
+              <span class="text-stone-400">Context switch + response</span>
+              <strong>× 15 min</strong>
+            </div>
+          </div>
+
+          <div class="my-6 border-t border-dashed border-stone-700"></div>
+
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p class="text-sm font-bold text-orange-300">Potential time reclaimed</p>
+              <p class="mt-1 text-5xl font-black tracking-tight sm:text-6xl">10 hrs<span class="text-2xl text-stone-400">/mo</span></p>
+            </div>
+            <p class="max-w-44 text-sm leading-6 text-stone-400 sm:text-right">That’s $1,000 of focus at a $100 hourly rate.</p>
+          </div>
+
+          <div class="mt-7 rounded-2xl bg-orange-600 p-5 text-white">
+            <p class="font-black">Update once. Answer everyone.</p>
+            <p class="mt-1 text-sm leading-6 text-orange-100">Clients get certainty. You get uninterrupted time back.</p>
+          </div>
+          <p class="mt-4 text-xs text-stone-500">Illustrative example based on four weeks per month; your time savings will vary.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how-it-works" class="border-t border-stone-200 bg-white px-5 py-20 sm:px-8 sm:py-28">
+    <div class="mx-auto w-full max-w-7xl">
+    <div class="max-w-3xl">
+      <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">One product, two views</p>
+      <h2 class="mt-4 text-4xl font-black tracking-[-0.045em] text-stone-950 sm:text-6xl">Full control for you.<br><span class="text-stone-400">Just the essentials for them.</span></h2>
+    </div>
+
+    <div class="mt-12 grid gap-5 lg:grid-cols-2">
+      <article class="rounded-[2rem] bg-stone-950 p-7 text-white sm:p-10">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">Developer view</p>
+          <span class="rounded-full border border-stone-700 px-3 py-1 text-xs text-stone-400">Private</span>
+        </div>
+        <h3 class="mt-8 text-3xl font-black tracking-tight">Run the project.</h3>
+        <p class="mt-3 max-w-lg leading-7 text-stone-300">Create milestones, write updates, set dates, and decide exactly what the client sees. Your working view stays yours.</p>
+        <ul class="mt-8 grid gap-3 text-sm font-semibold sm:grid-cols-2">
+          <li class="rounded-xl bg-stone-800 px-4 py-3"><span class="mr-2 text-orange-400">✓</span>Manage milestones</li>
+          <li class="rounded-xl bg-stone-800 px-4 py-3"><span class="mr-2 text-orange-400">✓</span>Post progress updates</li>
+          <li class="rounded-xl bg-stone-800 px-4 py-3"><span class="mr-2 text-orange-400">✓</span>Control shared details</li>
+          <li class="rounded-xl bg-stone-800 px-4 py-3"><span class="mr-2 text-orange-400">✓</span>See subscribers</li>
+        </ul>
+      </article>
+
+      <article class="rounded-[2rem] border border-orange-200 bg-orange-100 p-7 sm:p-10">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-800">Client view</p>
+          <span class="rounded-full bg-white/70 px-3 py-1 text-xs font-bold text-orange-900">Shared link</span>
+        </div>
+        <h3 class="mt-8 text-3xl font-black tracking-tight">Check the project.</h3>
+        <p class="mt-3 max-w-lg leading-7 text-stone-700">Open a link, see the latest status, and optionally get email updates. For private projects, sign in first—then get the same focused, read-only view.</p>
+        <ul class="mt-8 grid gap-3 text-sm font-semibold sm:grid-cols-2">
+          <li class="rounded-xl bg-white/70 px-4 py-3"><span class="mr-2 text-orange-600">✓</span>View current status</li>
+          <li class="rounded-xl bg-white/70 px-4 py-3"><span class="mr-2 text-orange-600">✓</span>See what comes next</li>
+          <li class="rounded-xl bg-white/70 px-4 py-3"><span class="mr-2 text-orange-600">✓</span>Subscribe by email</li>
+          <li class="rounded-xl bg-white/70 px-4 py-3"><span class="mr-2 text-orange-600">✓</span>Protected when needed</li>
+        </ul>
+      </article>
+    </div>
+    </div>
+  </section>
+
+  <section class="bg-orange-500 px-5 py-20 sm:px-8 sm:py-24">
+    <div class="mx-auto max-w-7xl">
+      <p class="text-xs font-black uppercase tracking-[0.18em] text-orange-950/70">How it works</p>
+      <div class="mt-8 grid gap-8 lg:grid-cols-3">
+        <article class="border-t-2 border-stone-950 pt-6">
+          <p class="font-righteous text-5xl text-orange-950/35">01</p>
+          <h3 class="mt-5 text-2xl font-black">Create the project</h3>
+          <p class="mt-3 leading-7 text-orange-950/80">Add milestones, a target date, and the update your client needs to see.</p>
+        </article>
+        <article class="border-t-2 border-stone-950 pt-6">
+          <p class="font-righteous text-5xl text-orange-950/35">02</p>
+          <h3 class="mt-5 text-2xl font-black">Choose who can view</h3>
+          <p class="mt-3 leading-7 text-orange-950/80">Share a public read-only link, or make it private and invite the client to sign in.</p>
+        </article>
+        <article class="border-t-2 border-stone-950 pt-6">
+          <p class="font-righteous text-5xl text-orange-950/35">03</p>
+          <h3 class="mt-5 text-2xl font-black">Update as you go</h3>
+          <p class="mt-3 leading-7 text-orange-950/80">The shared page stays current, and subscribers hear when something changes.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-stone-950 px-5 py-20 text-white sm:px-8 sm:py-28" aria-labelledby="testimonials-heading">
+    <div class="mx-auto w-full max-w-7xl">
+      <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div class="max-w-3xl">
+          <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">Better on both sides</p>
+          <h2 id="testimonials-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Less chasing.<br><span class="text-stone-500">More confidence.</span></h2>
+        </div>
+        <p class="max-w-md text-lg leading-8 text-stone-400">Creators keep their momentum. Clients get the clarity they were about to ask for.</p>
+      </div>
+
+      <div class="mt-12 grid gap-5 md:grid-cols-2">
+        <figure class="flex flex-col justify-between rounded-[2rem] border border-stone-800 bg-stone-900 p-7 sm:p-9">
+          <div>
+            <span class="rounded-full bg-orange-400/15 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-orange-300">Developer</span>
+            <blockquote class="mt-6 text-xl font-bold leading-8 sm:text-2xl">“I used to rewrite the same update in email, Slack, and a meeting. Now I post it once, send the link, and get back to building.”</blockquote>
+          </div>
+          <figcaption class="mt-8 flex items-center gap-3 border-t border-stone-800 pt-5">
+            <span class="grid size-10 place-items-center rounded-full bg-orange-600 font-black">MR</span>
+            <div><p class="font-bold">Maya R.</p><p class="text-sm text-stone-500">Freelance developer</p></div>
+          </figcaption>
+        </figure>
+
+        <figure class="flex flex-col justify-between rounded-[2rem] bg-orange-100 p-7 text-stone-950 sm:p-9">
+          <div>
+            <span class="rounded-full bg-white/70 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-orange-800">Client</span>
+            <blockquote class="mt-6 text-xl font-bold leading-8 sm:text-2xl">“I never wondered whether the project had stalled. The page showed what was finished, what was happening, and what came next.”</blockquote>
+          </div>
+          <figcaption class="mt-8 flex items-center gap-3 border-t border-orange-200 pt-5">
+            <span class="grid size-10 place-items-center rounded-full bg-stone-950 font-black text-white">EM</span>
+            <div><p class="font-bold">Elena M.</p><p class="text-sm text-stone-600">Small business owner</p></div>
+          </figcaption>
+        </figure>
+
+        <figure class="flex flex-col justify-between rounded-[2rem] bg-white p-7 text-stone-950 sm:p-9">
+          <div>
+            <span class="rounded-full bg-stone-100 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-stone-600">Designer</span>
+            <blockquote class="mt-6 text-xl font-bold leading-8 sm:text-2xl">“My clients don’t want another dashboard. They want reassurance. One clean link gives them that without pulling them into my process.”</blockquote>
+          </div>
+          <figcaption class="mt-8 flex items-center gap-3 border-t border-stone-200 pt-5">
+            <span class="grid size-10 place-items-center rounded-full bg-orange-600 font-black text-white">JK</span>
+            <div><p class="font-bold">Jordan K.</p><p class="text-sm text-stone-500">Product designer</p></div>
+          </figcaption>
+        </figure>
+
+        <figure class="flex flex-col justify-between rounded-[2rem] border border-stone-800 bg-stone-900 p-7 sm:p-9">
+          <div>
+            <span class="rounded-full bg-orange-400/15 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-orange-300">Client</span>
+            <blockquote class="mt-6 text-xl font-bold leading-8 sm:text-2xl">“The update email told me exactly when to look. I could check progress in a minute without scheduling another call.”</blockquote>
+          </div>
+          <figcaption class="mt-8 flex items-center gap-3 border-t border-stone-800 pt-5">
+            <span class="grid size-10 place-items-center rounded-full bg-orange-600 font-black">DT</span>
+            <div><p class="font-bold">Daniel T.</p><p class="text-sm text-stone-500">Startup founder</p></div>
+          </figcaption>
+        </figure>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="mx-auto grid w-full max-w-7xl gap-10 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[1fr_0.85fr] lg:items-center">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Built for client work</p>
+      <h2 class="mt-4 max-w-3xl text-4xl font-black tracking-[-0.045em] sm:text-6xl">A status page, not another relationship to manage.</h2>
+      <p class="mt-6 max-w-2xl text-lg leading-8 text-stone-600">ProjectTracker began inside our software agency because clients needed visibility—not access to all the machinery behind the work.</p>
+    </div>
+    <blockquote class="rounded-[2rem] border border-stone-200 bg-white p-7 text-2xl font-black leading-tight shadow-xl shadow-stone-900/5 sm:p-9 sm:text-3xl">
+      “Your client shouldn’t need project-management training to know how their project is going.”
+      <footer class="mt-6 text-sm font-semibold text-stone-500">— The idea behind ProjectTracker</footer>
+    </blockquote>
+  </section>
+
+  <section class="px-5 pb-8 sm:px-8">
+    <div class="mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-stone-950 px-6 py-14 text-center text-white sm:px-10 sm:py-20">
+      <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">Less explaining. More building.</p>
+      <h2 class="mx-auto mt-4 max-w-3xl text-4xl font-black tracking-[-0.045em] sm:text-6xl">Give every project a place clients can trust.</h2>
+      <p class="mx-auto mt-5 max-w-xl text-lg leading-8 text-stone-300">Your first project is free. Keep sharing effortless—or lock it down when the work demands it.</p>
+      <%= link_to "Start tracking for free", new_user_registration_path,
+        class: "mt-8 inline-flex rounded-full bg-orange-400 px-7 py-4 font-bold text-stone-950 transition hover:-translate-y-0.5 hover:bg-orange-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-300/40" %>
+    </div>
+  </section>
+
+  <footer class="mx-auto flex w-full max-w-7xl flex-col gap-4 px-5 py-8 text-sm text-stone-500 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+    <p class="font-righteous text-lg text-stone-900">ProjectTracker</p>
+    <p>© <%= Time.current.year %> ProjectTracker. Simple progress, shared clearly.</p>
+  </footer>
+</main>

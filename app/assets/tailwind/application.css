@@ -4,6 +4,19 @@
   --font-monofett: "Monofett", sans-serif;
   --font-righteous: "Righteous", sans-serif;
   --font-handwritten: "Caveat", cursive;
+
+  /* ProjectTracker brand: calm cobalt for clarity and trust. */
+  --color-orange-50: #eff6ff;
+  --color-orange-100: #dbeafe;
+  --color-orange-200: #bfdbfe;
+  --color-orange-300: #93c5fd;
+  --color-orange-400: #60a5fa;
+  --color-orange-500: #3b82f6;
+  --color-orange-600: #2563eb;
+  --color-orange-700: #1d4ed8;
+  --color-orange-800: #1e40af;
+  --color-orange-900: #1e3a8a;
+  --color-orange-950: #172554;
 }
 
 .font-monofett {
@@ -15,12 +28,12 @@
 }
 
 .client-tracker-current {
-  background-color: #fb923c;
+  background-color: #60a5fa;
   background-image: repeating-linear-gradient(
     -45deg,
-    #fdba74 0,
-    #fdba74 12px,
-    #fb923c 12px,
-    #fb923c 24px
+    #93c5fd 0,
+    #93c5fd 12px,
+    #60a5fa 12px,
+    #60a5fa 24px
   );
 }
