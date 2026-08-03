@@ -106,4 +106,28 @@ class AuthenticationFlowTest < ActionDispatch::IntegrationTest
 
     assert_response :too_many_requests
   end
+
+  test "profile shows creator fields and requires typed deletion confirmation" do
+    sign_in users(:one)
+    get edit_user_registration_url
+
+    assert_response :success
+    assert_select "input[name='user[full_name]']"
+    assert_select "input[name='user[billing_email]']"
+
+    assert_no_difference("User.count") do
+      delete user_registration_url, params: { user: { delete_confirmation: "delete" } }
+    end
+    assert_redirected_to edit_user_registration_url
+  end
+
+  test "client profile only asks for login and password details" do
+    sign_in users(:two)
+    get edit_user_registration_url
+
+    assert_response :success
+    assert_select "input[name='user[email]']"
+    assert_select "input[name='user[full_name]']", count: 0
+    assert_select "input[name='user[billing_email]']", count: 0
+  end
 end

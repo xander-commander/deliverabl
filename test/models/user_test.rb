@@ -26,4 +26,28 @@ class UserTest < ActiveSupport::TestCase
     assert_includes user.errors[:full_name], "can't be blank"
     assert user.errors[:terms_accepted].present?
   end
+
+  test "creator display name uses first name and last initial" do
+    assert_equal "Alex M.", users(:one).display_name
+  end
+
+  test "client does not require a name" do
+    client = User.new(
+      email: "client@example.com",
+      password: "password",
+      password_confirmation: "password",
+      role: :client,
+      terms_accepted: "1"
+    )
+
+    assert client.valid?
+  end
+
+  test "client keeps private project access after changing email" do
+    client = users(:two)
+    client.update!(email: "jamie-new@example.com")
+
+    assert_equal "jamie-new@example.com", projects(:private_app).reload.client_email
+    assert_includes client.accessible_projects, projects(:private_app)
+  end
 end

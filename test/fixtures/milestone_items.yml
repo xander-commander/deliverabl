@@ -1,0 +1,11 @@
+repository:
+  milestone: setup
+  name: Create repository
+  completed: true
+  position: 1
+
+login:
+  milestone: authentication
+  name: Build login flow
+  completed: false
+  position: 1

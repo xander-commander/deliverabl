@@ -11,6 +11,8 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
 
     get dashboard_url
     assert_response :success
-    assert_select "h1", text: "Welcome to ProjectTracker."
+    assert_select "h1", text: "Projects"
+    assert_select "a", text: "Alex M.", minimum: 1
+    assert_select "a[aria-label='ProjectTracker dashboard']"
   end
 end

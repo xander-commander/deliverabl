@@ -1,9 +1,12 @@
 <% if notice.present? || alert.present? %>
   <div class="fixed inset-x-0 top-4 z-50 flex justify-center px-4 pointer-events-none"
        role="status"
-       aria-live="polite">
-    <div class="pointer-events-auto max-w-xl rounded-2xl border px-5 py-3 text-sm font-medium shadow-xl <%= alert.present? ? "border-red-200 bg-red-50 text-red-800" : "border-lime-300 bg-lime-50 text-lime-900" %>">
+       aria-live="polite"
+       data-controller="flash"
+       data-flash-delay-value="10000">
+    <div class="pointer-events-auto flex max-w-xl items-center gap-4 rounded-2xl border px-5 py-3 text-sm font-medium shadow-xl <%= alert.present? ? "border-red-200 bg-red-50 text-red-800" : "border-lime-300 bg-lime-50 text-lime-900" %>">
       <%= alert.presence || notice %>
+      <button type="button" class="ml-auto text-lg leading-none opacity-60 hover:opacity-100" aria-label="Dismiss message" data-action="flash#dismiss">×</button>
     </div>
   </div>
 <% end %>

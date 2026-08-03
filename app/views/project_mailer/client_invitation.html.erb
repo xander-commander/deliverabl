@@ -1,0 +1,4 @@
+<h1><%= @project.name %> is ready to view</h1>
+<p><%= @project.creator.display_name %> shared a private ProjectTracker update with you.</p>
+<p><%= link_to "View project", client_project_url(@project.share_token) %></p>
+<p>This link is private. Sign in or create an account with <%= @project.client_email %> to continue.</p>

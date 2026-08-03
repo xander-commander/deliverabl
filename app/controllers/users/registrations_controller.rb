@@ -15,6 +15,15 @@ module Users
 
     before_action :reject_honeypot, only: :create
 
+    def destroy
+      unless params.dig(:user, :delete_confirmation) == "DELETE"
+        redirect_to edit_user_registration_path, alert: "Type DELETE to confirm account deletion."
+        return
+      end
+
+      super
+    end
+
     private
 
     def reject_honeypot

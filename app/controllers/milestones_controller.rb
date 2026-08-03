@@ -1,0 +1,42 @@
+class MilestonesController < ApplicationController
+  before_action :authenticate_user!
+  before_action :set_project
+  before_action :set_milestone, only: [ :update, :destroy ]
+
+  def create
+    @milestone = @project.milestones.new(milestone_params)
+    @milestone.position = @project.milestones.maximum(:position).to_i + 1
+    if @milestone.save
+      redirect_to @project, notice: "Milestone added."
+    else
+      redirect_to @project, alert: @milestone.errors.full_messages.to_sentence
+    end
+  end
+
+  def update
+    if @milestone.update(milestone_params)
+      redirect_to @project, notice: "Milestone updated."
+    else
+      redirect_to @project, alert: @milestone.errors.full_messages.to_sentence
+    end
+  end
+
+  def destroy
+    @milestone.destroy!
+    redirect_to @project, notice: "Milestone deleted."
+  end
+
+  private
+
+  def set_project
+    @project = current_user.projects.find(params[:project_id])
+  end
+
+  def set_milestone
+    @milestone = @project.milestones.find(params[:id])
+  end
+
+  def milestone_params
+    params.require(:milestone).permit(:name, :description, :status, :due_date, screenshots: [])
+  end
+end

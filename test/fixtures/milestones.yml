@@ -1,0 +1,19 @@
+setup:
+  project: public_website
+  name: Project setup
+  description: Foundation and repository are ready.
+  status: 2
+  position: 1
+
+authentication:
+  project: public_website
+  name: Authentication
+  description: Login and recovery are in progress.
+  status: 1
+  position: 2
+
+private_design:
+  project: private_app
+  name: Product design
+  status: 1
+  position: 1

@@ -8,11 +8,30 @@ class User < ApplicationRecord
   devise :database_authenticatable, :registerable,
          :recoverable, :rememberable, :validatable
 
-  validates :full_name, presence: true, length: { maximum: 100 }, on: :create
+  enum :role, { creator: 0, client: 1 }, default: :creator
+
+  has_many :projects, foreign_key: :creator_id, inverse_of: :creator, dependent: :destroy
+
+  validates :full_name, presence: true, length: { maximum: 100 }, if: :creator?
+  validates :full_name, length: { maximum: 100 }, allow_blank: true
   validates :terms_accepted, acceptance: { accept: "1", allow_nil: false }, on: :create
   validates :terms_accepted_at, :terms_version, presence: true, on: :create
 
   before_validation :record_terms_acceptance, on: :create
+  after_update :move_private_project_access, if: -> { client? && saved_change_to_email? }
+
+  def display_name
+    return email.split("@").first if full_name.blank?
+
+    parts = full_name.split
+    [ parts.first, ("#{parts.last.first}." if parts.many?) ].compact.join(" ")
+  end
+
+  def accessible_projects
+    return projects if creator?
+
+    Project.where("lower(client_email) = ?", email.downcase)
+  end
 
   private
 
@@ -21,5 +40,10 @@ class User < ApplicationRecord
 
     self.terms_accepted_at ||= Time.current
     self.terms_version ||= CURRENT_TERMS_VERSION
+  end
+
+  def move_private_project_access
+    previous_email, current_email = saved_change_to_email
+    Project.where("lower(client_email) = ?", previous_email.downcase).update_all(client_email: current_email.downcase, updated_at: Time.current)
   end
 end
