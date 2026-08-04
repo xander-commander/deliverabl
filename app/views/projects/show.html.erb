@@ -1,4 +1,4 @@
-<% content_for :title, "#{@project.name} | ProjectTracker" %>
+<% content_for :title, "#{@project.name} | TrackProj" %>
 
 <section class="min-h-screen bg-[#F8FAFC]">
   <%= render "layouts/app_header" %>
@@ -21,11 +21,11 @@
     </div>
 
     <% if @project.payment_prompt_ready? %>
-      <section class="mt-8 flex flex-col gap-5 rounded-[2rem] border border-orange-300 bg-stone-950 p-6 text-white shadow-xl shadow-stone-950/10 sm:flex-row sm:items-center sm:justify-between sm:p-8" aria-label="Continue with ProjectTracker">
+      <section class="mt-8 flex flex-col gap-5 rounded-[2rem] border border-orange-300 bg-stone-950 p-6 text-white shadow-xl shadow-stone-950/10 sm:flex-row sm:items-center sm:justify-between sm:p-8" aria-label="Continue with TrackProj">
         <div>
           <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">The project is moving</p>
           <h2 class="mt-2 text-2xl font-black">You shared the work and completed two milestones.</h2>
-          <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-300">Your client has visibility and your updates have a home. Set up billing to keep this project moving in ProjectTracker.</p>
+          <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-300">Your client has visibility and your updates have a home. Set up billing to keep this project moving in TrackProj.</p>
         </div>
         <%= link_to "Continue this project", edit_user_registration_path(anchor: "billing"), class: "shrink-0 rounded-full bg-orange-400 px-6 py-3 text-center font-bold text-stone-950 hover:bg-orange-300" %>
       </section>

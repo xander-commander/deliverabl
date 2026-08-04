@@ -1,4 +1,4 @@
-<% content_for :title, "#{@project.name} status | ProjectTracker" %>
+<% content_for :title, "#{@project.name} status | TrackProj" %>
 <% back_path = if user_signed_in? && current_user == @project.creator
   project_path(@project)
 elsif user_signed_in?
@@ -12,7 +12,7 @@ end %>
   <header class="border-b border-stone-200 bg-white">
     <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
       <%= link_to "← Back", back_path, class: "rounded-full border border-stone-200 px-4 py-2 text-sm font-bold text-stone-600 transition hover:border-orange-400 hover:text-orange-700" %>
-      <%= link_to root_path, class: "flex items-center gap-2.5", aria: { label: "ProjectTracker home" } do %><span class="grid size-9 place-items-center rounded-xl bg-stone-950 text-sm font-black text-orange-400">PT</span><span class="hidden font-righteous text-xl sm:inline">ProjectTracker</span><% end %>
+      <%= link_to root_path, class: "flex items-center gap-2.5", aria: { label: "TrackProj home" } do %><span class="grid size-9 place-items-center rounded-xl bg-stone-950 text-sm font-black text-orange-400">TP</span><span class="hidden font-righteous text-xl sm:inline">TrackProj</span><% end %>
       <% if user_signed_in? %><%= link_to current_user.display_name, edit_user_registration_path, class: "max-w-28 truncate text-sm font-bold text-stone-600 sm:max-w-none" %><% else %><span class="text-xs font-bold text-stone-400">Read-only view</span><% end %>
     </div>
   </header>

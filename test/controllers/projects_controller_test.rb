@@ -78,7 +78,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     get project_url(project)
 
     assert_response :success
-    assert_select "section[aria-label='Continue with ProjectTracker']"
+    assert_select "section[aria-label='Continue with TrackProj']"
     assert_select "a", text: "Continue this project"
   end
 

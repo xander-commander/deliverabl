@@ -4,7 +4,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
   test "should get home" do
     get pages_home_url
     assert_response :success
-    assert_select "title", text: "ProjectTracker — A simple project status page for your clients"
+    assert_select "title", text: "TrackProj — A simple project status page for your clients"
     assert_select "h1", text: /Keep clients/
     assert_select "body", text: /Public links or protected client access/
     assert_select "body", text: /first project is free/i, count: 0

@@ -1,4 +1,4 @@
-<% content_for :title, "Profile | ProjectTracker" %>
+<% content_for :title, "Profile | TrackProj" %>
 
 <section class="min-h-screen bg-[#F8FAFC]">
   <%= render "layouts/app_header" %>
@@ -21,7 +21,7 @@
         </section>
 
         <% if resource.creator? %><section id="billing" class="rounded-[2rem] border border-stone-200 bg-white p-6 sm:p-8">
-          <h2 class="text-xl font-black">Billing details</h2><p class="mt-1 text-sm text-stone-500">Saved for your ProjectTracker account and future billing.</p>
+          <h2 class="text-xl font-black">Billing details</h2><p class="mt-1 text-sm text-stone-500">Saved for your TrackProj account and future billing.</p>
           <div class="mt-5 grid gap-5 sm:grid-cols-2">
             <div><%= form.label :billing_name, class: "text-sm font-bold" %><%= form.text_field :billing_name, placeholder: "Business or legal name", class: "mt-2 w-full rounded-xl border border-stone-300 px-4 py-3" %></div>
             <div><%= form.label :billing_email, class: "text-sm font-bold" %><%= form.email_field :billing_email, placeholder: "billing@example.com", class: "mt-2 w-full rounded-xl border border-stone-300 px-4 py-3" %></div>
