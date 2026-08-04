@@ -1,0 +1,36 @@
+require "test_helper"
+
+class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
+  test "admin sees product metrics and feedback" do
+    sign_in users(:admin)
+    get admin_root_url
+
+    assert_response :success
+    assert_select "h1", "Product pulse"
+    assert_select "section[aria-label='Admin metrics'] article", count: 6
+    assert_select "h2", "Feedback and suggestions"
+    assert_select "body", text: /milestone-specific updates/
+  end
+
+  test "creator cannot access admin dashboard" do
+    sign_in users(:one)
+    get admin_root_url
+    assert_redirected_to dashboard_url
+  end
+
+  test "admin login routes to admin dashboard" do
+    post user_session_url, params: { user: { email: users(:admin).email, password: "password" } }
+    assert_redirected_to admin_root_url
+  end
+
+  test "admin can open profile and change password fields" do
+    sign_in users(:admin)
+    get edit_user_registration_url
+
+    assert_response :success
+    assert_select "body", text: /Admin profile/
+    assert_select "input[name='user[full_name]']"
+    assert_select "input[name='user[password]']"
+    assert_select "input[name='user[billing_email]']", count: 0
+  end
+end

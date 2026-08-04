@@ -5,6 +5,7 @@ Rails.application.routes.draw do
   resources :projects do
     member do
       post :send_to_client
+      post :mark_shared
     end
     resources :milestones, only: [ :create, :update, :destroy ] do
       resources :milestone_items, only: [ :create, :update, :destroy ]
@@ -12,6 +13,11 @@ Rails.application.routes.draw do
   end
   get "p/:share_token", to: "projects#client_view", as: :client_project
   post "p/:share_token/join", to: "projects#client_signup", as: :client_project_signup
+  resources :feedbacks, only: [ :new, :create ]
+  namespace :admin do
+    root "dashboard#index"
+    resources :feedbacks, only: :update
+  end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.

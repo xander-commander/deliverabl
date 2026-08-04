@@ -7,6 +7,8 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "title", text: "ProjectTracker — A simple project status page for your clients"
     assert_select "h1", text: /Keep clients/
     assert_select "body", text: /Public links or protected client access/
+    assert_select "body", text: /first project is free/i, count: 0
+    assert_select "body", text: /\$100/, count: 0
     assert_select "body", text: /read-only page/
     assert_select "body", text: /Subscribe by email/
     assert_select "body", text: /make it private and invite the client to sign in/

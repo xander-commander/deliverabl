@@ -9,3 +9,9 @@ two:
   email: jamie@example.com
   encrypted_password: <%= Devise::Encryptor.digest(User, "password123456789") %>
   role: 1
+
+admin:
+  full_name: Admin User
+  email: admin@example.com
+  encrypted_password: <%= Devise::Encryptor.digest(User, "password") %>
+  role: 2

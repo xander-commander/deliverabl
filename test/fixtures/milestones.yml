@@ -1,14 +1,16 @@
 setup:
   project: public_website
   name: Project setup
-  description: Foundation and repository are ready.
+  goal: Foundation and repository are ready.
+  outcome: Repository and deployment environments created.
   status: 2
   position: 1
 
 authentication:
   project: public_website
   name: Authentication
-  description: Login and recovery are in progress.
+  goal: Login and recovery are in progress.
+  outcome:
   status: 1
   position: 2
 

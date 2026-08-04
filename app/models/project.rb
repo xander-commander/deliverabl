@@ -28,11 +28,24 @@ class Project < ApplicationRecord
   def progress_percentage
     return 0 if milestones.empty?
 
-    ((milestones.completed.count.to_f / milestones.count) * 100).round
+    total_units = milestones.sum { |milestone| 1 + milestone.milestone_items.size }
+    completed_units = milestones.sum do |milestone|
+      if milestone.completed?
+        1 + milestone.milestone_items.size
+      else
+        milestone.milestone_items.count(&:completed?)
+      end
+    end
+
+    ((completed_units.to_f / total_units) * 100).round
   end
 
   def amount_earned
     hourly? ? hours_worked * (hourly_rate || 0) : fixed_price
+  end
+
+  def payment_prompt_ready?
+    last_shared_at.present? && milestones.completed.count >= 2
   end
 
   private

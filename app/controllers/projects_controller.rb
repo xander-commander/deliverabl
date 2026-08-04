@@ -1,7 +1,7 @@
 class ProjectsController < ApplicationController
   before_action :authenticate_user!, except: [ :client_view, :client_signup ]
   before_action :require_creator!, except: [ :client_view, :client_signup ]
-  before_action :set_project, only: [ :show, :edit, :update, :destroy, :send_to_client ]
+  before_action :set_project, only: [ :show, :edit, :update, :destroy, :send_to_client, :mark_shared ]
   before_action :set_shared_project, only: [ :client_view, :client_signup ]
 
   def show
@@ -46,6 +46,11 @@ class ProjectsController < ApplicationController
     @project.update!(client_email: email, visibility: :private_project, last_shared_at: Time.current)
     ProjectMailer.with(project: @project).client_invitation.deliver_later
     redirect_to @project, notice: "Private project invitation sent to #{email}."
+  end
+
+  def mark_shared
+    @project.touch(:last_shared_at)
+    head :no_content
   end
 
   def client_view

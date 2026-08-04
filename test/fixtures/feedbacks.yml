@@ -1,0 +1,11 @@
+feature_request:
+  user: one
+  category: 0
+  message: Let clients subscribe to milestone-specific updates.
+  status: 0
+
+general_feedback:
+  user: two
+  category: 1
+  message: The private project view is easy to understand.
+  status: 1

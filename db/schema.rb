@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_03_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_03_000006) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -42,6 +42,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_03_000003) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "feedbacks", force: :cascade do |t|
+    t.integer "category", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.text "message", null: false
+    t.integer "status", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["category"], name: "index_feedbacks_on_category"
+    t.index ["status"], name: "index_feedbacks_on_status"
+    t.index ["user_id"], name: "index_feedbacks_on_user_id"
+  end
+
   create_table "milestone_items", force: :cascade do |t|
     t.boolean "completed", default: false, null: false
     t.datetime "created_at", null: false
@@ -55,9 +67,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_03_000003) do
 
   create_table "milestones", force: :cascade do |t|
     t.datetime "created_at", null: false
-    t.text "description"
     t.date "due_date"
+    t.text "goal"
     t.string "name", null: false
+    t.text "outcome"
     t.integer "position", default: 0, null: false
     t.bigint "project_id", null: false
     t.integer "status", default: 0, null: false
@@ -112,6 +125,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_03_000003) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "feedbacks", "users"
   add_foreign_key "milestone_items", "milestones"
   add_foreign_key "milestones", "projects"
   add_foreign_key "projects", "users", column: "creator_id"

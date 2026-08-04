@@ -8,11 +8,12 @@ class User < ApplicationRecord
   devise :database_authenticatable, :registerable,
          :recoverable, :rememberable, :validatable
 
-  enum :role, { creator: 0, client: 1 }, default: :creator
+  enum :role, { creator: 0, client: 1, admin: 2 }, default: :creator
 
   has_many :projects, foreign_key: :creator_id, inverse_of: :creator, dependent: :destroy
+  has_many :feedbacks, dependent: :destroy
 
-  validates :full_name, presence: true, length: { maximum: 100 }, if: :creator?
+  validates :full_name, presence: true, length: { maximum: 100 }, if: -> { creator? || admin? }
   validates :full_name, length: { maximum: 100 }, allow_blank: true
   validates :terms_accepted, acceptance: { accept: "1", allow_nil: false }, on: :create
   validates :terms_accepted_at, :terms_version, presence: true, on: :create
@@ -28,6 +29,7 @@ class User < ApplicationRecord
   end
 
   def accessible_projects
+    return Project.all if admin?
     return projects if creator?
 
     Project.where("lower(client_email) = ?", email.downcase)

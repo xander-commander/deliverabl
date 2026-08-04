@@ -31,7 +31,12 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     get client_project_url(projects(:public_website).share_token)
     assert_response :success
     assert_select "h1", "Website Refresh"
-    assert_select "body", text: /Read-only project view/
+    assert_select "body", text: /Read-only view/
+    assert_select "a", text: /Back/
+    assert_select "section[aria-label='Milestone progress tracker']"
+    assert_select "section[aria-label='Milestone progress tracker']", count: 1
+    assert_select "body", text: /Milestone 1/
+    assert_select "body", text: /Foundation and repository are ready/
   end
 
   test "private project requires the matching client account" do
@@ -51,6 +56,30 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_url(projects(:public_website))
     assert projects(:public_website).reload.private_project?
     assert_equal "new-client@example.com", projects(:public_website).client_email
+  end
+
+  test "copying workflow can mark a public project as shared" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    assert_nil project.last_shared_at
+
+    post mark_shared_project_url(project)
+
+    assert_response :no_content
+    assert project.reload.last_shared_at.present?
+  end
+
+  test "creator sees continuation prompt after sharing and two completed milestones" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    project.milestones.create!(name: "Second completed step", status: :completed, position: 3)
+    project.touch(:last_shared_at)
+
+    get project_url(project)
+
+    assert_response :success
+    assert_select "section[aria-label='Continue with ProjectTracker']"
+    assert_select "a", text: "Continue this project"
   end
 
   test "invited visitor can create a client-only account" do

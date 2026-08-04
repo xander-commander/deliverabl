@@ -29,6 +29,8 @@ class AuthenticationFlowTest < ActionDispatch::IntegrationTest
     get new_user_registration_url
     assert_response :success
     assert_select "h2", text: "Create your account"
+    assert_select "body", text: /\$100/, count: 0
+    assert_select "body", text: /before paying anything/i, count: 0
 
     assert_difference("User.count", 1) do
       post user_registration_url, params: {

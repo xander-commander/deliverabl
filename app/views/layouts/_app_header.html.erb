@@ -8,6 +8,11 @@
     <% end %>
 
     <div class="flex items-center gap-2 sm:gap-4">
+      <% if current_user.admin? %>
+        <%= link_to "Admin", admin_root_path, class: "rounded-full px-3 py-2 text-sm font-bold text-orange-700 hover:bg-orange-50" %>
+      <% else %>
+        <%= link_to new_feedback_path(category: :suggestion), class: "rounded-full px-3 py-2 text-sm font-bold text-stone-600 hover:bg-orange-50 hover:text-orange-700" do %><span class="sm:hidden">Suggest</span><span class="hidden sm:inline">Suggest a feature</span><% end %>
+      <% end %>
       <%= link_to current_user.display_name,
         edit_user_registration_path,
         class: "max-w-36 truncate rounded-full px-3 py-2 text-sm font-bold text-stone-700 transition hover:bg-orange-50 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200 sm:max-w-none" %>

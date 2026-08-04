@@ -37,6 +37,6 @@ class MilestonesController < ApplicationController
   end
 
   def milestone_params
-    params.require(:milestone).permit(:name, :description, :status, :due_date, screenshots: [])
+    params.require(:milestone).permit(:name, :goal, :outcome, :status, :due_date, screenshots: [])
   end
 end
