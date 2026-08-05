@@ -7,14 +7,21 @@ class Milestone < ApplicationRecord
 
   validates :name, presence: true, length: { maximum: 120 }
   validates :position, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
-  validate :screenshots_are_images
+  validate :screenshots_are_supported_media
+
+  before_save :record_completion_time, if: :will_save_change_to_status?
 
   private
 
-  def screenshots_are_images
-    screenshots.each do |screenshot|
-      errors.add(:screenshots, "must be image files") unless screenshot.content_type&.start_with?("image/")
-      errors.add(:screenshots, "must be smaller than 10 MB") if screenshot.byte_size > 10.megabytes
+  def record_completion_time
+    self.completed_at = completed? ? (completed_at || Time.current) : nil
+  end
+
+  def screenshots_are_supported_media
+    screenshots.each do |media|
+      supported = media.content_type&.start_with?("image/", "video/")
+      errors.add(:screenshots, "must be photos or videos") unless supported
+      errors.add(:screenshots, "must be smaller than 50 MB") if media.byte_size > 50.megabytes
     end
   end
 end

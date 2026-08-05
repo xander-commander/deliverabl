@@ -19,6 +19,7 @@ class User < ApplicationRecord
   validates :terms_accepted_at, :terms_version, presence: true, on: :create
 
   before_validation :record_terms_acceptance, on: :create
+  before_validation :promote_first_user, on: :create
   after_update :move_private_project_access, if: -> { client? && saved_change_to_email? }
 
   def display_name
@@ -42,6 +43,10 @@ class User < ApplicationRecord
 
     self.terms_accepted_at ||= Time.current
     self.terms_version ||= CURRENT_TERMS_VERSION
+  end
+
+  def promote_first_user
+    self.role = :admin unless User.exists?
   end
 
   def move_private_project_access

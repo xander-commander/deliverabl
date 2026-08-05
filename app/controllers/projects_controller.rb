@@ -25,6 +25,7 @@ class ProjectsController < ApplicationController
 
   def update
     if @project.update(project_params)
+      @project.notify_subscribers
       redirect_to @project, notice: "Project updated successfully."
     else
       render :edit, status: :unprocessable_content
@@ -32,6 +33,11 @@ class ProjectsController < ApplicationController
   end
 
   def destroy
+    unless params[:delete_confirmation] == "DELETE"
+      redirect_to @project, alert: "Type DELETE to confirm project deletion."
+      return
+    end
+
     @project.destroy!
     redirect_to dashboard_path, notice: "Project deleted."
   end
@@ -117,7 +123,7 @@ class ProjectsController < ApplicationController
   def project_params
     params.require(:project).permit(
       :name, :client_name, :source_type, :gig_platform, :role_type, :other_role,
-      :billing_type, :fixed_price, :hourly_rate, :hours_worked, :deadline, :visibility
+      :deadline, :visibility
     )
   end
 end

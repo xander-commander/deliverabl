@@ -115,7 +115,6 @@ class AuthenticationFlowTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "input[name='user[full_name]']"
-    assert_select "input[name='user[billing_email]']"
 
     assert_no_difference("User.count") do
       delete user_registration_url, params: { user: { delete_confirmation: "delete" } }
@@ -130,6 +129,5 @@ class AuthenticationFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "input[name='user[email]']"
     assert_select "input[name='user[full_name]']", count: 0
-    assert_select "input[name='user[billing_email]']", count: 0
   end
 end

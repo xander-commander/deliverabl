@@ -1,0 +1,3 @@
+<h1><%= @project.name %> has a new update</h1>
+<p><%= @project.creator.display_name %> updated the project’s progress.</p>
+<p><%= link_to "View the latest update", client_project_url(@project.share_token) %></p>

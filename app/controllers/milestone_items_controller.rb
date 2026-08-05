@@ -7,6 +7,7 @@ class MilestoneItemsController < ApplicationController
     item = @milestone.milestone_items.new(item_params)
     item.position = @milestone.milestone_items.maximum(:position).to_i + 1
     if item.save
+      @project.notify_subscribers
       redirect_to @project, notice: "Milestone item added."
     else
       redirect_to @project, alert: item.errors.full_messages.to_sentence
@@ -15,6 +16,7 @@ class MilestoneItemsController < ApplicationController
 
   def update
     if @item.update(item_params)
+      @project.notify_subscribers
       redirect_to @project, notice: "Milestone item updated."
     else
       redirect_to @project, alert: @item.errors.full_messages.to_sentence
@@ -23,6 +25,7 @@ class MilestoneItemsController < ApplicationController
 
   def destroy
     @item.destroy!
+    @project.notify_subscribers
     redirect_to @project, notice: "Milestone item deleted."
   end
 

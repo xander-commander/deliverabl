@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_03_000006) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_05_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -66,6 +66,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_03_000006) do
   end
 
   create_table "milestones", force: :cascade do |t|
+    t.datetime "completed_at"
     t.datetime "created_at", null: false
     t.date "due_date"
     t.text "goal"
@@ -79,17 +80,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_03_000006) do
     t.index ["project_id"], name: "index_milestones_on_project_id"
   end
 
+  create_table "project_subscriptions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "email", null: false
+    t.bigint "project_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "email"], name: "index_project_subscriptions_on_project_id_and_email", unique: true
+    t.index ["project_id"], name: "index_project_subscriptions_on_project_id"
+  end
+
   create_table "projects", force: :cascade do |t|
-    t.integer "billing_type", default: 0, null: false
     t.string "client_email"
     t.string "client_name", null: false
     t.datetime "created_at", null: false
     t.bigint "creator_id", null: false
     t.date "deadline"
-    t.decimal "fixed_price", precision: 12, scale: 2
     t.string "gig_platform"
-    t.decimal "hourly_rate", precision: 10, scale: 2
-    t.decimal "hours_worked", precision: 8, scale: 2, default: "0.0", null: false
     t.datetime "last_shared_at"
     t.string "name", null: false
     t.string "other_role"
@@ -104,9 +110,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_03_000006) do
   end
 
   create_table "users", force: :cascade do |t|
-    t.text "billing_address"
-    t.string "billing_email"
-    t.string "billing_name"
     t.datetime "created_at", null: false
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
@@ -128,5 +131,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_03_000006) do
   add_foreign_key "feedbacks", "users"
   add_foreign_key "milestone_items", "milestones"
   add_foreign_key "milestones", "projects"
+  add_foreign_key "project_subscriptions", "projects"
   add_foreign_key "projects", "users", column: "creator_id"
 end

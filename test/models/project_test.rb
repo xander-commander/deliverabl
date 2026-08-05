@@ -15,18 +15,4 @@ class ProjectTest < ActiveSupport::TestCase
 
     assert_equal 75, project.reload.progress_percentage
   end
-
-  test "hourly earnings use hours and hourly rate" do
-    assert_equal 1250, projects(:public_website).amount_earned
-  end
-
-  test "payment prompt waits until project is shared and two milestones are complete" do
-    project = projects(:public_website)
-    assert_not project.payment_prompt_ready?
-
-    project.milestones.create!(name: "Second complete milestone", status: :completed, position: 3)
-    project.touch(:last_shared_at)
-
-    assert project.payment_prompt_ready?
-  end
 end

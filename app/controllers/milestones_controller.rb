@@ -7,6 +7,7 @@ class MilestonesController < ApplicationController
     @milestone = @project.milestones.new(milestone_params)
     @milestone.position = @project.milestones.maximum(:position).to_i + 1
     if @milestone.save
+      @project.notify_subscribers
       redirect_to @project, notice: "Milestone added."
     else
       redirect_to @project, alert: @milestone.errors.full_messages.to_sentence
@@ -15,6 +16,7 @@ class MilestonesController < ApplicationController
 
   def update
     if @milestone.update(milestone_params)
+      @project.notify_subscribers
       redirect_to @project, notice: "Milestone updated."
     else
       redirect_to @project, alert: @milestone.errors.full_messages.to_sentence
@@ -23,6 +25,7 @@ class MilestonesController < ApplicationController
 
   def destroy
     @milestone.destroy!
+    @project.notify_subscribers
     redirect_to @project, notice: "Milestone deleted."
   end
 

@@ -4,9 +4,6 @@ public_website:
   client_name: Acme Studio
   source_type: 0
   role_type: 0
-  billing_type: 1
-  hourly_rate: 100
-  hours_worked: 12.5
   deadline: 2026-09-18
   visibility: 0
   share_token: public-website-token
@@ -18,8 +15,6 @@ private_app:
   source_type: 1
   gig_platform: Upwork
   role_type: 1
-  billing_type: 0
-  fixed_price: 8000
   deadline: 2026-10-01
   visibility: 1
   client_email: jamie@example.com

@@ -6,7 +6,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
   test "creator can create a project" do
     sign_in users(:one)
     assert_difference("Project.count", 1) do
-      post projects_url, params: { project: { name: "Mobile App", client_name: "Northstar", source_type: "organic", role_type: "developer", billing_type: "hourly", hourly_rate: 125, deadline: "2026-11-01", visibility: "public_link" } }
+      post projects_url, params: { project: { name: "Mobile App", client_name: "Northstar", source_type: "organic", role_type: "developer", deadline: "2026-11-01", visibility: "public_link" } }
     end
     assert_redirected_to project_url(Project.order(:created_at).last)
   end
@@ -18,7 +18,11 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Website Refresh"
     assert_select "a", "View as client ↗"
     assert_select "h2", "Project setup"
-    assert_select "input[aria-label='Hours worked']"
+    assert_select "body", text: /Project summary/
+    assert_select "details[data-testid='creator-milestone']", count: 2
+    assert_select "details[data-testid='creator-milestone']", match: :first do
+      assert_select "summary", text: /Milestone 1.*Project setup/m
+    end
   end
 
   test "client accounts cannot create projects" do
@@ -32,11 +36,40 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "Website Refresh"
     assert_select "body", text: /Read-only view/
-    assert_select "a", text: /Back/
+    assert_select "a", text: /Back/, count: 0
+    assert_select "form[action='#{client_project_subscriptions_path(projects(:public_website).share_token)}']"
+    assert_select "input[aria-label='Email for project updates']"
+    assert_select "body", text: /Project target deadline/
     assert_select "section[aria-label='Milestone progress tracker']"
     assert_select "section[aria-label='Milestone progress tracker']", count: 1
+    assert_select "[role='tablist'][aria-label='Select a milestone']"
+    assert_select "button [data-milestone-tracker-target='cue']", text: /View details/, minimum: 1
+    assert_select "body", text: /Select a milestone to view its details/
+    assert_select "section[aria-label='Milestone progress tracker']", text: /Project target.*September 18, 2026/m
     assert_select "body", text: /Milestone 1/
     assert_select "body", text: /Foundation and repository are ready/
+    assert_select "body", text: /Completed on/
+  end
+
+  test "visitor can subscribe to public project updates" do
+    project = projects(:public_website)
+
+    assert_difference("ProjectSubscription.count", 1) do
+      post client_project_subscriptions_url(project.share_token), params: { email: "CLIENT@Example.com" }
+    end
+
+    assert_redirected_to client_project_url(project.share_token)
+    assert_equal "client@example.com", project.project_subscriptions.last.email
+  end
+
+  test "project changes email update subscribers" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    project.project_subscriptions.create!(email: "subscriber@example.com")
+
+    assert_enqueued_emails 1 do
+      patch project_url(project), params: { project: { deadline: "2026-12-01" } }
+    end
   end
 
   test "private project requires the matching client account" do
@@ -46,6 +79,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     sign_in users(:two)
     get client_project_url(projects(:private_app).share_token)
     assert_response :success
+    assert_select "a", text: /Back to project/, count: 0
   end
 
   test "creator can send a private invitation" do
@@ -56,6 +90,21 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_url(projects(:public_website))
     assert projects(:public_website).reload.private_project?
     assert_equal "new-client@example.com", projects(:public_website).client_email
+  end
+
+  test "project deletion requires typed confirmation" do
+    sign_in users(:one)
+    project = projects(:public_website)
+
+    assert_no_difference("Project.count") do
+      delete project_url(project), params: { delete_confirmation: "delete" }
+    end
+    assert_redirected_to project_url(project)
+
+    assert_difference("Project.count", -1) do
+      delete project_url(project), params: { delete_confirmation: "DELETE" }
+    end
+    assert_redirected_to dashboard_url
   end
 
   test "copying workflow can mark a public project as shared" do
@@ -69,17 +118,13 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert project.reload.last_shared_at.present?
   end
 
-  test "creator sees continuation prompt after sharing and two completed milestones" do
+  test "creator preview has a back button" do
     sign_in users(:one)
     project = projects(:public_website)
-    project.milestones.create!(name: "Second completed step", status: :completed, position: 3)
-    project.touch(:last_shared_at)
-
-    get project_url(project)
+    get client_project_url(project.share_token)
 
     assert_response :success
-    assert_select "section[aria-label='Continue with TrackProj']"
-    assert_select "a", text: "Continue this project"
+    assert_select "a[href='#{project_path(project)}']", text: /Back to project/
   end
 
   test "invited visitor can create a client-only account" do

@@ -1,0 +1,5 @@
+<%= @project.name %> has a new update.
+
+<%= @project.creator.display_name %> updated the project’s progress.
+
+View the latest update: <%= client_project_url(@project.share_token) %>

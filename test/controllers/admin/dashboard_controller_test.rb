@@ -31,6 +31,5 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /Admin profile/
     assert_select "input[name='user[full_name]']"
     assert_select "input[name='user[password]']"
-    assert_select "input[name='user[billing_email]']", count: 0
   end
 end

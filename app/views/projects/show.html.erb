@@ -20,27 +20,21 @@
       </div>
     </div>
 
-    <% if @project.payment_prompt_ready? %>
-      <section class="mt-8 flex flex-col gap-5 rounded-[2rem] border border-orange-300 bg-stone-950 p-6 text-white shadow-xl shadow-stone-950/10 sm:flex-row sm:items-center sm:justify-between sm:p-8" aria-label="Continue with TrackProj">
-        <div>
-          <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">The project is moving</p>
-          <h2 class="mt-2 text-2xl font-black">You shared the work and completed two milestones.</h2>
-          <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-300">Your client has visibility and your updates have a home. Set up billing to keep this project moving in TrackProj.</p>
-        </div>
-        <%= link_to "Continue this project", edit_user_registration_path(anchor: "billing"), class: "shrink-0 rounded-full bg-orange-400 px-6 py-3 text-center font-bold text-stone-950 hover:bg-orange-300" %>
-      </section>
-    <% end %>
-
     <div class="mt-10 grid gap-6 lg:grid-cols-[1fr_20rem]">
       <div class="space-y-5">
         <% @project.milestones.each_with_index do |milestone, index| %>
           <% status_classes = { "completed" => "border-emerald-200 bg-emerald-50", "current" => "border-orange-300 bg-orange-50", "upcoming" => "border-stone-200 bg-white" } %>
-          <article class="overflow-hidden rounded-[2rem] border <%= status_classes.fetch(milestone.status) %>">
+          <details class="group overflow-hidden rounded-[2rem] border <%= status_classes.fetch(milestone.status) %>" data-testid="creator-milestone">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-5 p-6 transition hover:bg-white/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200 sm:p-7">
+              <div class="min-w-0"><p class="text-sm font-black uppercase tracking-[0.14em] <%= milestone.current? ? "text-orange-700" : milestone.completed? ? "text-emerald-700" : "text-stone-500" %>">Milestone <%= index + 1 %> · <%= milestone.status %></p><h2 class="mt-2 truncate text-2xl font-black"><%= milestone.name %></h2></div>
+              <div class="flex shrink-0 items-center gap-3"><span class="hidden rounded-full bg-white/80 px-3 py-1.5 text-xs font-black text-stone-600 sm:inline"><%= milestone.milestone_items.count(&:completed?) %>/<%= milestone.milestone_items.size %> done</span><span class="grid size-10 place-items-center rounded-full bg-white text-xl font-black text-stone-500 shadow-sm transition group-open:rotate-180">⌄</span></div>
+            </summary>
+            <div class="border-t border-black/5">
             <header class="flex flex-col gap-5 border-b border-black/5 p-6 sm:flex-row sm:items-start sm:justify-between">
               <div class="flex gap-4">
-                <span class="grid size-11 shrink-0 place-items-center rounded-full <%= milestone.completed? ? "bg-emerald-600 text-white" : milestone.current? ? "bg-orange-600 text-white" : "bg-stone-200 text-stone-500" %> font-black"><%= milestone.completed? ? "✓" : index + 1 %></span>
+                <span class="grid size-11 shrink-0 place-items-center rounded-full <%= milestone.completed? ? "bg-emerald-600 text-white" : milestone.current? ? "bg-orange-600 text-white" : "bg-stone-200 text-stone-500" %> font-black"><%= milestone.completed? ? "✓" : "M#{index + 1}" %></span>
                 <div>
-                  <p class="text-xs font-bold uppercase tracking-[0.15em] <%= milestone.current? ? "text-orange-700" : milestone.completed? ? "text-emerald-700" : "text-stone-500" %>"><%= milestone.status %></p>
+                  <p class="text-xs font-bold uppercase tracking-[0.15em] <%= milestone.current? ? "text-orange-700" : milestone.completed? ? "text-emerald-700" : "text-stone-500" %>">Milestone <%= index + 1 %> · <%= milestone.status %></p>
                   <h2 class="mt-1 text-2xl font-black"><%= milestone.name %></h2>
                   <% if milestone.goal.present? %><p class="mt-2 max-w-2xl text-sm leading-6 text-stone-600"><span class="font-bold">Goal:</span> <%= milestone.goal %></p><% end %>
                   <% if milestone.outcome.present? %><p class="mt-1 max-w-2xl text-sm leading-6 text-stone-600"><span class="font-bold">Outcome:</span> <%= milestone.outcome %></p><% end %>
@@ -81,7 +75,7 @@
               </div>
             </section>
 
-            <% if milestone.screenshots.attached? %><section class="border-t border-black/5 bg-white p-6"><p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Screenshots</p><div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3"><% milestone.screenshots.each do |screenshot| %><%= image_tag screenshot, class: "aspect-video w-full rounded-xl object-cover", alt: "#{milestone.name} screenshot" %><% end %></div></section><% end %>
+            <% if milestone.screenshots.attached? %><section class="border-t border-black/5 bg-white p-6"><p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Photos and videos</p><div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"><% milestone.screenshots.each do |media| %><% if media.video? %><%= video_tag url_for(media), controls: true, preload: "metadata", class: "aspect-video w-full rounded-xl bg-black object-contain" %><% else %><%= image_tag media, class: "aspect-video w-full rounded-xl object-cover", alt: "#{milestone.name} update" %><% end %><% end %></div></section><% end %>
 
             <details class="group border-t border-black/5 bg-stone-50">
               <summary class="flex cursor-pointer list-none items-center justify-between px-6 py-4 font-bold text-stone-700 hover:bg-stone-100"><span>Edit milestone details</span><span class="text-stone-400 transition group-open:rotate-180">⌄</span></summary>
@@ -92,12 +86,13 @@
                   <label class="text-xs font-bold text-stone-500 sm:col-span-2">Goal <span class="font-normal">(optional)</span><%= form.text_area :goal, rows: 3, placeholder: "What does success look like?", class: "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm" %></label>
                   <label class="text-xs font-bold text-stone-500 sm:col-span-2">Outcome <span class="font-normal">(optional)</span><%= form.text_area :outcome, rows: 3, placeholder: "What was delivered or achieved?", class: "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm" %></label>
                   <label class="text-xs font-bold text-stone-500 sm:col-span-2">Milestone title<%= form.text_field :name, required: true, class: "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm" %></label>
-                  <label class="text-xs font-bold text-stone-500 sm:col-span-2">Add screenshots <%= form.file_field :screenshots, multiple: true, accept: "image/*", class: "mt-1 block w-full text-xs" %></label>
+                  <label class="text-xs font-bold text-stone-500 sm:col-span-2">Add photos or videos <%= form.file_field :screenshots, multiple: true, accept: "image/*,video/*", class: "mt-1 block w-full text-xs" %></label>
                   <div class="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between"><%= link_to "Delete milestone", project_milestone_path(@project, milestone), data: { turbo_method: :delete, turbo_confirm: "Delete this milestone and its deliverables?" }, class: "text-sm font-bold text-red-600 hover:underline" %><%= form.submit "Save milestone details", class: "cursor-pointer rounded-full bg-orange-600 px-5 py-2.5 text-sm font-bold text-white" %></div>
                 <% end %>
               </div>
             </details>
-          </article>
+            </div>
+          </details>
         <% end %>
 
         <section class="rounded-[2rem] border border-dashed border-stone-300 bg-white p-6">
@@ -117,7 +112,6 @@
           <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Project summary</p>
           <dl class="mt-4 grid gap-4 text-sm">
             <div><dt class="text-stone-500">Deadline</dt><dd class="mt-1 font-bold"><%= @project.deadline&.to_fs(:long) || "Not set" %></dd></div>
-            <% if @project.hourly? %><div><dt class="text-stone-500">Billable time</dt><dd class="mt-1 text-2xl font-black"><%= number_with_precision(@project.hours_worked, precision: 1, strip_insignificant_zeros: true) %> hrs</dd><p class="text-xs text-stone-500"><%= number_to_currency(@project.hourly_rate || 0) %>/hr · <%= number_to_currency(@project.amount_earned) %></p></div><%= form_with model: @project, class: "flex gap-2" do |form| %><%= form.number_field :hours_worked, min: 0, step: 0.25, class: "min-w-0 flex-1 rounded-xl border border-stone-300 px-3 py-2", aria: { label: "Hours worked" } %><%= form.submit "Update", class: "cursor-pointer rounded-xl bg-stone-950 px-3 py-2 text-xs font-bold text-white" %><% end %><% else %><div><dt class="text-stone-500">Fixed price</dt><dd class="mt-1 text-xl font-black"><%= @project.fixed_price ? number_to_currency(@project.fixed_price) : "Not set" %></dd></div><% end %>
           </dl>
         </section>
 
@@ -133,7 +127,7 @@
           <% end %>
         </section>
 
-        <%= button_to "Delete project", project_path(@project), method: :delete, form: { data: { turbo_confirm: "Permanently delete this project?" } }, class: "w-full rounded-full border border-red-200 px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50" %>
+        <section class="rounded-2xl border border-red-200 bg-red-50 p-5"><p class="text-sm font-black text-red-900">Delete project</p><p class="mt-2 text-sm leading-6 text-red-700">This permanently removes the project and every milestone; type <strong>DELETE</strong> to confirm.</p><%= form_with url: project_path(@project), method: :delete, class: "mt-4 grid gap-2" do |form| %><%= form.text_field :delete_confirmation, required: true, autocomplete: "off", placeholder: "Type DELETE", class: "rounded-xl border border-red-300 bg-white px-3 py-2.5 text-sm", aria: { label: "Type DELETE to confirm project deletion" } %><%= form.submit "Permanently delete project", class: "cursor-pointer rounded-full bg-red-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-600" %><% end %></section>
       </aside>
     </div>
   </main>

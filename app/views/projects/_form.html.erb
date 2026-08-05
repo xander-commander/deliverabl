@@ -14,15 +14,6 @@
     <div><%= form.label :visibility, class: "text-sm font-bold" %><%= form.select :visibility, [["Public — anyone with link", "public_link"], ["Private — client sign-in", "private_project"]], {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
   </div>
 
-  <fieldset class="rounded-2xl border border-stone-200 bg-stone-50 p-5">
-    <legend class="px-2 text-sm font-black">Billing</legend>
-    <div class="grid gap-5 sm:grid-cols-3">
-      <div><%= form.label :billing_type, class: "text-sm font-bold" %><%= form.select :billing_type, Project.billing_types.keys.map { |key| [key.humanize, key] }, {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
-      <div><%= form.label :fixed_price, class: "text-sm font-bold" %><%= form.number_field :fixed_price, min: 0, step: 0.01, placeholder: "5000", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
-      <div><%= form.label :hourly_rate, class: "text-sm font-bold" %><%= form.number_field :hourly_rate, min: 0, step: 0.01, placeholder: "100", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
-    </div>
-  </fieldset>
-
   <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
     <%= link_to "Cancel", project.persisted? ? project_path(project) : dashboard_path, class: "rounded-full border border-stone-300 px-6 py-3 text-center font-bold" %>
     <%= form.submit project.persisted? ? "Save changes" : "Create project", class: "cursor-pointer rounded-full bg-orange-600 px-6 py-3 font-bold text-white hover:bg-orange-500" %>

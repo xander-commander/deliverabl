@@ -1,6 +1,19 @@
 require "test_helper"
 
 class UserTest < ActiveSupport::TestCase
+  test "the first user becomes an admin" do
+    User.destroy_all
+
+    user = User.create!(
+      full_name: "First User",
+      email: "first@example.com",
+      password: "password123456789",
+      terms_accepted: "1"
+    )
+
+    assert user.admin?
+  end
+
   test "records the current terms version when accepted" do
     user = User.new(
       full_name: "Taylor Rivera",

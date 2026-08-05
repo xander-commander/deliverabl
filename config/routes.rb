@@ -13,6 +13,7 @@ Rails.application.routes.draw do
   end
   get "p/:share_token", to: "projects#client_view", as: :client_project
   post "p/:share_token/join", to: "projects#client_signup", as: :client_project_signup
+  post "p/:share_token/subscribe", to: "project_subscriptions#create", as: :client_project_subscriptions
   resources :feedbacks, only: [ :new, :create ]
   namespace :admin do
     root "dashboard#index"

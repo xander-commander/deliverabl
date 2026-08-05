@@ -8,5 +8,7 @@ class DashboardController < ApplicationController
     end
 
     @projects = current_user.accessible_projects.includes(:milestones).order(updated_at: :desc)
+    @completed_projects = @projects.select(&:complete?)
+    @active_projects = @projects.reject(&:complete?)
   end
 end
