@@ -22,6 +22,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", "Project tracker"
     assert_select "section[aria-label='Milestone progress tracker']", count: 1
     assert_select "section[aria-label='Milestone progress tracker']", text: /Live project tracker/
+    assert_select "section[aria-label='Milestone progress tracker'] button.bg-orange-600.text-white", count: 1
     assert_operator response.body.index("Project tracker"), :<, response.body.index("Project workspace")
     assert_select "h2", "Project setup"
     assert_select "body", text: /Project summary/
@@ -216,7 +217,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
   test "creator can create a private personal project without client details" do
     sign_in users(:one)
     assert_difference("Project.personal_project.count", 1) do
-      post projects_url, params: { project: { name: "TrackProj", project_kind: "personal_project", role_type: "developer", deadline: "2026-11-01" } }
+      post projects_url, params: { project: { name: "Deliverabl", project_kind: "personal_project", role_type: "developer", deadline: "2026-11-01" } }
     end
 
     project = Project.order(:created_at).last

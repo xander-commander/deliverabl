@@ -15,7 +15,7 @@
       <div class="grid min-w-[44rem] gap-2" role="tablist" aria-label="Select a milestone" style="grid-template-columns: repeat(<%= @project.milestones.length %>, minmax(8rem, 1fr));">
         <% @project.milestones.each_with_index do |milestone, index| %>
           <button type="button"
-                  class="relative min-h-36 cursor-pointer rounded-2xl border-2 px-4 py-5 text-center transition duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-300/50 <%= milestone.completed? ? "border-emerald-400 bg-emerald-400 text-emerald-950 hover:bg-emerald-300" : milestone.current? ? "client-tracker-current border-orange-400 bg-orange-400 text-stone-950 hover:bg-orange-300" : "border-slate-600 bg-[#263342] text-slate-100 hover:-translate-y-0.5 hover:border-orange-300 hover:bg-[#304052]" %>"
+                  class="relative min-h-36 cursor-pointer rounded-2xl border-2 px-4 py-5 text-center transition duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-300/50 <%= milestone.completed? ? "border-emerald-400 bg-emerald-400 text-emerald-950 hover:bg-emerald-300" : milestone.current? ? "client-tracker-current border-orange-400 bg-orange-600 text-white hover:bg-orange-700" : "border-slate-600 bg-[#263342] text-slate-100 hover:-translate-y-0.5 hover:border-orange-300 hover:bg-[#304052]" %>"
                   data-milestone-tracker-target="tab"
                   data-index="<%= index %>"
                   aria-controls="milestone-details-<%= milestone.id %>"

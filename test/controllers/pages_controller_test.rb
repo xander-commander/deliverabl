@@ -4,15 +4,21 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
   test "should get home" do
     get pages_home_url
     assert_response :success
-    assert_select "title", text: "TrackProj — Milestone tracking for your projects and clients"
+    assert_select "title", text: "Deliverabl — Milestone tracking for your projects and clients"
     assert_select "h1", text: /From idea to done/
     assert_select "a[href='#{demo_path}']", text: /Try the interactive demo/
+    assert_select "[data-testid='interactive-demo-cta'].demo-cta-motion"
+    assert_select "[data-testid='interactive-demo-cta'] .motion-safe\\:animate-ping", count: 0
     assert_select "body", text: /Build simply\. Share progress clearly\./
     assert_select "body", text: /simplest, cleanest place on the internet/
     assert_select "body", text: /So simple a kid could figure it out/
     assert_select "section[aria-labelledby='independent-heading']", text: /Not VC-backed.*Not corporate software/m
     assert_select "section[aria-labelledby='independent-heading']", text: /for the individual, made by an individual/
     assert_select "section[aria-labelledby='independent-heading']", text: /successful SaaS owner managing multiple projects/
+    assert_select "section[aria-labelledby='no-bloat-heading'].bg-orange-700.text-white"
+    assert_select "section[aria-labelledby='no-bloat-heading'] [class*='text-orange-950']", count: 0
+    assert_select "[data-testid='how-it-works'].bg-orange-700.text-white"
+    assert_select "[data-testid='how-it-works'] [class*='text-orange-950']", count: 0
     assert_select "section[aria-labelledby='who-its-for-heading'] article", count: 2
     assert_select "section[aria-labelledby='who-its-for-heading'] h3", text: "Personal projects"
     assert_select "section[aria-labelledby='who-its-for-heading'] h3", text: "Client projects"
@@ -43,7 +49,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Designer", count: 1
     assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Client", count: 1
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Xander/
-    assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Builder of TrackProj/
+    assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Builder of Deliverabl/
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Elena M\./
     assert_select "body", text: /Collab/, count: 0
   end

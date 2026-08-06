@@ -1,4 +1,4 @@
-<% content_for :title, "Create account | TrackProj" %>
+<% content_for :title, "Create account | Deliverabl" %>
 
 <section class="min-h-screen bg-[#F8FAFC]">
   <%= render "devise/shared/brand_header" %>
@@ -82,11 +82,11 @@
           <%= f.check_box :terms_accepted,
             required: true,
             class: "mt-1 size-4 shrink-0 rounded border-stone-300 text-orange-500 focus:ring-orange-300" %>
-          <span>I agree to TrackProj’s Terms and acknowledge the Privacy Policy.</span>
+          <span>I agree to Deliverabl’s Terms and acknowledge the Privacy Policy.</span>
         </label>
 
         <%= f.submit "Create account",
-          class: "mt-1 cursor-pointer rounded-full bg-orange-500 px-7 py-3.5 font-semibold text-stone-950 shadow-lg shadow-orange-500/25 transition hover:-translate-y-0.5 hover:bg-orange-400 hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-300 active:translate-y-0" %>
+          class: "mt-1 cursor-pointer rounded-full bg-orange-700 px-7 py-3.5 font-semibold text-white shadow-lg shadow-orange-500/25 transition hover:-translate-y-0.5 hover:bg-orange-600 hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-300 active:translate-y-0" %>
       <% end %>
 
       <p class="mt-4 text-center text-sm text-stone-600">

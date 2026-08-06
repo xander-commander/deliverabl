@@ -8,7 +8,7 @@ class AuthenticationFlowTest < ActionDispatch::IntegrationTest
   test "user can log in and log out" do
     get new_user_session_url
     assert_response :success
-    assert_select "h2", text: "Log in to TrackProj"
+    assert_select "h2", text: "Log in to Deliverabl"
     assert_select "h1", text: /One clear place to see what comes next/
     assert_select "body", text: /personal or client projects/
 
