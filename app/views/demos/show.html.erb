@@ -1,0 +1,58 @@
+<% content_for :title, "Interactive demo | TrackProj" %>
+
+<section class="min-h-screen bg-[#F8FAFC] text-stone-950">
+  <header class="border-b border-stone-200 bg-white">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
+      <%= link_to root_path, class: "flex items-center gap-2.5" do %><span class="grid size-9 place-items-center rounded-xl bg-stone-950 text-sm font-black text-orange-400">TP</span><span class="font-righteous text-xl">TrackProj</span><% end %>
+      <div class="flex items-center gap-3"><span class="hidden text-sm font-bold text-stone-500 sm:inline">Interactive demo</span><%= link_to "Create account", new_user_registration_path, class: "rounded-full bg-stone-950 px-4 py-2.5 text-sm font-bold text-white" %></div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-14">
+    <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+      <div><p class="text-xs font-black uppercase tracking-[0.18em] text-orange-600">Try TrackProj without an account</p><h1 class="mt-3 text-4xl font-black tracking-[-0.04em] sm:text-5xl">Build your demo project.</h1><p class="mt-3 max-w-2xl text-lg leading-8 text-stone-600">Change the project, milestones, and items below, then open the exact tracker your client would see.</p></div>
+      <div class="rounded-full bg-orange-100 px-4 py-2 text-sm font-bold text-orange-800">Demo data stays only in this browser session</div>
+    </div>
+
+    <%= form_with scope: :demo, url: demo_path, method: :patch, class: "mt-10 grid gap-6 lg:grid-cols-[1fr_22rem]" do |form| %>
+      <div class="space-y-5">
+        <section class="rounded-[2rem] border border-stone-200 bg-white p-6 sm:p-8">
+          <div class="flex items-center justify-between gap-4"><div><p class="text-xs font-black uppercase tracking-[0.15em] text-stone-500">Project details</p><h2 class="mt-2 text-2xl font-black">Make it yours</h2></div><span class="rounded-full bg-stone-100 px-3 py-1.5 text-xs font-black text-stone-500"><%= @progress %>% complete</span></div>
+          <div class="mt-6 grid gap-5 sm:grid-cols-2">
+            <label class="text-sm font-bold">Project name<%= form.text_field :project_name, value: @demo["project_name"], required: true, maxlength: 100, class: "mt-2 w-full rounded-xl border border-stone-300 px-4 py-3" %></label>
+            <label class="text-sm font-bold">Project label<%= form.text_field :context_name, value: @demo["context_name"], required: true, maxlength: 100, class: "mt-2 w-full rounded-xl border border-stone-300 px-4 py-3" %></label>
+            <label class="text-sm font-bold">Builder name<%= form.text_field :owner_name, value: @demo["owner_name"], required: true, maxlength: 100, class: "mt-2 w-full rounded-xl border border-stone-300 px-4 py-3" %></label>
+            <label class="text-sm font-bold">Project deadline<%= form.date_field :deadline, value: @demo["deadline"], class: "mt-2 w-full rounded-xl border border-stone-300 px-4 py-3" %></label>
+          </div>
+        </section>
+
+        <% @demo["milestones"].each_with_index do |milestone, index| %>
+          <%= form.fields_for :milestones, milestone, index: index do |milestone_form| %>
+            <section class="rounded-[2rem] border <%= milestone["status"] == "current" ? "border-orange-300 bg-orange-50" : "border-stone-200 bg-white" %> p-6 sm:p-8">
+              <div class="flex items-center justify-between gap-4"><p class="text-xs font-black uppercase tracking-[0.15em] text-orange-700">Milestone <%= index + 1 %></p><span class="rounded-full bg-white px-3 py-1.5 text-xs font-black text-stone-500"><%= milestone["items"].count { |item| item["completed"] } %>/<%= milestone["items"].size %> done</span></div>
+              <div class="mt-5 grid gap-4 sm:grid-cols-2">
+                <label class="text-sm font-bold">Milestone name<%= milestone_form.text_field :name, value: milestone["name"], required: true, maxlength: 100, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></label>
+                <label class="text-sm font-bold">Status<%= milestone_form.select :status, [["Completed", "completed"], ["Current", "current"], ["Upcoming", "upcoming"]], { selected: milestone["status"] }, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></label>
+                <label class="text-sm font-bold sm:col-span-2">Goal<%= milestone_form.text_area :goal, value: milestone["goal"], rows: 2, maxlength: 240, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></label>
+              </div>
+              <div class="mt-5 grid gap-3">
+                <p class="text-xs font-black uppercase tracking-[0.14em] text-stone-500">Milestone items</p>
+                <% milestone["items"].each_with_index do |item, item_index| %>
+                  <%= milestone_form.fields_for :items, item, index: item_index do |item_form| %>
+                    <div class="flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3"><%= item_form.check_box :completed, { checked: item["completed"], class: "size-5 rounded border-stone-300 text-orange-600" }, "1", "0" %><%= item_form.text_field :name, value: item["name"], required: true, maxlength: 100, class: "min-w-0 flex-1 border-0 bg-transparent p-0 text-sm font-bold outline-none focus:ring-0" %></div>
+                  <% end %>
+                <% end %>
+              </div>
+            </section>
+          <% end %>
+        <% end %>
+      </div>
+
+      <aside class="space-y-5">
+        <section class="rounded-2xl border border-stone-200 bg-white p-5"><p class="text-xs font-black uppercase tracking-[0.15em] text-stone-500">See the result</p><p class="mt-3 text-sm leading-6 text-stone-600">Your inputs become a polished, private project tracker.</p><%= form.submit "Update & view tracker →", class: "mt-5 w-full cursor-pointer rounded-full bg-orange-600 px-5 py-3.5 font-black text-white hover:bg-orange-500" %><%= link_to "View current tracker", tracker_demo_path, class: "mt-2 block w-full rounded-full border border-stone-300 px-5 py-3 text-center text-sm font-bold" %></section>
+        <section class="rounded-2xl border border-dashed border-stone-300 bg-stone-100 p-5 text-stone-500" aria-disabled="true"><div class="flex items-center gap-3"><span class="grid size-9 place-items-center rounded-full bg-stone-200" aria-hidden="true">🔒</span><div><p class="text-sm font-black text-stone-600">Photos and videos</p><p class="text-xs">Available on paid projects</p></div></div><div class="mt-4 rounded-xl border border-stone-300 bg-stone-200 px-4 py-3 text-center text-sm font-bold text-stone-400">Upload disabled in demo</div></section>
+        <section class="rounded-2xl bg-stone-950 p-5 text-white"><p class="text-xs font-black uppercase tracking-[0.15em] text-orange-300">No signup needed</p><p class="mt-3 text-sm leading-6 text-stone-300">Explore freely; demo information is not added to anyone’s real dashboard.</p></section>
+      </aside>
+    <% end %>
+  </main>
+</section>

@@ -16,7 +16,7 @@
         </div>
       </div>
       <div class="flex flex-wrap gap-3">
-        <% if @project.shareable? %><%= link_to @project.education_project? ? "View shared tracker ↗" : "View as client ↗", client_project_path(@project.share_token), target: "_blank", rel: "noopener", class: "rounded-full border border-stone-300 bg-white px-5 py-3 text-sm font-bold hover:border-orange-500" %><% end %>
+        <% if @project.shareable? %><%= link_to "View Project Tracker ↗", client_project_path(@project.share_token), target: "_blank", rel: "noopener", class: "rounded-full border border-stone-300 bg-white px-5 py-3 text-sm font-bold hover:border-orange-500" %><% end %>
         <%= link_to "Edit project", edit_project_path(@project), class: "rounded-full bg-stone-950 px-5 py-3 text-sm font-bold text-white hover:bg-orange-600" %>
       </div>
     </div>
@@ -122,7 +122,6 @@
           <%= form_with url: send_to_client_project_path(@project), class: "mt-4 grid gap-2" do |form| %><%= form.email_field :client_email, value: @project.client_email, required: true, placeholder: "client@example.com", class: "rounded-xl border border-stone-300 px-3 py-2.5 text-sm" %><%= form.submit @project.last_shared_at? ? "Send invite again" : "Send private invite", class: "cursor-pointer rounded-full bg-orange-600 px-4 py-2.5 text-sm font-bold text-white" %><% end %>
         </section><% else %><section class="rounded-2xl border border-orange-200 bg-orange-50 p-5"><p class="text-xs font-bold uppercase tracking-[0.15em] text-orange-700">Private workspace</p><p class="mt-3 text-sm leading-6 text-stone-600">This personal project is visible only to you and is not set up for sharing.</p></section><% end %>
 
-        <section class="rounded-2xl border border-red-200 bg-red-50 p-5"><p class="text-sm font-black text-red-900">Delete project</p><p class="mt-2 text-sm leading-6 text-red-700">This permanently removes the project and every milestone; type <strong>DELETE</strong> to confirm.</p><%= form_with url: project_path(@project), method: :delete, class: "mt-4 grid gap-2" do |form| %><%= form.text_field :delete_confirmation, required: true, autocomplete: "off", placeholder: "Type DELETE", class: "rounded-xl border border-red-300 bg-white px-3 py-2.5 text-sm", aria: { label: "Type DELETE to confirm project deletion" } %><%= form.submit "Permanently delete project", class: "cursor-pointer rounded-full bg-red-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-600" %><% end %></section>
       </aside>
     </div>
   </main>

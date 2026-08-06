@@ -18,9 +18,10 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     get project_url(projects(:public_website))
     assert_response :success
     assert_select "h1", "Website Refresh"
-    assert_select "a", "View as client ↗"
+    assert_select "a", "View Project Tracker ↗"
     assert_select "h2", "Project setup"
     assert_select "body", text: /Project summary/
+    assert_select "body", text: /Delete project/, count: 0
     assert_select "details[data-testid='creator-milestone']", count: 2
     assert_select "details[data-testid='creator-milestone']", match: :first do
       assert_select "summary", text: /Milestone 1.*Project setup/m
@@ -114,6 +115,19 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
       delete project_url(project), params: { delete_confirmation: "DELETE" }
     end
     assert_redirected_to dashboard_url
+  end
+
+  test "project deletion controls only appear in project settings" do
+    sign_in users(:one)
+    project = projects(:public_website)
+
+    get project_url(project)
+    assert_select "input[aria-label='Type DELETE to confirm project deletion']", count: 0
+
+    get edit_project_url(project)
+    assert_response :success
+    assert_select "details", text: /Delete project/
+    assert_select "input[aria-label='Type DELETE to confirm project deletion']"
   end
 
   test "creator preview has a back button" do

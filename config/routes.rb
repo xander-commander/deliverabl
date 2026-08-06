@@ -1,6 +1,9 @@
 Rails.application.routes.draw do
   get "pages/home"
   get "dashboard", to: "dashboard#index", as: :dashboard
+  resource :demo, only: [ :show, :update ] do
+    get :tracker
+  end
   devise_for :users, controllers: { registrations: "users/registrations" }
   resources :projects do
     member do

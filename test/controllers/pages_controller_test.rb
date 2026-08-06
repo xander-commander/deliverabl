@@ -6,6 +6,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "title", text: "TrackProj — Milestone tracking for your projects and clients"
     assert_select "h1", text: /From idea to done/
+    assert_select "a[href='#{demo_path}']", text: /Try the interactive demo/
     assert_select "body", text: /simplest, cleanest place on the internet/
     assert_select "body", text: /So simple a kid could figure it out/
     assert_select "section[aria-labelledby='independent-heading']", text: /Not VC-backed.*Not corporate software/m
@@ -37,7 +38,8 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /10 hrs/
     assert_select "body", text: /Illustrative example/
     assert_select "section[aria-labelledby='testimonials-heading'] figure", count: 4
-    assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Maya R\./
+    assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Xander/
+    assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Builder of TrackProj/
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Elena M\./
     assert_select "body", text: /Collab/, count: 0
   end
