@@ -132,7 +132,7 @@
           <span class="grid size-12 place-items-center rounded-2xl bg-orange-600 text-2xl text-white" aria-hidden="true">↗</span>
           <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-orange-300">For founders and builders</p>
           <h3 class="mt-3 text-3xl font-black">Personal projects</h3>
-          <p class="mt-4 text-lg leading-8 text-stone-300">Turn SaaS ideas into private milestones and actionable items.</p>
+          <p class="mt-4 text-lg leading-8 text-stone-300">Turn business ideas into private milestones and actionable items.</p>
           <p class="mt-auto pt-8 text-sm font-bold text-orange-300">Private by default · Built for focused progress</p>
         </article>
 
@@ -296,6 +296,16 @@
     </div>
   </section>
 
+  <section class="border-t border-stone-200 bg-[#F8FAFC] px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="email-updates-heading">
+    <div class="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
+      <div><p class="text-xs font-black uppercase tracking-[0.18em] text-orange-700">Updates meet clients where they are</p><h2 id="email-updates-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Progress they can read right in their inbox.</h2><p class="mt-6 text-lg leading-8 text-stone-600">After accepting an invitation and signing up, clients can subscribe once and receive the latest project percentage, current milestone, target date, and next items by email—plus a private link back to the tracker.</p><p class="mt-5 font-black text-stone-900">You update Deliverabl once; clients stay informed without another meeting.</p></div>
+      <div class="overflow-hidden rounded-[2rem] border border-stone-200 bg-white shadow-2xl shadow-stone-950/10" aria-label="Example project update email">
+        <div class="border-b border-stone-200 bg-stone-100 px-6 py-4"><p class="text-xs font-bold uppercase tracking-[0.14em] text-stone-500">Inbox · Project update</p><p class="mt-2 font-black">Acme website refresh has a new update</p></div>
+        <div class="p-6 sm:p-8"><div class="flex items-center justify-between gap-4"><div><p class="text-sm font-black text-stone-900">Design and build</p><p class="mt-1 text-sm text-stone-500">Current milestone</p></div><span class="rounded-full bg-emerald-100 px-4 py-2 text-sm font-black text-emerald-800">42% complete</span></div><div class="mt-6 rounded-2xl bg-orange-700 p-5 text-white"><p class="text-xs font-black uppercase tracking-[0.14em] text-orange-100">What changed</p><p class="mt-3 text-lg font-black">The key pages are designed and responsive development is underway.</p><p class="mt-3 text-sm text-orange-100">Target: September 18 · Next: Connect the contact form</p></div><div class="mt-5 rounded-full bg-stone-950 px-5 py-3 text-center text-sm font-black text-white">View private project tracker →</div></div>
+      </div>
+    </div>
+  </section>
+
   <section class="bg-orange-700 px-5 py-20 text-white sm:px-8 sm:py-24" data-testid="how-it-works">
     <div class="mx-auto max-w-7xl">
       <p class="text-xs font-black uppercase tracking-[0.18em] text-orange-100/85">How it works</p>
@@ -323,28 +333,18 @@
     <div class="mx-auto max-w-7xl">
       <div class="mx-auto max-w-3xl text-center">
         <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Simple pricing</p>
-        <h2 id="pricing-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Two prices.<br><span class="text-stone-400">No pricing games.</span></h2>
-        <p class="mx-auto mt-6 max-w-2xl text-lg leading-8 text-stone-600">Pay for the projects you use or go unlimited—every feature is included either way.</p>
+        <h2 id="pricing-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">One price.<br><span class="text-stone-400">No pricing games.</span></h2>
+        <p class="mx-auto mt-6 max-w-2xl text-lg leading-8 text-stone-600">Pay once for each project you create—no subscription, confusing tiers, or features held back.</p>
       </div>
 
-      <div class="mx-auto mt-12 grid max-w-5xl gap-5 lg:grid-cols-2">
+      <div class="mx-auto mt-12 max-w-xl">
         <article class="flex flex-col rounded-[2rem] border border-orange-200 bg-orange-100 p-7 sm:p-9">
-          <p class="text-xs font-black uppercase tracking-[0.16em] text-orange-800">From project one</p>
+          <p class="text-xs font-black uppercase tracking-[0.16em] text-orange-800">Simple launch pricing</p>
           <h3 class="mt-5 text-2xl font-black">Per project</h3>
           <p class="mt-6 text-6xl font-black tracking-[-0.06em]">$10</p>
-          <p class="mt-2 text-sm font-semibold text-orange-900/70">per project</p>
-          <p class="mt-7 leading-7 text-stone-700">Best when you manage only a few projects and want each one to pay for its own clean workspace.</p>
-          <%= link_to "Choose per project", new_user_registration_path, class: "mt-auto inline-flex justify-center rounded-full bg-orange-600 px-6 py-3.5 font-bold text-white transition hover:bg-orange-700" %>
-        </article>
-
-        <article class="relative flex flex-col overflow-hidden rounded-[2rem] bg-stone-950 p-7 text-white shadow-2xl shadow-stone-950/15 sm:p-9">
-          <span class="absolute right-5 top-5 rounded-full bg-orange-600 px-3 py-1.5 text-xs font-black uppercase tracking-wider text-white">Best value</span>
-          <p class="text-xs font-black uppercase tracking-[0.16em] text-orange-300">No limits</p>
-          <h3 class="mt-5 text-2xl font-black">Unlimited projects</h3>
-          <p class="mt-6 text-6xl font-black tracking-[-0.06em]">$30</p>
-          <p class="mt-2 text-sm font-semibold text-stone-400">per month</p>
-          <p class="mt-7 leading-7 text-stone-300">For builders managing several SaaS products or client projects who never want to count workspaces.</p>
-          <%= link_to "Go unlimited", new_user_registration_path, class: "mt-auto inline-flex justify-center rounded-full bg-orange-600 px-6 py-3.5 font-bold text-white transition hover:bg-orange-700" %>
+          <p class="mt-2 text-sm font-semibold text-orange-900/70">one-time per project</p>
+          <p class="mt-7 leading-7 text-stone-700">Create a private workspace, add every milestone and resource, share client updates, and keep the project for one simple payment.</p>
+          <%= link_to "Start your project", new_user_registration_path, class: "mt-8 inline-flex justify-center rounded-full bg-orange-600 px-6 py-3.5 font-bold text-white transition hover:bg-orange-700" %>
         </article>
       </div>
     </div>

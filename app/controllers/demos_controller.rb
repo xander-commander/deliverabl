@@ -12,6 +12,8 @@ class DemosController < ApplicationController
       {
         "name" => "Foundation",
         "status" => "completed",
+        "completed_date" => 7.days.ago.to_date.iso8601,
+        "target_date" => "",
         "goal" => "Turn the idea into a working foundation.",
         "items" => [
           { "name" => "Define the product", "completed" => true },
@@ -22,6 +24,8 @@ class DemosController < ApplicationController
       {
         "name" => "Build the first release",
         "status" => "current",
+        "completed_date" => "",
+        "target_date" => 7.days.from_now.to_date.iso8601,
         "goal" => "Ship the smallest useful version.",
         "items" => [
           { "name" => "Build the core workflow", "completed" => true },
@@ -32,6 +36,8 @@ class DemosController < ApplicationController
       {
         "name" => "Launch to customers",
         "status" => "upcoming",
+        "completed_date" => "",
+        "target_date" => 14.days.from_now.to_date.iso8601,
         "goal" => "Put the first release in front of real customers.",
         "items" => [
           { "name" => "Write the launch page", "completed" => false },
@@ -42,6 +48,8 @@ class DemosController < ApplicationController
       {
         "name" => "Improve and grow",
         "status" => "later",
+        "completed_date" => "",
+        "target_date" => 30.days.from_now.to_date.iso8601,
         "goal" => "Use customer feedback to decide what comes next.",
         "items" => [
           { "name" => "Review customer feedback", "completed" => false },
@@ -65,6 +73,8 @@ class DemosController < ApplicationController
       {
         "name" => "Discovery and direction",
         "status" => "completed",
+        "completed_date" => 7.days.ago.to_date.iso8601,
+        "target_date" => "",
         "goal" => "Agree on the audience, goals, and creative direction.",
         "items" => [
           { "name" => "Complete the kickoff", "completed" => true },
@@ -75,6 +85,8 @@ class DemosController < ApplicationController
       {
         "name" => "Design and build",
         "status" => "current",
+        "completed_date" => "",
+        "target_date" => 7.days.from_now.to_date.iso8601,
         "goal" => "Turn the approved direction into a working website.",
         "items" => [
           { "name" => "Design the key pages", "completed" => true },
@@ -85,6 +97,8 @@ class DemosController < ApplicationController
       {
         "name" => "Client review",
         "status" => "upcoming",
+        "completed_date" => "",
+        "target_date" => 14.days.from_now.to_date.iso8601,
         "goal" => "Review the complete site and gather final feedback.",
         "items" => [
           { "name" => "Share the review link", "completed" => false },
@@ -95,6 +109,8 @@ class DemosController < ApplicationController
       {
         "name" => "Launch and handoff",
         "status" => "later",
+        "completed_date" => "",
+        "target_date" => 30.days.from_now.to_date.iso8601,
         "goal" => "Publish the site and hand everything over cleanly.",
         "items" => [
           { "name" => "Run launch checks", "completed" => false },
@@ -133,8 +149,8 @@ class DemosController < ApplicationController
 
   def sanitized_demo
     input = params.require(:demo)
-    milestones = input.fetch(:milestones, {}).to_unsafe_h.sort_by { |key, _| key.to_i }.first(4).map do |_, milestone|
-      items = milestone.fetch("items", {}).to_h.sort_by { |key, _| key.to_i }.first(3).map do |_, item|
+    milestones = input.fetch(:milestones, {}).to_unsafe_h.sort_by { |key, _| key.to_i }.first(8).map do |_, milestone|
+      items = milestone.fetch("items", {}).to_h.sort_by { |key, _| key.to_i }.first(8).map do |_, item|
         {
           "name" => clean_text(item["name"], "Untitled item", 100),
           "completed" => ActiveModel::Type::Boolean.new.cast(item["completed"])
@@ -144,6 +160,8 @@ class DemosController < ApplicationController
       {
         "name" => clean_text(milestone["name"], "Untitled milestone", 100),
         "status" => %w[completed current upcoming later].include?(milestone["status"]) ? milestone["status"] : "upcoming",
+        "completed_date" => valid_optional_date(milestone["completed_date"]),
+        "target_date" => valid_optional_date(milestone["target_date"]),
         "goal" => clean_text(milestone["goal"], "", 240),
         "items" => items
       }
@@ -179,6 +197,14 @@ class DemosController < ApplicationController
     Date.iso8601(value.to_s).iso8601
   rescue Date::Error
     30.days.from_now.to_date.iso8601
+  end
+
+  def valid_optional_date(value)
+    return "" if value.blank?
+
+    Date.iso8601(value.to_s).iso8601
+  rescue Date::Error
+    ""
   end
 
   def progress_percentage(demo)

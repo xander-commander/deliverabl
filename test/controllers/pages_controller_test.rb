@@ -21,6 +21,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='how-it-works'] [class*='text-orange-950']", count: 0
     assert_select "section[aria-labelledby='who-its-for-heading'] article", count: 2
     assert_select "section[aria-labelledby='who-its-for-heading'] h3", text: "Personal projects"
+    assert_select "body", text: /Turn business ideas into private milestones and actionable items\./
     assert_select "section[aria-labelledby='who-its-for-heading'] h3", text: "Client projects"
     assert_select "body", text: /Teacher \/ student projects/, count: 0
     assert_select "section[aria-labelledby='people-heading'] article", count: 6
@@ -28,11 +29,12 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='people-heading']", text: /Independent developers/
     assert_select "section[aria-labelledby='people-heading']", text: /Designers and creatives/
     assert_select "section[aria-labelledby='no-bloat-heading']", text: /No bloat.*No nonsense.*Just get it done/m
-    assert_select "section[aria-labelledby='pricing-heading']", text: /Two prices.*No pricing games/m
-    assert_select "section[aria-labelledby='pricing-heading'] article", count: 2
+    assert_select "section[aria-labelledby='pricing-heading']", text: /One price.*No pricing games/m
+    assert_select "section[aria-labelledby='pricing-heading'] article", count: 1
     assert_select "section[aria-labelledby='pricing-heading']", text: /\$10.*per project/m
     assert_select "section[aria-labelledby='pricing-heading']", text: /per project \/ month/, count: 0
-    assert_select "section[aria-labelledby='pricing-heading']", text: /\$30.*per month/m
+    assert_select "section[aria-labelledby='pricing-heading']", text: /\$30/, count: 0
+    assert_select "section[aria-labelledby='pricing-heading']", text: /no subscription/i
     assert_select "section[aria-labelledby='pricing-heading']", text: /free/i, count: 0
     assert_select "body", text: /\$100/, count: 0
     assert_select "body", text: /read-only (status )?page/
@@ -45,6 +47,8 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /10 hrs/
     assert_select "body", text: /Illustrative example/
     assert_select "section[aria-labelledby='testimonials-heading'] figure", count: 4
+    assert_select "section[aria-labelledby='email-updates-heading']", text: /Progress they can read right in their inbox/
+    assert_select "[aria-label='Example project update email']", text: /Current milestone.*42% complete.*What changed/m
     assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Personal project", count: 2
     assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Designer", count: 1
     assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Client", count: 1
