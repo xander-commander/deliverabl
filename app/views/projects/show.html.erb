@@ -110,6 +110,26 @@
 
       <aside class="space-y-5">
         <section class="rounded-2xl border border-stone-200 bg-white p-5">
+          <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Project resources</p>
+          <% if @project.resources.attached? %>
+            <div class="mt-4 grid gap-2">
+              <% @project.resources.each do |resource| %>
+                <div class="flex min-w-0 items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm font-bold text-stone-700">
+                  <span class="min-w-0 flex-1 truncate"><%= resource.filename %></span>
+                  <%= link_to "View ↗", project_project_resource_path(@project, resource), target: "_blank", rel: "noopener", class: "shrink-0 text-orange-700 hover:underline" %>
+                  <%= button_to "Delete", project_project_resource_path(@project, resource), method: :delete, data: { turbo_confirm: "Delete this project resource?" }, class: "shrink-0 text-red-600 hover:underline", aria: { label: "Delete #{resource.filename}" } %>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+          <%= form_with model: @project, class: "mt-4" do |form| %>
+            <%= form.file_field :resources, multiple: true, class: "sr-only", onchange: "if (this.files.length) this.form.requestSubmit()" %>
+            <%= form.label :resources, "Upload project resources", class: "block cursor-pointer rounded-full bg-stone-950 px-4 py-2.5 text-center text-sm font-bold text-white hover:bg-orange-600" %>
+            <p class="mt-2 text-center text-xs text-stone-500">Select one or more files.</p>
+          <% end %>
+        </section>
+
+        <section class="rounded-2xl border border-stone-200 bg-white p-5">
           <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Project summary</p>
           <dl class="mt-4 grid gap-4 text-sm">
             <div><dt class="text-stone-500">Deadline</dt><dd class="mt-1 font-bold"><%= @project.deadline&.to_fs(:long) || "Not set" %></dd></div>

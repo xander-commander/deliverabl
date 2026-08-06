@@ -4,6 +4,7 @@ class Project < ApplicationRecord
   belongs_to :creator, class_name: "User", inverse_of: :projects
   has_many :milestones, -> { order(:position, :created_at) }, dependent: :destroy, inverse_of: :project
   has_many :project_subscriptions, dependent: :destroy
+  has_many_attached :resources
 
   enum :source_type, { organic: 0, gig_platform: 1 }, default: :organic
   enum :role_type, { developer: 0, designer: 1, other: 2 }, default: :developer
@@ -17,6 +18,7 @@ class Project < ApplicationRecord
   validates :other_role, presence: true, if: :other?
   validates :client_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :share_token, presence: true, uniqueness: true
+  validate :resources_are_within_size_limit
 
   before_validation :ensure_share_token
   before_validation :enforce_private_visibility
@@ -80,5 +82,11 @@ class Project < ApplicationRecord
     self.client_name = "My project"
     self.source_type = :organic
     self.gig_platform = nil
+  end
+
+  def resources_are_within_size_limit
+    resources.each do |resource|
+      errors.add(:resources, "must be smaller than 50 MB") if resource.byte_size > 50.megabytes
+    end
   end
 end

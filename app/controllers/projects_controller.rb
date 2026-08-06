@@ -28,11 +28,16 @@ class ProjectsController < ApplicationController
   end
 
   def update
-    if @project.update(project_params)
+    attributes = project_params
+    resources = attributes.delete(:resources)
+    updated = @project.update(attributes)
+    updated &&= @project.resources.attach(resources).present? if resources.present?
+
+    if updated
       @project.notify_subscribers
       redirect_to @project, notice: "Project updated successfully."
     else
-      render :edit, status: :unprocessable_content
+      render resources.present? ? :show : :edit, status: :unprocessable_content
     end
   end
 
@@ -114,11 +119,11 @@ class ProjectsController < ApplicationController
   private
 
   def set_project
-    @project = current_user.projects.includes(milestones: [ :milestone_items, :screenshots_attachments ]).find(params[:id])
+    @project = current_user.projects.with_attached_resources.includes(milestones: [ :milestone_items, :screenshots_attachments ]).find(params[:id])
   end
 
   def set_shared_project
-    @project = Project.includes(milestones: [ :milestone_items, :screenshots_attachments ]).find_by!(share_token: params[:share_token])
+    @project = Project.with_attached_resources.includes(milestones: [ :milestone_items, :screenshots_attachments ]).find_by!(share_token: params[:share_token])
   end
 
   def require_creator!
@@ -130,7 +135,7 @@ class ProjectsController < ApplicationController
   def project_params
     params.require(:project).permit(
       :name, :client_name, :source_type, :gig_platform, :role_type, :other_role,
-      :deadline, :project_kind
+      :deadline, :project_kind, resources: []
     )
   end
 end

@@ -22,10 +22,42 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", "Project setup"
     assert_select "body", text: /Project summary/
     assert_select "body", text: /Delete project/, count: 0
+    assert_select "input[name='project[resources][]'][type='file'][multiple]"
+    assert_select "input[name='project[resources][]'][onchange*='requestSubmit']"
+    assert_select "label[for='project_resources']", text: "Upload project resources"
     assert_select "details[data-testid='creator-milestone']", count: 2
     assert_select "details[data-testid='creator-milestone']", match: :first do
       assert_select "summary", text: /Milestone 1.*Project setup/m
     end
+  end
+
+  test "creator can upload a project resource that the client can view" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    resource = fixture_file_upload("project-resource.txt", "text/plain")
+
+    patch project_url(project), params: { project: { resources: [ resource ] } }
+
+    assert_redirected_to project_url(project)
+    assert project.reload.resources.attached?
+    patch project_url(project), params: { project: { resources: [ fixture_file_upload("project-resource.txt", "text/plain") ] } }
+    assert_equal 2, project.reload.resources.count
+    attachment = project.resources.attachments.first
+    get project_url(project)
+    assert_select "a[href='#{project_project_resource_path(project, attachment)}'][target='_blank']", text: /View/
+    assert_select "button[aria-label='Delete project-resource.txt']"
+
+    sign_out users(:one)
+    sign_in users(:two)
+    get client_project_url(project.share_token)
+    assert_response :success
+    assert_select "h2", text: "Project resources"
+    assert_select "a[href='#{project_project_resource_path(project, attachment)}'][target='_blank']", text: /project-resource\.txt.*View/m
+    get project_project_resource_url(project, attachment)
+    assert_response :success
+    assert_select "a[href='#{client_project_path(project.share_token)}']", text: "Back to tracker"
+    assert_select "a", text: "Back to project", count: 0
+    assert_select "pre", text: /Example project resource/
   end
 
   test "client accounts cannot create projects" do

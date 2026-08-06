@@ -12,6 +12,7 @@ Rails.application.routes.draw do
     resources :milestones, only: [ :create, :update, :destroy ] do
       resources :milestone_items, only: [ :create, :update, :destroy ]
     end
+    resources :project_resources, only: [ :show, :destroy ]
   end
   get "p/:share_token", to: "projects#client_view", as: :client_project
   post "p/:share_token/join", to: "projects#client_signup", as: :client_project_signup
