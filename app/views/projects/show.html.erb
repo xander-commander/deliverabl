@@ -21,7 +21,14 @@
       </div>
     </div>
 
-    <div class="mt-10 grid gap-6 lg:grid-cols-[1fr_20rem]">
+    <section class="mt-10" aria-labelledby="project-tracker-heading">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p class="text-xs font-black uppercase tracking-[0.16em] text-orange-700">Always in view</p><h2 id="project-tracker-heading" class="mt-2 text-3xl font-black">Project tracker</h2><p class="mt-2 text-stone-600">See the project exactly as progress is presented.</p></div><span class="w-fit rounded-full bg-emerald-100 px-4 py-2 text-sm font-black text-emerald-800"><%= @project.progress_percentage %>% complete</span></div>
+      <%= render "tracker", top_margin: "mt-5" %>
+    </section>
+
+    <div class="mt-12"><p class="text-xs font-black uppercase tracking-[0.16em] text-stone-500">Manage the work</p><h2 class="mt-2 text-3xl font-black">Project workspace</h2><p class="mt-2 text-stone-600">Update milestones, deliverables, and project resources below.</p></div>
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
       <div class="space-y-5">
         <% @project.milestones.each_with_index do |milestone, index| %>
           <% status_classes = { "completed" => "border-emerald-200 bg-emerald-50", "current" => "border-orange-300 bg-orange-50", "upcoming" => "border-stone-200 bg-white" } %>

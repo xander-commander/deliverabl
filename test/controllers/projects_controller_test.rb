@@ -19,6 +19,10 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "Website Refresh"
     assert_select "a", "View Project Tracker ↗"
+    assert_select "h2", "Project tracker"
+    assert_select "section[aria-label='Milestone progress tracker']", count: 1
+    assert_select "section[aria-label='Milestone progress tracker']", text: /Live project tracker/
+    assert_operator response.body.index("Project tracker"), :<, response.body.index("Project workspace")
     assert_select "h2", "Project setup"
     assert_select "body", text: /Project summary/
     assert_select "body", text: /Delete project/, count: 0
