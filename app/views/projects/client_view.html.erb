@@ -6,7 +6,7 @@
     <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
       <% if user_signed_in? && current_user == @project.creator %><%= link_to "← Back to project", project_path(@project), class: "rounded-full border border-stone-200 px-4 py-2 text-sm font-bold text-stone-600 hover:border-orange-400 hover:text-orange-700" %><% end %>
       <%= link_to root_path, class: "flex items-center gap-2.5", aria: { label: "TrackProj home" } do %><span class="grid size-9 place-items-center rounded-xl bg-stone-950 text-sm font-black text-orange-400">TP</span><span class="hidden font-righteous text-xl sm:inline">TrackProj</span><% end %>
-      <% if user_signed_in? %><%= link_to current_user.display_name, edit_user_registration_path, class: "max-w-28 truncate text-sm font-bold text-stone-600 sm:max-w-none" %><% else %><span class="text-xs font-bold text-stone-400">Read-only view</span><% end %>
+      <div class="flex items-center gap-3"><span class="hidden rounded-full bg-stone-100 px-3 py-1.5 text-xs font-black text-stone-500 sm:inline">Read-only view</span><%= link_to current_user.display_name, edit_user_registration_path, class: "max-w-28 truncate text-sm font-bold text-stone-600 sm:max-w-none" %></div>
     </div>
   </header>
 
@@ -25,7 +25,7 @@
     <section class="mt-6 flex flex-col gap-4 rounded-2xl border border-orange-200 bg-[#FFF7ED] p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between" aria-labelledby="email-updates-heading">
       <div><h2 id="email-updates-heading" class="text-lg font-black">Get project updates by email</h2><p class="mt-1 text-base text-stone-600">We’ll email you when this project changes.</p></div>
       <%= form_with url: client_project_subscriptions_path(@project.share_token), class: "flex w-full max-w-md flex-col gap-2 sm:flex-row" do |form| %>
-        <%= form.email_field :email, value: (current_user.email if user_signed_in? && current_user.client?), required: true, placeholder: "you@example.com", class: "min-w-0 flex-1 rounded-full border-2 border-stone-300 bg-white px-5 py-3 text-base outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100", aria: { label: "Email for project updates" } %>
+        <%= form.email_field :email, value: current_user.email, readonly: true, required: true, class: "min-w-0 flex-1 rounded-full border-2 border-stone-300 bg-stone-50 px-5 py-3 text-base text-stone-600", aria: { label: "Email for project updates" } %>
         <%= form.submit "Notify me", class: "cursor-pointer rounded-full bg-stone-950 px-6 py-3 text-base font-black text-white shadow-sm hover:bg-orange-600" %>
       <% end %>
     </section>

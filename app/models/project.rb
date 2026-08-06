@@ -7,9 +7,11 @@ class Project < ApplicationRecord
 
   enum :source_type, { organic: 0, gig_platform: 1 }, default: :organic
   enum :role_type, { developer: 0, designer: 1, other: 2 }, default: :developer
-  enum :visibility, { public_link: 0, private_project: 1 }, default: :public_link
+  enum :visibility, { public_link: 0, private_project: 1 }, default: :private_project
+  enum :project_kind, { client_project: 0, personal_project: 1, education_project: 2 }, default: :client_project
 
-  validates :name, :client_name, presence: true, length: { maximum: 120 }
+  validates :name, presence: true, length: { maximum: 120 }
+  validates :client_name, presence: true, length: { maximum: 120 }, unless: :personal_project?
   validates :gig_platform, inclusion: { in: GIG_PLATFORMS }, allow_blank: true
   validates :gig_platform, presence: true, if: :gig_platform?
   validates :other_role, presence: true, if: :other?
@@ -17,6 +19,23 @@ class Project < ApplicationRecord
   validates :share_token, presence: true, uniqueness: true
 
   before_validation :ensure_share_token
+  before_validation :enforce_private_visibility
+  before_validation :set_personal_defaults, if: :personal_project?
+
+  def project_kind_label
+    return "Personal project" if personal_project?
+    return "Teacher / student project" if education_project?
+
+    "Client project"
+  end
+
+  def context_name
+    personal_project? ? "My project" : client_name
+  end
+
+  def shareable?
+    !personal_project?
+  end
 
   def client_authorized?(user)
     user.present? && (creator == user || client_email.present? && client_email.casecmp?(user.email))
@@ -51,5 +70,15 @@ class Project < ApplicationRecord
 
   def ensure_share_token
     self.share_token ||= SecureRandom.urlsafe_base64(18)
+  end
+
+  def enforce_private_visibility
+    self.visibility = :private_project
+  end
+
+  def set_personal_defaults
+    self.client_name = "My project"
+    self.source_type = :organic
+    self.gig_platform = nil
   end
 end

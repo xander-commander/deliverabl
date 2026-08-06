@@ -1,14 +1,18 @@
 class ProjectsController < ApplicationController
+  LAUNCH_PROJECT_KINDS = %w[personal_project client_project].freeze
   before_action :authenticate_user!, except: [ :client_view, :client_signup ]
   before_action :require_creator!, except: [ :client_view, :client_signup ]
-  before_action :set_project, only: [ :show, :edit, :update, :destroy, :send_to_client, :mark_shared ]
+  before_action :set_project, only: [ :show, :edit, :update, :destroy, :send_to_client ]
   before_action :set_shared_project, only: [ :client_view, :client_signup ]
 
   def show
   end
 
   def new
-    @project = current_user.projects.new
+    requested_kind = params[:project_kind].presence
+    @project = current_user.projects.new(project_kind: requested_kind) if LAUNCH_PROJECT_KINDS.include?(requested_kind)
+    @project ||= current_user.projects.new
+    @project_kind_selected = LAUNCH_PROJECT_KINDS.include?(requested_kind)
   end
 
   def create
@@ -43,24 +47,27 @@ class ProjectsController < ApplicationController
   end
 
   def send_to_client
+    unless @project.client_project?
+      redirect_to @project, alert: "Personal projects cannot be shared."
+      return
+    end
+
     email = params[:client_email].to_s.strip.downcase
     unless email.match?(URI::MailTo::EMAIL_REGEXP)
       redirect_to @project, alert: "Enter a valid client email address."
       return
     end
 
-    @project.update!(client_email: email, visibility: :private_project, last_shared_at: Time.current)
+    @project.update!(client_email: email, last_shared_at: Time.current)
     ProjectMailer.with(project: @project).client_invitation.deliver_later
     redirect_to @project, notice: "Private project invitation sent to #{email}."
   end
 
-  def mark_shared
-    @project.touch(:last_shared_at)
-    head :no_content
-  end
-
   def client_view
-    if @project.private_project? && !@project.client_authorized?(current_user)
+    if @project.personal_project? && current_user != @project.creator
+      session[:user_return_to] = request.fullpath unless user_signed_in?
+      redirect_to(user_signed_in? ? dashboard_path : new_user_session_path, alert: "This personal project is private to its creator.")
+    elsif !@project.client_authorized?(current_user)
       session[:user_return_to] = request.fullpath
       render :private_access, status: :unauthorized
     else
@@ -69,8 +76,8 @@ class ProjectsController < ApplicationController
   end
 
   def client_signup
-    unless @project.private_project? && @project.client_email.present?
-      redirect_to client_project_path(@project.share_token), alert: "This project does not require an account."
+    unless @project.client_project? && @project.client_email.present?
+      redirect_to client_project_path(@project.share_token), alert: "This project is not available for client access."
       return
     end
 
@@ -123,7 +130,7 @@ class ProjectsController < ApplicationController
   def project_params
     params.require(:project).permit(
       :name, :client_name, :source_type, :gig_platform, :role_type, :other_role,
-      :deadline, :visibility
+      :deadline, :project_kind
     )
   end
 end

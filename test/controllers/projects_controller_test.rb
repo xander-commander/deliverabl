@@ -8,7 +8,9 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_difference("Project.count", 1) do
       post projects_url, params: { project: { name: "Mobile App", client_name: "Northstar", source_type: "organic", role_type: "developer", deadline: "2026-11-01", visibility: "public_link" } }
     end
-    assert_redirected_to project_url(Project.order(:created_at).last)
+    project = Project.order(:created_at).last
+    assert project.private_project?
+    assert_redirected_to project_url(project)
   end
 
   test "creator sees project workspace" do
@@ -31,13 +33,19 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to dashboard_url
   end
 
-  test "public project is available without an account" do
-    get client_project_url(projects(:public_website).share_token)
+  test "client project requires the invited account" do
+    project = projects(:public_website)
+    get client_project_url(project.share_token)
+    assert_response :unauthorized
+    assert_select "body", text: /private project/i
+
+    sign_in users(:two)
+    get client_project_url(project.share_token)
     assert_response :success
     assert_select "h1", "Website Refresh"
     assert_select "body", text: /Read-only view/
     assert_select "a", text: /Back/, count: 0
-    assert_select "form[action='#{client_project_subscriptions_path(projects(:public_website).share_token)}']"
+    assert_select "form[action='#{client_project_subscriptions_path(project.share_token)}']"
     assert_select "input[aria-label='Email for project updates']"
     assert_select "body", text: /Project target deadline/
     assert_select "section[aria-label='Milestone progress tracker']"
@@ -51,15 +59,16 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /Completed on/
   end
 
-  test "visitor can subscribe to public project updates" do
+  test "only an authorized signed-in user can subscribe to project updates" do
     project = projects(:public_website)
+    sign_in users(:two)
 
     assert_difference("ProjectSubscription.count", 1) do
-      post client_project_subscriptions_url(project.share_token), params: { email: "CLIENT@Example.com" }
+      post client_project_subscriptions_url(project.share_token), params: { email: "someone-else@example.com" }
     end
 
     assert_redirected_to client_project_url(project.share_token)
-    assert_equal "client@example.com", project.project_subscriptions.last.email
+    assert_equal users(:two).email, project.project_subscriptions.last.email
   end
 
   test "project changes email update subscribers" do
@@ -107,17 +116,6 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to dashboard_url
   end
 
-  test "copying workflow can mark a public project as shared" do
-    sign_in users(:one)
-    project = projects(:public_website)
-    assert_nil project.last_shared_at
-
-    post mark_shared_project_url(project)
-
-    assert_response :no_content
-    assert project.reload.last_shared_at.present?
-  end
-
   test "creator preview has a back button" do
     sign_in users(:one)
     project = projects(:public_website)
@@ -145,5 +143,43 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     client = User.find_by!(email: "invited@example.com")
     assert client.client?
     assert client.full_name.blank?
+  end
+
+  test "creator chooses a project type before seeing the form" do
+    sign_in users(:one)
+    get new_project_url
+    assert_response :success
+    assert_select "h2", text: "Personal project"
+    assert_select "h2", text: "Client project"
+    assert_select "h2", text: "Teacher / student", count: 0
+
+    get new_project_url(project_kind: "personal_project")
+    assert_response :success
+    assert_select "input[name='project[project_kind]'][value='personal_project']"
+    assert_select "input[name='project[client_name]']", count: 0
+
+    get new_project_url(project_kind: "education_project")
+    assert_response :success
+    assert_select "input[name='project[project_kind]'][value='education_project']", count: 0
+  end
+
+  test "creator can create a private personal project without client details" do
+    sign_in users(:one)
+    assert_difference("Project.personal_project.count", 1) do
+      post projects_url, params: { project: { name: "TrackProj", project_kind: "personal_project", role_type: "developer", deadline: "2026-11-01" } }
+    end
+
+    project = Project.order(:created_at).last
+    assert project.private_project?
+    assert_equal "My project", project.client_name
+    follow_redirect!
+    assert_select "body", text: /Private workspace/
+    assert_select "a", text: /View as client/, count: 0
+
+    get client_project_url(project.share_token)
+    assert_response :success
+    sign_out users(:one)
+    get client_project_url(project.share_token)
+    assert_redirected_to new_user_session_url
   end
 end

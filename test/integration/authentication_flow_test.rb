@@ -9,6 +9,8 @@ class AuthenticationFlowTest < ActionDispatch::IntegrationTest
     get new_user_session_url
     assert_response :success
     assert_select "h2", text: "Log in to TrackProj"
+    assert_select "h1", text: /One clear place to see what comes next/
+    assert_select "body", text: /personal or client projects/
 
     post user_session_url, params: {
       user: {
@@ -29,6 +31,9 @@ class AuthenticationFlowTest < ActionDispatch::IntegrationTest
     get new_user_registration_url
     assert_response :success
     assert_select "h2", text: "Create your account"
+    assert_select "h1", text: /Start the project.*Finish the project/m
+    assert_select "body", text: /Manage your own SaaS ideas or client work/
+    assert_select "body", text: /Made by an individual, for individuals/
     assert_select "body", text: /\$100/, count: 0
     assert_select "body", text: /before paying anything/i, count: 0
 

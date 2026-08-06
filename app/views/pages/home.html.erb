@@ -1,4 +1,4 @@
-<% content_for :title, "TrackProj — A simple project status page for your clients" %>
+<% content_for :title, "TrackProj — Milestone tracking for your projects and clients" %>
 
 <main class="min-h-screen overflow-hidden bg-[#F8FAFC] text-stone-950">
   <nav class="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-6 sm:px-8">
@@ -21,20 +21,20 @@
     <div class="relative z-10">
       <p class="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-3.5 py-2 text-xs font-bold uppercase tracking-[0.16em] text-orange-700 shadow-sm">
         <span class="size-2 rounded-full bg-lime-500"></span>
-        Simple project updates
+        No bloat. No busywork. Just progress.
       </p>
       <h1 class="mt-7 max-w-2xl text-[clamp(3.25rem,7vw,6.5rem)] font-black leading-[0.92] tracking-[-0.065em] text-stone-950">
-        Keep clients <span class="text-orange-500">in the loop.</span>
+        From idea to done.<br><span class="text-orange-500">Nothing in the way.</span>
       </h1>
       <p class="mt-7 max-w-xl text-lg leading-8 text-stone-600 sm:text-xl">
-        Manage the work your way. TrackProj turns your progress into a clean, read-only page clients can check anytime. Share it openly, or require sign-in when the details are sensitive.
+        The simplest, cleanest place on the internet to move a project from beginning to end—without unnecessary features, complicated setup, or project-management bloat.
       </p>
       <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-        <%= link_to "Track your first project", new_user_registration_path,
+        <%= link_to "Get the damn thing done", new_user_registration_path,
           class: "rounded-full bg-orange-500 px-7 py-4 text-center font-bold text-stone-950 shadow-xl shadow-orange-500/20 transition hover:-translate-y-0.5 hover:bg-orange-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200" %>
         <span class="px-2 py-4 text-center text-sm font-bold text-stone-500">See how it works below ↓</span>
       </div>
-      <p class="mt-5 text-sm font-medium text-stone-500">Public links or protected client access · No client setup required</p>
+      <p class="mt-5 text-sm font-black text-stone-600">So simple a kid could figure it out. Powerful enough to finish serious work.</p>
     </div>
 
     <div class="relative">
@@ -114,11 +114,69 @@
     </div>
   </section>
 
-  <section class="border-y border-stone-200 bg-white" aria-label="TrackProj product promise">
-    <div class="mx-auto grid max-w-7xl divide-y divide-stone-200 px-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-8">
-      <div class="py-7 sm:px-6"><p class="text-sm font-black text-stone-950">Public or private</p><p class="mt-1 text-sm text-stone-500">Share instantly or protect sensitive work.</p></div>
-      <div class="py-7 sm:px-6"><p class="text-sm font-black text-stone-950">No client busywork</p><p class="mt-1 text-sm text-stone-500">They view progress without managing tasks.</p></div>
-      <div class="py-7 sm:px-6"><p class="text-sm font-black text-stone-950">No update chasing</p><p class="mt-1 text-sm text-stone-500">Optional emails bring the update to them.</p></div>
+  <section class="border-y border-stone-200 bg-white px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="who-its-for-heading">
+    <div class="mx-auto max-w-7xl">
+      <div class="max-w-3xl">
+        <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Built for the way you work</p>
+        <h2 id="who-its-for-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">One clear system.<br><span class="text-stone-400">Two ways to use it.</span></h2>
+        <p class="mt-6 max-w-2xl text-lg leading-8 text-stone-600">Start with the kind of project you are managing, then TrackProj shapes the workspace and sharing options around it.</p>
+      </div>
+
+      <div class="mt-12 grid gap-5 lg:grid-cols-2">
+        <article class="flex min-h-80 flex-col rounded-[2rem] bg-stone-950 p-7 text-white shadow-xl shadow-stone-950/10 sm:p-9">
+          <span class="grid size-12 place-items-center rounded-2xl bg-orange-400 text-2xl text-stone-950" aria-hidden="true">↗</span>
+          <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-orange-300">For founders and builders</p>
+          <h3 class="mt-3 text-3xl font-black">Personal projects</h3>
+          <p class="mt-4 text-lg leading-8 text-stone-300">Turn SaaS ideas into private milestones and actionable items.</p>
+          <p class="mt-auto pt-8 text-sm font-bold text-orange-300">Private by default · Built for focused progress</p>
+        </article>
+
+        <article class="flex min-h-80 flex-col rounded-[2rem] border border-orange-200 bg-orange-100 p-7 text-stone-950 shadow-xl shadow-orange-900/5 sm:p-9">
+          <span class="grid size-12 place-items-center rounded-2xl bg-orange-600 text-2xl text-white" aria-hidden="true">◎</span>
+          <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-orange-800">For independent professionals</p>
+          <h3 class="mt-3 text-3xl font-black">Client projects</h3>
+          <p class="mt-4 text-lg leading-8 text-stone-700">Manage the work and share a calm, read-only status page.</p>
+          <p class="mt-auto pt-8 text-sm font-bold text-orange-800">Sign-in protected · Email updates included</p>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-[#F8FAFC] px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="people-heading">
+    <div class="mx-auto max-w-7xl">
+      <div class="max-w-3xl">
+        <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Made for people who make things</p>
+        <h2 id="people-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">If you have work to finish,<br><span class="text-stone-400">TrackProj is for you.</span></h2>
+        <p class="mt-6 max-w-2xl text-lg leading-8 text-stone-600">No project-management title required—just an idea, a responsibility, or a promise you intend to complete.</p>
+      </div>
+
+      <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <article class="rounded-2xl border border-stone-200 bg-white p-6"><span class="text-2xl" aria-hidden="true">↗</span><h3 class="mt-4 text-xl font-black">SaaS owners</h3><p class="mt-2 leading-7 text-stone-600">Keep multiple applications, launches, and product improvements moving.</p></article>
+        <article class="rounded-2xl border border-stone-200 bg-white p-6"><span class="text-2xl" aria-hidden="true">{ }</span><h3 class="mt-4 text-xl font-black">Independent developers</h3><p class="mt-2 leading-7 text-stone-600">Turn builds into milestones and give clients clarity without another call.</p></article>
+        <article class="rounded-2xl border border-stone-200 bg-white p-6"><span class="text-2xl" aria-hidden="true">◎</span><h3 class="mt-4 text-xl font-black">Freelancers</h3><p class="mt-2 leading-7 text-stone-600">Manage your own workload while keeping every customer confidently informed.</p></article>
+        <article class="rounded-2xl border border-stone-200 bg-white p-6"><span class="text-2xl" aria-hidden="true">◇</span><h3 class="mt-4 text-xl font-black">Designers and creatives</h3><p class="mt-2 leading-7 text-stone-600">Move concepts, revisions, and deliverables toward a visible finish line.</p></article>
+        <article class="rounded-2xl border border-stone-200 bg-white p-6"><span class="text-2xl" aria-hidden="true">▣</span><h3 class="mt-4 text-xl font-black">Consultants</h3><p class="mt-2 leading-7 text-stone-600">Make engagements, recommendations, and outcomes easy to follow.</p></article>
+        <article class="rounded-2xl border border-stone-200 bg-white p-6"><span class="text-2xl" aria-hidden="true">★</span><h3 class="mt-4 text-xl font-black">Solo entrepreneurs</h3><p class="mt-2 leading-7 text-stone-600">Give every new venture a simple path from promising idea to completed work.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-orange-500 px-5 py-20 text-stone-950 sm:px-8 sm:py-28" aria-labelledby="no-bloat-heading">
+    <div class="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
+      <div>
+        <p class="text-xs font-black uppercase tracking-[0.2em] text-orange-950/65">Our entire product philosophy</p>
+        <h2 id="no-bloat-heading" class="mt-5 max-w-4xl text-5xl font-black leading-[0.94] tracking-[-0.055em] sm:text-7xl lg:text-8xl">No bloat.<br>No nonsense.<br>Just get it done.</h2>
+      </div>
+      <div class="border-t-2 border-stone-950 pt-7 lg:border-l-2 lg:border-t-0 lg:pl-9 lg:pt-0">
+        <p class="text-2xl font-black leading-tight sm:text-3xl">Projects do not fail because they needed more menus.</p>
+        <p class="mt-5 text-lg font-semibold leading-8 text-orange-950/80">Create the project, break it into milestones, finish the items, and see exactly what comes next—that is the product.</p>
+        <ul class="mt-7 grid gap-3 text-sm font-black uppercase tracking-[0.08em] sm:grid-cols-2 lg:grid-cols-1">
+          <li class="border-t border-orange-950/30 pt-3">No training required</li>
+          <li class="border-t border-orange-950/30 pt-3">No features looking for a purpose</li>
+          <li class="border-t border-orange-950/30 pt-3">No clutter between you and done</li>
+        </ul>
+      </div>
     </div>
   </section>
 
@@ -195,8 +253,8 @@
   <section id="how-it-works" class="border-t border-stone-200 bg-white px-5 py-20 sm:px-8 sm:py-28">
     <div class="mx-auto w-full max-w-7xl">
     <div class="max-w-3xl">
-      <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">One product, two views</p>
-      <h2 class="mt-4 text-4xl font-black tracking-[-0.045em] text-stone-950 sm:text-6xl">Full control for you.<br><span class="text-stone-400">Just the essentials for them.</span></h2>
+      <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Private by design</p>
+      <h2 class="mt-4 text-4xl font-black tracking-[-0.045em] text-stone-950 sm:text-6xl">Full control for you.<br><span class="text-stone-400">A clear view when you share.</span></h2>
     </div>
 
     <div class="mt-12 grid gap-5 lg:grid-cols-2">
@@ -206,7 +264,7 @@
           <span class="rounded-full border border-stone-700 px-3 py-1 text-xs text-stone-400">Private</span>
         </div>
         <h3 class="mt-8 text-3xl font-black tracking-tight">Run the project.</h3>
-        <p class="mt-3 max-w-lg leading-7 text-stone-300">Create milestones, write updates, set dates, and decide exactly what the client sees. Your working view stays yours.</p>
+        <p class="mt-3 max-w-lg leading-7 text-stone-300">Create milestones, track items, and set dates in a workspace that only your signed-in account can access.</p>
         <ul class="mt-8 grid gap-3 text-sm font-semibold sm:grid-cols-2">
           <li class="rounded-xl bg-stone-800 px-4 py-3"><span class="mr-2 text-orange-400">✓</span>Manage milestones</li>
           <li class="rounded-xl bg-stone-800 px-4 py-3"><span class="mr-2 text-orange-400">✓</span>Post progress updates</li>
@@ -218,10 +276,10 @@
       <article class="rounded-[2rem] border border-orange-200 bg-orange-100 p-7 sm:p-10">
         <div class="flex items-center justify-between">
           <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-800">Client view</p>
-          <span class="rounded-full bg-white/70 px-3 py-1 text-xs font-bold text-orange-900">Shared link</span>
+          <span class="rounded-full bg-white/70 px-3 py-1 text-xs font-bold text-orange-900">Login required</span>
         </div>
         <h3 class="mt-8 text-3xl font-black tracking-tight">Check the project.</h3>
-        <p class="mt-3 max-w-lg leading-7 text-stone-700">Open a link, see the latest status, and optionally get email updates. For private projects, sign in first—then get the same focused, read-only view.</p>
+        <p class="mt-3 max-w-lg leading-7 text-stone-700">Accept the private invitation, sign in with the invited email, and see the latest status in a focused, read-only view.</p>
         <ul class="mt-8 grid gap-3 text-sm font-semibold sm:grid-cols-2">
           <li class="rounded-xl bg-white/70 px-4 py-3"><span class="mr-2 text-orange-600">✓</span>View current status</li>
           <li class="rounded-xl bg-white/70 px-4 py-3"><span class="mr-2 text-orange-600">✓</span>See what comes next</li>
@@ -240,17 +298,48 @@
         <article class="border-t-2 border-stone-950 pt-6">
           <p class="font-righteous text-5xl text-orange-950/35">01</p>
           <h3 class="mt-5 text-2xl font-black">Create the project</h3>
-          <p class="mt-3 leading-7 text-orange-950/80">Add milestones, a target date, and the update your client needs to see.</p>
+          <p class="mt-3 leading-7 text-orange-950/80">Choose personal or client, then add milestones, items, and a target date.</p>
         </article>
         <article class="border-t-2 border-stone-950 pt-6">
           <p class="font-righteous text-5xl text-orange-950/35">02</p>
-          <h3 class="mt-5 text-2xl font-black">Choose who can view</h3>
-          <p class="mt-3 leading-7 text-orange-950/80">Share a public read-only link, or make it private and invite the client to sign in.</p>
+          <h3 class="mt-5 text-2xl font-black">Keep private or invite</h3>
+          <p class="mt-3 leading-7 text-orange-950/80">Personal projects stay creator-only; client projects require the invited client to sign in.</p>
         </article>
         <article class="border-t-2 border-stone-950 pt-6">
           <p class="font-righteous text-5xl text-orange-950/35">03</p>
           <h3 class="mt-5 text-2xl font-black">Update as you go</h3>
           <p class="mt-3 leading-7 text-orange-950/80">The shared page stays current, and subscribers hear when something changes.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-white px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="pricing-heading">
+    <div class="mx-auto max-w-7xl">
+      <div class="mx-auto max-w-3xl text-center">
+        <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Simple pricing</p>
+        <h2 id="pricing-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Two prices.<br><span class="text-stone-400">No pricing games.</span></h2>
+        <p class="mx-auto mt-6 max-w-2xl text-lg leading-8 text-stone-600">Pay for the projects you use or go unlimited—every feature is included either way.</p>
+      </div>
+
+      <div class="mx-auto mt-12 grid max-w-5xl gap-5 lg:grid-cols-2">
+        <article class="flex flex-col rounded-[2rem] border border-orange-200 bg-orange-100 p-7 sm:p-9">
+          <p class="text-xs font-black uppercase tracking-[0.16em] text-orange-800">From project one</p>
+          <h3 class="mt-5 text-2xl font-black">Per project</h3>
+          <p class="mt-6 text-6xl font-black tracking-[-0.06em]">$10</p>
+          <p class="mt-2 text-sm font-semibold text-orange-900/70">per project</p>
+          <p class="mt-7 leading-7 text-stone-700">Best when you manage only a few projects and want each one to pay for its own clean workspace.</p>
+          <%= link_to "Choose per project", new_user_registration_path, class: "mt-auto inline-flex justify-center rounded-full bg-orange-600 px-6 py-3.5 font-bold text-white transition hover:bg-orange-500" %>
+        </article>
+
+        <article class="relative flex flex-col overflow-hidden rounded-[2rem] bg-stone-950 p-7 text-white shadow-2xl shadow-stone-950/15 sm:p-9">
+          <span class="absolute right-5 top-5 rounded-full bg-orange-400 px-3 py-1.5 text-xs font-black uppercase tracking-wider text-stone-950">Best value</span>
+          <p class="text-xs font-black uppercase tracking-[0.16em] text-orange-300">No limits</p>
+          <h3 class="mt-5 text-2xl font-black">Unlimited projects</h3>
+          <p class="mt-6 text-6xl font-black tracking-[-0.06em]">$30</p>
+          <p class="mt-2 text-sm font-semibold text-stone-400">per month</p>
+          <p class="mt-7 leading-7 text-stone-300">For builders managing several SaaS products or client projects who never want to count workspaces.</p>
+          <%= link_to "Go unlimited", new_user_registration_path, class: "mt-auto inline-flex justify-center rounded-full bg-orange-400 px-6 py-3.5 font-bold text-stone-950 transition hover:bg-orange-300" %>
         </article>
       </div>
     </div>
@@ -315,25 +404,26 @@
     </div>
   </section>
 
-  <section class="mx-auto grid w-full max-w-7xl gap-10 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[1fr_0.85fr] lg:items-center">
+  <section class="mx-auto grid w-full max-w-7xl gap-10 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[1fr_0.85fr] lg:items-center" aria-labelledby="independent-heading">
     <div>
-      <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Built for client work</p>
-      <h2 class="mt-4 max-w-3xl text-4xl font-black tracking-[-0.045em] sm:text-6xl">A status page, not another relationship to manage.</h2>
-      <p class="mt-6 max-w-2xl text-lg leading-8 text-stone-600">TrackProj began in the hands-on client work of an individual developer because clients needed visibility—not access to all the machinery behind the work.</p>
-      <p class="mt-3 max-w-2xl leading-7 text-stone-500">Clients increasingly want to work directly with the person building their product, and TrackProj helps that individual relationship feel clear, personal, and dependable.</p>
+      <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Independent on purpose</p>
+      <h2 id="independent-heading" class="mt-4 max-w-3xl text-4xl font-black tracking-[-0.045em] sm:text-6xl">Not VC-backed.<br><span class="text-stone-400">Not corporate software.</span></h2>
+      <p class="mt-6 max-w-2xl text-xl font-black leading-8 text-stone-900">TrackProj is for the individual, made by an individual.</p>
+      <p class="mt-4 max-w-2xl text-lg leading-8 text-stone-600">I am a successful SaaS owner managing multiple projects, and TrackProj is the simple workflow I use to move my own applications and client work from idea to finished.</p>
+      <p class="mt-3 max-w-2xl leading-7 text-stone-500">Now I am opening that workflow to independent developers, designers, founders, and creatives who want to make real things without corporate project-management bloat.</p>
     </div>
-    <blockquote class="rounded-[2rem] border border-stone-200 bg-white p-7 text-2xl font-black leading-tight shadow-xl shadow-stone-900/5 sm:p-9 sm:text-3xl">
-      “Your client shouldn’t need project-management training to know how their project is going.”
-      <footer class="mt-6 text-sm font-semibold text-stone-500">— The idea behind TrackProj</footer>
+    <blockquote class="rounded-[2rem] bg-stone-950 p-7 text-2xl font-black leading-tight text-white shadow-2xl shadow-stone-950/15 sm:p-9 sm:text-3xl">
+      “I did not build another system for managing managers; I built the place where people who make things get them done.”
+      <footer class="mt-7 border-t border-stone-800 pt-5 text-sm font-semibold text-orange-300">— Why TrackProj exists</footer>
     </blockquote>
   </section>
 
   <section class="px-5 pb-8 sm:px-8">
     <div class="mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-stone-950 px-6 py-14 text-center text-white sm:px-10 sm:py-20">
-      <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">Less explaining. More building.</p>
-      <h2 class="mx-auto mt-4 max-w-3xl text-4xl font-black tracking-[-0.045em] sm:text-6xl">Give every project a place clients can trust.</h2>
-      <p class="mx-auto mt-5 max-w-xl text-lg leading-8 text-stone-300">Keep sharing effortless—or lock it down when the work demands it.</p>
-      <%= link_to "Create your account", new_user_registration_path,
+      <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">Nothing between you and finished</p>
+      <h2 class="mx-auto mt-4 max-w-4xl text-4xl font-black tracking-[-0.045em] sm:text-6xl">The cleanest way to get the damn thing done.</h2>
+      <p class="mx-auto mt-5 max-w-xl text-lg leading-8 text-stone-300">One project, clear milestones, obvious next steps, and absolutely nothing you do not need.</p>
+      <%= link_to "Start a project", new_user_registration_path,
         class: "mt-8 inline-flex rounded-full bg-orange-400 px-7 py-4 font-bold text-stone-950 transition hover:-translate-y-0.5 hover:bg-orange-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-300/40" %>
     </div>
   </section>

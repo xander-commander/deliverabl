@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_05_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_05_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -99,13 +99,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_05_000000) do
     t.datetime "last_shared_at"
     t.string "name", null: false
     t.string "other_role"
+    t.integer "project_kind", default: 0, null: false
     t.integer "role_type", default: 0, null: false
     t.string "share_token", null: false
     t.integer "source_type", default: 0, null: false
     t.datetime "updated_at", null: false
-    t.integer "visibility", default: 0, null: false
+    t.integer "visibility", default: 1, null: false
     t.index "lower((client_email)::text)", name: "index_projects_on_lower_client_email"
     t.index ["creator_id"], name: "index_projects_on_creator_id"
+    t.index ["project_kind"], name: "index_projects_on_project_kind"
     t.index ["share_token"], name: "index_projects_on_share_token", unique: true
   end
 

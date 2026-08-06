@@ -5,7 +5,6 @@ Rails.application.routes.draw do
   resources :projects do
     member do
       post :send_to_client
-      post :mark_shared
     end
     resources :milestones, only: [ :create, :update, :destroy ] do
       resources :milestone_items, only: [ :create, :update, :destroy ]
