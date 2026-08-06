@@ -127,12 +127,12 @@ class AuthenticationFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_user_registration_url
   end
 
-  test "client profile only asks for login and password details" do
+  test "invited members can manage the same full profile" do
     sign_in users(:two)
     get edit_user_registration_url
 
     assert_response :success
     assert_select "input[name='user[email]']"
-    assert_select "input[name='user[full_name]']", count: 0
+    assert_select "input[name='user[full_name]']"
   end
 end

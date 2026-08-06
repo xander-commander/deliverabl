@@ -5,10 +5,10 @@ one:
   role: 0
 
 two:
-  full_name: ""
+  full_name: Jamie Chen
   email: jamie@example.com
   encrypted_password: <%= Devise::Encryptor.digest(User, "password123456789") %>
-  role: 1
+  role: 0
 
 admin:
   full_name: Admin User

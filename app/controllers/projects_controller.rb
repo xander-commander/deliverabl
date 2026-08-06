@@ -1,7 +1,6 @@
 class ProjectsController < ApplicationController
   LAUNCH_PROJECT_KINDS = %w[personal_project client_project].freeze
   before_action :authenticate_user!, except: [ :client_view, :client_signup ]
-  before_action :require_creator!, except: [ :client_view, :client_signup ]
   before_action :set_project, only: [ :show, :edit, :update, :destroy, :send_to_client ]
   before_action :set_shared_project, only: [ :client_view, :client_signup ]
 
@@ -63,7 +62,12 @@ class ProjectsController < ApplicationController
       return
     end
 
-    @project.update!(client_email: email, last_shared_at: Time.current)
+    email_changed = @project.client_email.blank? || !@project.client_email.casecmp?(email)
+    @project.update!(
+      client_email: email,
+      last_shared_at: Time.current,
+      client_last_viewed_at: email_changed ? nil : @project.client_last_viewed_at
+    )
     ProjectMailer.with(project: @project).client_invitation.deliver_later
     redirect_to @project, notice: "Private project invitation sent to #{email}."
   end
@@ -76,6 +80,7 @@ class ProjectsController < ApplicationController
       session[:user_return_to] = request.fullpath
       render :private_access, status: :unauthorized
     else
+      @project.update_column(:client_last_viewed_at, Time.current) if current_user != @project.creator
       render :client_view
     end
   end
@@ -100,11 +105,10 @@ class ProjectsController < ApplicationController
     end
 
     @client = User.new(
+      full_name: params.dig(:user, :full_name),
       email: requested_email,
       password: params.dig(:user, :password),
       password_confirmation: params.dig(:user, :password_confirmation),
-      role: :client,
-      full_name: "",
       terms_accepted: "1"
     )
 
@@ -124,12 +128,6 @@ class ProjectsController < ApplicationController
 
   def set_shared_project
     @project = Project.with_attached_resources.includes(milestones: [ :milestone_items, :screenshots_attachments ]).find_by!(share_token: params[:share_token])
-  end
-
-  def require_creator!
-    return if current_user.creator?
-
-    redirect_to dashboard_path, alert: "Client accounts have read-only project access."
   end
 
   def project_params

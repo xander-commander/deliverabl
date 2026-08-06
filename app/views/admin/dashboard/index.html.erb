@@ -10,7 +10,7 @@
     </div>
 
     <section class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Admin metrics">
-      <% [["Users", @stats[:users]], ["Projects", @stats[:projects]], ["Projects sent", @stats[:projects_sent]], ["Client accounts", @stats[:client_accounts]], ["Personal projects", @stats[:personal_projects]], ["Client projects", @stats[:client_projects]]].each do |label, value| %>
+      <% [["Users", @stats[:users]], ["Projects", @stats[:projects]], ["Projects sent", @stats[:projects_sent]], ["Members", @stats[:members]], ["Personal projects", @stats[:personal_projects]], ["Client projects", @stats[:client_projects]]].each do |label, value| %>
         <article class="rounded-2xl border border-stone-200 bg-white p-6"><p class="text-sm font-bold text-stone-500"><%= label %></p><p class="mt-2 text-4xl font-black"><%= value %></p></article>
       <% end %>
     </section>

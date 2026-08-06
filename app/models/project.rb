@@ -43,6 +43,10 @@ class Project < ApplicationRecord
     user.present? && (creator == user || client_email.present? && client_email.casecmp?(user.email))
   end
 
+  def invited_account_created?
+    client_email.present? && User.exists?([ "lower(email) = ?", client_email.downcase ])
+  end
+
   def progress_percentage
     return 0 if milestones.empty?
 

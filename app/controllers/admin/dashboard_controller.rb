@@ -5,7 +5,7 @@ module Admin
         users: User.count,
         projects: Project.count,
         projects_sent: Project.where.not(last_shared_at: nil).count,
-        client_accounts: User.client.count,
+        members: User.member.count,
         personal_projects: Project.personal_project.count,
         client_projects: Project.client_project.count
       }

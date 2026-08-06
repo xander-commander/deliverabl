@@ -65,10 +65,14 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "pre", text: /Example project resource/
   end
 
-  test "client accounts cannot create projects" do
+  test "an invited user can create projects from the same account" do
     sign_in users(:two)
     get new_project_url
-    assert_redirected_to dashboard_url
+    assert_response :success
+
+    assert_difference("users(:two).projects.count", 1) do
+      post projects_url, params: { project: { name: "My Own Project", project_kind: "personal_project", role_type: "developer" } }
+    end
   end
 
   test "client project requires the invited account" do
@@ -80,9 +84,10 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     sign_in users(:two)
     get client_project_url(project.share_token)
     assert_response :success
+    assert project.reload.client_last_viewed_at.present?
     assert_select "h1", "Website Refresh"
     assert_select "body", text: /Read-only view/
-    assert_select "a", text: /Back/, count: 0
+    assert_select "a[href='#{dashboard_path}']", text: /Back to dashboard/
     assert_select "form[action='#{client_project_subscriptions_path(project.share_token)}']"
     assert_select "input[aria-label='Email for project updates']"
     assert_select "body", text: /Project target deadline/
@@ -126,7 +131,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     sign_in users(:two)
     get client_project_url(projects(:private_app).share_token)
     assert_response :success
-    assert_select "a", text: /Back to project/, count: 0
+    assert_select "a[href='#{dashboard_path}']", text: /Back to dashboard/
   end
 
   test "creator can send a private invitation" do
@@ -137,6 +142,8 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_url(projects(:public_website))
     assert projects(:public_website).reload.private_project?
     assert_equal "new-client@example.com", projects(:public_website).client_email
+    get project_url(projects(:public_website))
+    assert_select "body", text: /new-client@example\.com.*Invitation pending.*Not viewed yet/m
   end
 
   test "project deletion requires typed confirmation" do
@@ -176,13 +183,14 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{project_path(project)}']", text: /Back to project/
   end
 
-  test "invited visitor can create a client-only account" do
+  test "invited visitor creates a full account that can also own projects" do
     project = projects(:private_app)
     project.update!(client_email: "invited@example.com")
 
-    assert_difference("User.client.count", 1) do
+    assert_difference("User.member.count", 1) do
       post client_project_signup_url(project.share_token), params: {
         user: {
+          full_name: "Invited User",
           email: "invited@example.com",
           password: "password",
           password_confirmation: "password"
@@ -191,9 +199,12 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to client_project_url(project.share_token)
-    client = User.find_by!(email: "invited@example.com")
-    assert client.client?
-    assert client.full_name.blank?
+    member = User.find_by!(email: "invited@example.com")
+    assert member.member?
+    assert_equal "Invited User", member.full_name
+
+    get new_project_url
+    assert_response :success
   end
 
   test "creator chooses a project type before seeing the form" do

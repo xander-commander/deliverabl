@@ -8,19 +8,18 @@ class User < ApplicationRecord
   devise :database_authenticatable, :registerable,
          :recoverable, :rememberable, :validatable
 
-  enum :role, { creator: 0, client: 1, admin: 2 }, default: :creator
+  enum :role, { member: 0, admin: 2 }, default: :member
 
   has_many :projects, foreign_key: :creator_id, inverse_of: :creator, dependent: :destroy
   has_many :feedbacks, dependent: :destroy
 
-  validates :full_name, presence: true, length: { maximum: 100 }, if: -> { creator? || admin? }
-  validates :full_name, length: { maximum: 100 }, allow_blank: true
+  validates :full_name, presence: true, length: { maximum: 100 }
   validates :terms_accepted, acceptance: { accept: "1", allow_nil: false }, on: :create
   validates :terms_accepted_at, :terms_version, presence: true, on: :create
 
   before_validation :record_terms_acceptance, on: :create
   before_validation :promote_first_user, on: :create
-  after_update :move_private_project_access, if: -> { client? && saved_change_to_email? }
+  after_update :move_private_project_access, if: :saved_change_to_email?
 
   def display_name
     return email.split("@").first if full_name.blank?
@@ -31,9 +30,12 @@ class User < ApplicationRecord
 
   def accessible_projects
     return Project.all if admin?
-    return projects if creator?
 
-    Project.where("lower(client_email) = ?", email.downcase)
+    Project.where(creator_id: id).or(shared_projects)
+  end
+
+  def shared_projects
+    Project.where.not(creator_id: id).where("lower(client_email) = ?", email.downcase)
   end
 
   private

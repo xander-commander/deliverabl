@@ -6,76 +6,50 @@
   <main class="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 sm:py-14">
     <div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600"><%= current_user.creator? ? "Creator workspace" : "Your project updates" %></p>
+        <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Your workspace</p>
         <h1 class="mt-3 text-4xl font-black tracking-[-0.04em] text-stone-950 sm:text-5xl">Projects</h1>
-        <p class="mt-3 max-w-2xl text-lg text-stone-600">
-          <%= current_user.creator? ? "Keep your own ideas and client work moving." : "A simple, read-only view of the private projects shared with you." %>
-        </p>
+        <p class="mt-3 max-w-2xl text-lg text-stone-600">Keep your own work moving and follow projects shared with you.</p>
       </div>
 
-      <% if current_user.creator? %>
-        <%= link_to "+ New project", new_project_path,
-          class: "rounded-full bg-orange-600 px-6 py-3.5 text-center font-bold text-white shadow-lg shadow-orange-600/20 transition hover:-translate-y-0.5 hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200" %>
-      <% end %>
+      <%= link_to "+ New project", new_project_path,
+        class: "rounded-full bg-orange-600 px-6 py-3.5 text-center font-bold text-white shadow-lg shadow-orange-600/20 transition hover:-translate-y-0.5 hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200" %>
     </div>
 
-    <% if current_user.creator? %>
-      <div class="mt-10 grid gap-4 sm:grid-cols-3">
-        <div class="rounded-2xl border border-stone-200 bg-white p-5"><p class="text-sm font-semibold text-stone-500">Active projects</p><p class="mt-2 text-3xl font-black"><%= @active_projects.count %></p></div>
-        <div class="rounded-2xl border border-stone-200 bg-white p-5"><p class="text-sm font-semibold text-stone-500">Completed projects</p><p class="mt-2 text-3xl font-black"><%= @completed_projects.count %></p></div>
-        <div class="rounded-2xl border border-stone-200 bg-white p-5"><p class="text-sm font-semibold text-stone-500">Shared trackers ready</p><p class="mt-2 text-3xl font-black"><%= @projects.count { |project| project.shareable? && project.milestones.any? } %></p></div>
-      </div>
+    <nav class="mt-10 grid gap-4 sm:grid-cols-3" aria-label="Project overview">
+      <% [
+        ["Active projects", @active_projects.count, "active-projects"],
+        ["Completed projects", @completed_projects.count, "completed-projects"],
+        ["Projects shared with you", @shared_projects.count, "shared-with-you"]
+      ].each do |label, count, anchor| %>
+        <%= link_to "##{anchor}", class: "group rounded-2xl border border-stone-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-lg" do %>
+          <p class="text-sm font-semibold text-stone-500 group-hover:text-orange-700"><%= label %></p>
+          <div class="mt-2 flex items-end justify-between"><p class="text-3xl font-black"><%= count %></p><span class="font-bold text-orange-600" aria-hidden="true">↓</span></div>
+        <% end %>
+      <% end %>
+    </nav>
+
+    <% [
+      ["Active projects", "active-projects", @active_projects, true, "No active projects yet."],
+      ["Completed projects", "completed-projects", @completed_projects, true, "Completed projects will appear here."],
+      ["Projects shared with you", "shared-with-you", @shared_projects, false, "Projects shared with your email address will appear here."]
+    ].each do |heading, anchor, projects, owned, empty_message| %>
+      <section id="<%= anchor %>" class="scroll-mt-6 pt-10" aria-labelledby="<%= anchor %>-heading">
+        <div class="flex items-center justify-between"><h2 id="<%= anchor %>-heading" class="text-2xl font-black"><%= heading %></h2><span class="rounded-full bg-white px-3 py-1 text-xs font-bold text-stone-500"><%= projects.count %></span></div>
+        <% if projects.any? %>
+          <div class="mt-5 grid gap-5 lg:grid-cols-2">
+            <%= render partial: "project_card", collection: projects, as: :project, locals: { owned: owned } %>
+          </div>
+        <% else %>
+          <div class="mt-5 rounded-2xl border border-dashed border-stone-300 bg-white px-5 py-8 text-sm text-stone-500"><%= empty_message %></div>
+        <% end %>
+      </section>
     <% end %>
 
-    <% if @projects.any? %>
-      <% [["Active projects", @active_projects], ["Completed projects", @completed_projects]].each do |heading, projects| %>
-        <% next if projects.empty? %>
-        <section class="mt-10" aria-labelledby="<%= heading.parameterize %>-heading">
-          <div class="flex items-center justify-between"><h2 id="<%= heading.parameterize %>-heading" class="text-2xl font-black"><%= heading %></h2><span class="rounded-full bg-white px-3 py-1 text-xs font-bold text-stone-500"><%= projects.count %></span></div>
-          <div class="mt-5 grid gap-5 lg:grid-cols-2">
-        <% projects.each do |project| %>
-          <article class="rounded-[2rem] border border-stone-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg sm:p-7">
-            <div class="flex items-start justify-between gap-4">
-              <div>
-                <p class="text-xs font-bold uppercase tracking-[0.15em] text-orange-600"><%= project.project_kind_label %> · <%= project.context_name %></p>
-                <h2 class="mt-2 text-2xl font-black tracking-tight"><%= project.name %></h2>
-              </div>
-              <span class="rounded-full <%= project.complete? ? "bg-emerald-100 text-emerald-700" : "bg-stone-100 text-stone-600" %> px-3 py-1.5 text-xs font-bold">
-                <%= project.complete? ? "Completed" : project.personal_project? ? "Creator only" : "Private client" %>
-              </span>
-            </div>
-
-            <div class="mt-6 h-2 overflow-hidden rounded-full bg-stone-100">
-              <div class="h-full rounded-full bg-orange-600" style="width: <%= project.progress_percentage %>%"></div>
-            </div>
-            <div class="mt-2 flex justify-between text-xs font-medium text-stone-500">
-              <span><%= project.progress_percentage %>% complete</span>
-              <span><%= pluralize(project.milestones.size, "milestone") %></span>
-            </div>
-
-            <div class="mt-6 grid grid-cols-2 gap-3 text-sm">
-              <div class="rounded-xl bg-stone-50 p-3"><p class="text-xs text-stone-500">Deadline</p><p class="mt-1 font-bold"><%= project.deadline&.to_fs(:long) || "Not set" %></p></div>
-              <div class="rounded-xl bg-stone-50 p-3"><p class="text-xs text-stone-500">Last updated</p><p class="mt-1 font-bold"><%= time_ago_in_words(project.updated_at) %> ago</p></div>
-            </div>
-
-            <div class="mt-6 flex gap-3">
-              <% if current_user.creator? %>
-                <%= link_to "Open project", project_path(project), class: "flex-1 rounded-full bg-stone-950 px-5 py-3 text-center text-sm font-bold text-white hover:bg-orange-600" %>
-              <% else %>
-                <%= link_to "View updates", client_project_path(project.share_token), class: "flex-1 rounded-full bg-stone-950 px-5 py-3 text-center text-sm font-bold text-white hover:bg-orange-600" %>
-              <% end %>
-            </div>
-          </article>
-        <% end %>
-          </div>
-        </section>
-      <% end %>
-    <% else %>
-      <div class="mt-10 rounded-[2rem] border border-dashed border-stone-300 bg-white px-6 py-16 text-center">
-        <p class="text-4xl" aria-hidden="true"><%= current_user.creator? ? "↗" : "◎" %></p>
-        <h2 class="mt-4 text-2xl font-black"><%= current_user.creator? ? "Create your first project" : "No private projects yet" %></h2>
-        <p class="mx-auto mt-2 max-w-md text-stone-500"><%= current_user.creator? ? "Choose personal or client, then map the milestones that move it forward." : "Projects shared with this email address will appear here." %></p>
-        <% if current_user.creator? %><%= link_to "Create a project", new_project_path, class: "mt-6 inline-flex rounded-full bg-orange-600 px-6 py-3 font-bold text-white" %><% end %>
+    <% if @created_projects.empty? %>
+      <div class="mt-10 rounded-[2rem] border border-orange-200 bg-orange-50 px-6 py-10 text-center">
+        <h2 class="text-2xl font-black">Create your first project</h2>
+        <p class="mx-auto mt-2 max-w-md text-stone-600">Choose personal or client, then map the milestones that move it forward.</p>
+        <%= link_to "Create a project", new_project_path, class: "mt-6 inline-flex rounded-full bg-orange-600 px-6 py-3 font-bold text-white" %>
       </div>
     <% end %>
   </main>

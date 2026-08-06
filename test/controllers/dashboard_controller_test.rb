@@ -27,4 +27,19 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: "Completed projects"
     assert_select "article", text: /Website Refresh.*Completed/m
   end
+
+  test "shows clickable project counts and separates owned from shared projects" do
+    sign_in users(:two)
+    users(:two).projects.create!(name: "My project", project_kind: :personal_project)
+
+    get dashboard_url
+
+    assert_response :success
+    assert_select "a[href='#active-projects']", text: /Active projects.*1/m
+    assert_select "a[href='#completed-projects']", text: /Completed projects.*0/m
+    assert_select "a[href='#shared-with-you']", text: /Projects shared with you.*2/m
+    assert_select "#active-projects", text: /My project/
+    assert_select "#shared-with-you", text: /Website Refresh.*Secret App/m
+    assert_select "#shared-with-you a[href='#{client_project_path(projects(:public_website).share_token)}']", text: "View updates"
+  end
 end

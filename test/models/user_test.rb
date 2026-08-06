@@ -44,23 +44,32 @@ class UserTest < ActiveSupport::TestCase
     assert_equal "Alex M.", users(:one).display_name
   end
 
-  test "client does not require a name" do
-    client = User.new(
+  test "every member requires a name" do
+    member = User.new(
       email: "client@example.com",
       password: "password",
       password_confirmation: "password",
-      role: :client,
       terms_accepted: "1"
     )
 
-    assert client.valid?
+    assert_not member.valid?
+    assert_includes member.errors[:full_name], "can't be blank"
   end
 
-  test "client keeps private project access after changing email" do
-    client = users(:two)
-    client.update!(email: "jamie-new@example.com")
+  test "member keeps shared project access after changing email" do
+    member = users(:two)
+    member.update!(email: "jamie-new@example.com")
 
     assert_equal "jamie-new@example.com", projects(:private_app).reload.client_email
-    assert_includes client.accessible_projects, projects(:private_app)
+    assert_includes member.accessible_projects, projects(:private_app)
+  end
+
+  test "member can access both created and shared projects" do
+    member = users(:two)
+    owned = member.projects.create!(name: "Owned", project_kind: :personal_project)
+
+    assert_includes member.accessible_projects, owned
+    assert_includes member.accessible_projects, projects(:private_app)
+    assert_includes member.shared_projects, projects(:private_app)
   end
 end
