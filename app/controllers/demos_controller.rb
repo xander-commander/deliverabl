@@ -1,8 +1,12 @@
 class DemosController < ApplicationController
-  DEFAULT_PROJECT = {
+  PERSONAL_PROJECT = {
     "project_name" => "Launch my SaaS",
     "context_name" => "Personal project",
     "owner_name" => "Xander",
+    "project_summary" => "A focused first release built around one useful customer workflow.",
+    "client_email" => "",
+    "source_type" => "organic",
+    "role_type" => "developer",
     "deadline" => 30.days.from_now.to_date.iso8601,
     "milestones" => [
       {
@@ -24,6 +28,79 @@ class DemosController < ApplicationController
           { "name" => "Test the main user journey", "completed" => false },
           { "name" => "Deploy the application", "completed" => false }
         ]
+      },
+      {
+        "name" => "Launch to customers",
+        "status" => "upcoming",
+        "goal" => "Put the first release in front of real customers.",
+        "items" => [
+          { "name" => "Write the launch page", "completed" => false },
+          { "name" => "Invite early customers", "completed" => false },
+          { "name" => "Collect launch feedback", "completed" => false }
+        ]
+      },
+      {
+        "name" => "Improve and grow",
+        "status" => "later",
+        "goal" => "Use customer feedback to decide what comes next.",
+        "items" => [
+          { "name" => "Review customer feedback", "completed" => false },
+          { "name" => "Prioritize improvements", "completed" => false },
+          { "name" => "Plan the next release", "completed" => false }
+        ]
+      }
+    ]
+  }.freeze
+
+  CLIENT_PROJECT = {
+    "project_name" => "Acme website refresh",
+    "context_name" => "Client project",
+    "owner_name" => "Xander",
+    "project_summary" => "A faster, clearer website that turns more visitors into qualified leads.",
+    "client_email" => "hello@acmestudio.com",
+    "source_type" => "referral",
+    "role_type" => "developer",
+    "deadline" => 30.days.from_now.to_date.iso8601,
+    "milestones" => [
+      {
+        "name" => "Discovery and direction",
+        "status" => "completed",
+        "goal" => "Agree on the audience, goals, and creative direction.",
+        "items" => [
+          { "name" => "Complete the kickoff", "completed" => true },
+          { "name" => "Approve the site map", "completed" => true },
+          { "name" => "Approve the visual direction", "completed" => true }
+        ]
+      },
+      {
+        "name" => "Design and build",
+        "status" => "current",
+        "goal" => "Turn the approved direction into a working website.",
+        "items" => [
+          { "name" => "Design the key pages", "completed" => true },
+          { "name" => "Build responsive layouts", "completed" => false },
+          { "name" => "Connect the contact form", "completed" => false }
+        ]
+      },
+      {
+        "name" => "Client review",
+        "status" => "upcoming",
+        "goal" => "Review the complete site and gather final feedback.",
+        "items" => [
+          { "name" => "Share the review link", "completed" => false },
+          { "name" => "Collect client feedback", "completed" => false },
+          { "name" => "Complete final revisions", "completed" => false }
+        ]
+      },
+      {
+        "name" => "Launch and handoff",
+        "status" => "later",
+        "goal" => "Publish the site and hand everything over cleanly.",
+        "items" => [
+          { "name" => "Run launch checks", "completed" => false },
+          { "name" => "Publish the website", "completed" => false },
+          { "name" => "Deliver the handoff guide", "completed" => false }
+        ]
       }
     ]
   }.freeze
@@ -35,7 +112,8 @@ class DemosController < ApplicationController
 
   def update
     session[:demo_project] = sanitized_demo
-    redirect_to tracker_demo_path, notice: "Your demo tracker is ready."
+    session[:demo_project_type] = @demo_type
+    redirect_to tracker_demo_path(type: @demo_type), notice: "Your demo tracker is ready."
   end
 
   def tracker
@@ -44,13 +122,18 @@ class DemosController < ApplicationController
   private
 
   def load_demo
-    @demo = session[:demo_project].presence || DEFAULT_PROJECT.deep_dup
+    @demo_type = demo_type
+    @demo = if session[:demo_project_type] == @demo_type
+      session[:demo_project].presence || default_project.deep_dup
+    else
+      default_project.deep_dup
+    end
     @progress = progress_percentage(@demo)
   end
 
   def sanitized_demo
     input = params.require(:demo)
-    milestones = input.fetch(:milestones, {}).to_unsafe_h.sort_by { |key, _| key.to_i }.first(2).map do |_, milestone|
+    milestones = input.fetch(:milestones, {}).to_unsafe_h.sort_by { |key, _| key.to_i }.first(4).map do |_, milestone|
       items = milestone.fetch("items", {}).to_h.sort_by { |key, _| key.to_i }.first(3).map do |_, item|
         {
           "name" => clean_text(item["name"], "Untitled item", 100),
@@ -60,7 +143,7 @@ class DemosController < ApplicationController
 
       {
         "name" => clean_text(milestone["name"], "Untitled milestone", 100),
-        "status" => %w[completed current upcoming].include?(milestone["status"]) ? milestone["status"] : "upcoming",
+        "status" => %w[completed current upcoming later].include?(milestone["status"]) ? milestone["status"] : "upcoming",
         "goal" => clean_text(milestone["goal"], "", 240),
         "items" => items
       }
@@ -68,11 +151,24 @@ class DemosController < ApplicationController
 
     {
       "project_name" => clean_text(input[:project_name], "Untitled project", 100),
-      "context_name" => clean_text(input[:context_name], "Personal project", 100),
+      "context_name" => clean_text(input[:context_name], @demo_type == "client" ? "Client project" : "Personal project", 100),
       "owner_name" => clean_text(input[:owner_name], "Builder", 100),
+      "project_summary" => clean_text(input[:project_summary], "", 280),
+      "client_email" => clean_text(input[:client_email], "", 160),
+      "source_type" => %w[organic referral gig_platform existing_client other].include?(input[:source_type]) ? input[:source_type] : "organic",
+      "role_type" => %w[developer designer writer strategist other].include?(input[:role_type]) ? input[:role_type] : "other",
       "deadline" => valid_date(input[:deadline]),
       "milestones" => milestones
     }
+  end
+
+  def demo_type
+    requested_type = params[:type].presence || params.dig(:demo, :project_type)
+    requested_type == "client" ? "client" : "personal"
+  end
+
+  def default_project
+    @demo_type == "client" ? CLIENT_PROJECT : PERSONAL_PROJECT
   end
 
   def clean_text(value, fallback, maximum)

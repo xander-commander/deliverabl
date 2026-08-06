@@ -5,10 +5,17 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     get demo_url
 
     assert_response :success
-    assert_select "h1", "Build your demo project."
+    assert_select "h1", "Build your personal demo project."
     assert_select "input[name='demo[project_name]']"
     assert_select "input[name='demo[milestones][0][name]']"
+    assert_select "input[name='demo[milestones][3][name]']"
     assert_select "input[name='demo[milestones][0][items][0][name]']"
+    assert_select "option[selected][value='completed']"
+    assert_select "option[selected][value='current']"
+    assert_select "option[selected][value='upcoming']"
+    assert_select "option[selected][value='later']"
+    assert_select "a[href='#{root_path}']", text: /Back to landing page/
+    assert_select "a[href='#{new_user_registration_path}']", text: /Sign up now/
     assert_select "input[type='file']", count: 0
     assert_select "body", text: /Photos and videos.*Available on paid projects/m
     assert_select "body", text: /Upload disabled in demo/
@@ -48,7 +55,7 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
       }
     end
 
-    assert_redirected_to tracker_demo_url
+    assert_redirected_to tracker_demo_url(type: "personal")
     follow_redirect!
     assert_response :success
     assert_select "h1", "My Great Product"
@@ -64,8 +71,37 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     get tracker_demo_url
 
     assert_response :success
-    assert_select "a[href='#{demo_path}']", text: /Edit demo/
-    assert_select "a[href='#{new_user_registration_path}']", text: /Create your account/
+    assert_select "a[href='#{demo_path(type: "personal")}']", text: /Edit demo/
+    assert_select "a[href='#{new_user_registration_path}']", text: /Sign up now/, minimum: 1
+    assert_select "a[href='#{root_path}']", text: /Landing page/, minimum: 1
     assert_select "section[aria-label='Demo milestone progress tracker']"
+  end
+
+  test "visitor can use a separate four milestone client project demo" do
+    get demo_url(type: "client")
+
+    assert_response :success
+    assert_select "h1", "Build your client demo project."
+    assert_select "input[name='demo[project_name]'][value='Acme website refresh']"
+    assert_select "input[name='demo[client_email]'][value='hello@acmestudio.com']"
+    assert_select "select[name='demo[source_type]']"
+    assert_select "select[name='demo[role_type]']"
+    assert_select "textarea[name='demo[project_summary]']", text: /faster, clearer website/
+    assert_select "body", text: /Private client access/
+    assert_select "input[name='demo[milestones][3][name]'][value='Launch and handoff']"
+    assert_select "option[selected][value='completed']"
+    assert_select "option[selected][value='current']"
+    assert_select "option[selected][value='upcoming']"
+    assert_select "option[selected][value='later']"
+
+    get tracker_demo_url(type: "client")
+
+    assert_response :success
+    assert_select "section[aria-label='Demo milestone progress tracker'] button", count: 4
+    assert_select "body", text: /Client project demo/
+    assert_select "body", text: /Discovery and direction/
+    assert_select "body", text: /Design and build/
+    assert_select "body", text: /Client review/
+    assert_select "body", text: /Launch and handoff/
   end
 end
