@@ -86,7 +86,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert project.reload.client_last_viewed_at.present?
     assert_select "h1", "Website Refresh"
-    assert_select "body", text: /Read-only view/
+    assert_select "body", text: /View only/
     assert_select "a[href='#{dashboard_path}']", text: /Back to dashboard/
     assert_select "form[action='#{client_project_subscriptions_path(project.share_token)}']"
     assert_select "input[aria-label='Email for project updates']"
@@ -144,6 +144,34 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "new-client@example.com", projects(:public_website).client_email
     get project_url(projects(:public_website))
     assert_select "body", text: /new-client@example\.com.*Invitation pending.*Not viewed yet/m
+  end
+
+  test "creator can choose the client access level" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    assert project.view_only?
+
+    patch project_url(project), params: { project: { client_access: "view_and_comment" } }
+
+    assert_redirected_to project_url(project)
+    assert project.reload.view_and_comment?
+    follow_redirect!
+    assert_select "input[name='project[client_access]'][value='view_and_comment'][checked]"
+    assert_select "form[action='#{project_milestone_milestone_comments_path(project, milestones(:setup))}']"
+
+    sign_out users(:one)
+    sign_in users(:two)
+    get client_project_url(project.share_token)
+    assert_select "body", text: /View and comment/
+    assert_select "form[action='#{project_milestone_milestone_comments_path(project, milestones(:setup))}']"
+  end
+
+  test "new projects default to view and comment" do
+    sign_in users(:one)
+
+    post projects_url, params: { project: { name: "Collaborative project", client_name: "Example Client", project_kind: "client_project", role_type: "developer" } }
+
+    assert Project.order(:created_at).last.view_and_comment?
   end
 
   test "project deletion requires typed confirmation" do

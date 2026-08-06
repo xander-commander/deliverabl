@@ -13,4 +13,14 @@ class ProjectMailerTest < ActionMailer::TestCase
     assert_includes email.html_part.body.to_s, "September 18, 2026"
     assert_includes email.text_part.body.to_s, "Currently working on: Authentication"
   end
+
+  test "milestone comment email identifies the author and milestone" do
+    comment = milestones(:setup).milestone_comments.create!(user: users(:two), body: "Can we review this together?")
+    email = ProjectMailer.with(project: projects(:public_website), comment: comment, email: users(:one).email).milestone_comment_added
+
+    assert_equal [ users(:one).email ], email.to
+    assert_equal "New comment on Project setup", email.subject
+    assert_includes email.text_part.body.to_s, "Jamie C. commented on Project setup"
+    assert_includes email.text_part.body.to_s, "Can we review this together?"
+  end
 end

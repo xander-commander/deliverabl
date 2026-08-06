@@ -11,7 +11,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='interactive-demo-cta'] .motion-safe\\:animate-ping", count: 0
     assert_select "body", text: /Build simply\. Share progress clearly\./
     assert_select "body", text: /simplest, cleanest place on the internet/
-    assert_select "body", text: /So simple a kid could figure it out/
+    assert_select "body", text: /No AI assistants\. No algorithmic busywork\./
     assert_select "section[aria-labelledby='independent-heading']", text: /Not VC-backed.*Not corporate software/m
     assert_select "section[aria-labelledby='independent-heading']", text: /for the individual, made by an individual/
     assert_select "section[aria-labelledby='independent-heading']", text: /successful SaaS owner managing multiple projects/
@@ -37,7 +37,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='pricing-heading']", text: /no subscription/i
     assert_select "section[aria-labelledby='pricing-heading']", text: /free/i, count: 0
     assert_select "body", text: /\$100/, count: 0
-    assert_select "body", text: /read-only (status )?page/
+    assert_select "body", text: /client status page.*commenting when you want it/m
     assert_select "body", text: /Subscribe by email/
     assert_select "body", text: /client projects require the invited client to sign in/
     assert_select "body", text: /public link/i, count: 0

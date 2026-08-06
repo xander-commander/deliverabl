@@ -12,6 +12,7 @@ class User < ApplicationRecord
 
   has_many :projects, foreign_key: :creator_id, inverse_of: :creator, dependent: :destroy
   has_many :feedbacks, dependent: :destroy
+  has_many :milestone_comments, dependent: :destroy
 
   validates :full_name, presence: true, length: { maximum: 100 }
   validates :terms_accepted, acceptance: { accept: "1", allow_nil: false }, on: :create

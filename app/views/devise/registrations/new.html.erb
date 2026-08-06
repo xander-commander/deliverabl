@@ -1,28 +1,28 @@
 <% content_for :title, "Create account | Deliverabl" %>
 
-<section class="min-h-screen bg-[#F8FAFC]">
+<section class="auth-shell min-h-screen">
   <%= render "devise/shared/brand_header" %>
 
-  <main class="mx-auto grid w-full max-w-5xl gap-6 px-5 pb-12 pt-4 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-stretch lg:pt-10">
-    <aside class="order-2 flex flex-col justify-between rounded-3xl border border-orange-800 bg-stone-900 p-7 text-orange-50 shadow-2xl shadow-orange-950/15 lg:order-1 lg:p-10">
+  <main class="auth-grid mx-auto grid w-full max-w-5xl gap-6 px-5 pb-12 pt-4 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-stretch lg:pt-10">
+    <aside class="auth-aside order-2 flex flex-col justify-between p-7 text-white lg:order-1 lg:p-10">
       <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-orange-300">No bloat, just progress</p>
-        <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Start the project.<br>Finish the project.</h1>
-        <p class="mt-4 leading-7 text-stone-300">
+        <p class="auth-kicker text-xs font-black uppercase tracking-[0.18em]">D—00 / No bloat, just progress</p>
+        <h1 class="mt-5 text-4xl font-black leading-[0.95] tracking-[-0.045em] sm:text-5xl">Start the project.<br><span>Finish the project.</span></h1>
+        <p class="mt-5 leading-7 text-blue-100">
           Manage your own SaaS ideas or client work with clear milestones, obvious next steps, and nothing you do not need.
         </p>
       </div>
 
-      <div class="mt-10 rounded-2xl border border-orange-700 bg-stone-800 p-5">
-        <p class="text-sm font-semibold text-orange-300">Made by an individual, for individuals</p>
-        <p class="mt-2 text-2xl font-bold">From idea to done.</p>
-        <p class="mt-2 text-sm leading-6 text-stone-400">Keep personal work private or give clients a clean status page without corporate project-management complexity.</p>
+      <div class="auth-note mt-10 p-5">
+        <p class="text-sm font-black text-lime-300">Made by an individual, for individuals</p>
+        <p class="mt-2 text-2xl font-black">From idea to done.</p>
+        <p class="mt-2 text-sm leading-6 text-blue-100">Keep personal work private or give clients a clean status page without corporate project-management complexity.</p>
       </div>
     </aside>
 
-    <div class="order-1 rounded-3xl border border-orange-200 bg-white/80 p-6 shadow-xl shadow-orange-950/5 sm:p-10 lg:order-2">
-      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-orange-600">Get started</p>
-      <h2 class="mt-3 text-3xl font-bold tracking-tight text-stone-900">Create your account</h2>
+    <div class="auth-card order-1 p-6 sm:p-10 lg:order-2">
+      <p class="auth-card-kicker text-xs font-black uppercase tracking-[0.18em]">Get started / 00</p>
+      <h2 class="mt-3 text-3xl font-black tracking-[-0.035em] text-stone-950">Create your account</h2>
       <p class="mt-2 text-stone-600">A few essentials, then choose a personal or client project and get to work.</p>
 
       <%= form_for(resource, as: resource_name, url: registration_path(resource_name), html: { class: "relative mt-8 grid gap-5" }) do |f| %>
@@ -35,7 +35,7 @@
             required: true,
             maxlength: 100,
             placeholder: "Jamie Chen",
-            class: "mt-2 w-full rounded-2xl border border-stone-300 bg-white px-4 py-3.5 text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-orange-500 focus:ring-4 focus:ring-orange-200" %>
+            class: "auth-input mt-2 w-full px-4 py-3.5 text-stone-950 outline-none placeholder:text-stone-400" %>
         </div>
 
         <div>
@@ -45,7 +45,7 @@
             autocomplete: "email",
             required: true,
             placeholder: "you@example.com",
-            class: "mt-2 w-full rounded-2xl border border-stone-300 bg-white px-4 py-3.5 text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-orange-500 focus:ring-4 focus:ring-orange-200" %>
+            class: "auth-input mt-2 w-full px-4 py-3.5 text-stone-950 outline-none placeholder:text-stone-400" %>
         </div>
 
         <div>
@@ -60,7 +60,7 @@
             required: true,
             minlength: @minimum_password_length,
             placeholder: "Create a password",
-            class: "mt-2 w-full rounded-2xl border border-stone-300 bg-white px-4 py-3.5 text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-orange-500 focus:ring-4 focus:ring-orange-200" %>
+            class: "auth-input mt-2 w-full px-4 py-3.5 text-stone-950 outline-none placeholder:text-stone-400" %>
         </div>
 
         <div>
@@ -70,7 +70,7 @@
             required: true,
             minlength: @minimum_password_length,
             placeholder: "Enter it again",
-            class: "mt-2 w-full rounded-2xl border border-stone-300 bg-white px-4 py-3.5 text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-orange-500 focus:ring-4 focus:ring-orange-200" %>
+            class: "auth-input mt-2 w-full px-4 py-3.5 text-stone-950 outline-none placeholder:text-stone-400" %>
         </div>
 
         <div class="absolute -left-[10000px] top-auto size-px overflow-hidden" aria-hidden="true">
@@ -78,22 +78,22 @@
           <%= text_field_tag :company_website, nil, tabindex: -1, autocomplete: "off" %>
         </div>
 
-        <label class="flex cursor-pointer items-start gap-3 rounded-2xl border border-stone-200 bg-stone-50 px-4 py-4 text-sm leading-6 text-stone-600">
+        <label class="auth-terms flex cursor-pointer items-start gap-3 px-4 py-4 text-sm leading-6 text-stone-700">
           <%= f.check_box :terms_accepted,
             required: true,
-            class: "mt-1 size-4 shrink-0 rounded border-stone-300 text-orange-500 focus:ring-orange-300" %>
+            class: "auth-checkbox mt-1 size-4 shrink-0 border-stone-950 text-blue-600 focus:ring-blue-300" %>
           <span>I agree to Deliverabl’s Terms and acknowledge the Privacy Policy.</span>
         </label>
 
         <%= f.submit "Create account",
-          class: "mt-1 cursor-pointer rounded-full bg-orange-700 px-7 py-3.5 font-semibold text-white shadow-lg shadow-orange-500/25 transition hover:-translate-y-0.5 hover:bg-orange-600 hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-300 active:translate-y-0" %>
+          class: "auth-submit mt-1 cursor-pointer px-7 py-3.5 font-black text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300" %>
       <% end %>
 
       <p class="mt-4 text-center text-sm text-stone-600">
         Already have an account?
         <%= link_to "Log in",
           new_session_path(resource_name),
-          class: "font-semibold text-orange-700 hover:text-orange-900 hover:underline focus-visible:rounded focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200" %>
+          class: "auth-link font-black focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300" %>
       </p>
     </div>
   </main>

@@ -8,4 +8,10 @@ class ProjectMailer < ApplicationMailer
     @project = params[:project]
     mail(to: params[:email], subject: "New update for #{@project.name}")
   end
+
+  def milestone_comment_added
+    @project = params[:project]
+    @comment = params[:comment]
+    mail(to: params[:email], subject: "New comment on #{@comment.milestone.name}")
+  end
 end

@@ -1,6 +1,7 @@
 class Milestone < ApplicationRecord
   belongs_to :project, inverse_of: :milestones, touch: true
   has_many :milestone_items, -> { order(:position, :created_at) }, dependent: :destroy, inverse_of: :milestone
+  has_many :milestone_comments, -> { order(:created_at) }, dependent: :destroy, inverse_of: :milestone
   has_many_attached :screenshots
 
   enum :status, { upcoming: 0, current: 1, completed: 2 }, default: :upcoming

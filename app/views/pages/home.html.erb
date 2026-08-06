@@ -1,12 +1,11 @@
 <% content_for :title, "Deliverabl — Milestone tracking for your projects and clients" %>
 
-<main class="min-h-screen overflow-hidden bg-[#F8FAFC] text-stone-950">
-  <nav class="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-6 sm:px-8">
+<main class="studio-landing min-h-screen overflow-hidden bg-[#F8FAFC] text-stone-950">
+  <nav class="studio-nav relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-6 sm:px-8">
     <%= link_to root_path,
       class: "flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200",
       aria: { label: "Deliverabl home" } do %>
-      <span class="grid size-9 place-items-center rounded-xl bg-stone-950 text-sm font-black text-orange-400">D</span>
-      <span class="font-righteous text-xl tracking-tight sm:text-2xl">Deliverabl</span>
+      <%= render "shared/wordmark" %>
     <% end %>
 
     <div class="flex items-center gap-2 sm:gap-3">
@@ -17,19 +16,19 @@
     </div>
   </nav>
 
-  <section class="relative mx-auto grid w-full max-w-7xl gap-12 px-5 pb-20 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[0.88fr_1.12fr] lg:items-center lg:gap-16 lg:pb-28 lg:pt-24">
+  <section class="studio-hero relative mx-auto grid w-full max-w-7xl gap-12 px-5 pb-20 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[0.88fr_1.12fr] lg:items-center lg:gap-16 lg:pb-28 lg:pt-24">
     <div class="relative z-10">
-      <p class="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-3.5 py-2 text-xs font-bold uppercase tracking-[0.16em] text-orange-700 shadow-sm">
+      <p class="studio-kicker inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-3.5 py-2 text-xs font-bold uppercase tracking-[0.16em] text-orange-700 shadow-sm">
         <span class="size-2 rounded-full bg-lime-500"></span>
         Build simply. Share progress clearly.
       </p>
-      <h1 class="mt-7 max-w-2xl text-[clamp(3.25rem,7vw,6.5rem)] font-black leading-[0.92] tracking-[-0.065em] text-stone-950">
+      <h1 class="studio-hero-title mt-7 max-w-2xl text-[clamp(3.25rem,7vw,6.5rem)] font-black leading-[0.92] tracking-[-0.065em] text-stone-950">
         From idea to done.<br><span class="text-orange-500">Nothing in the way.</span>
       </h1>
       <p class="mt-7 max-w-xl text-lg leading-8 text-stone-600 sm:text-xl">
         The simplest, cleanest place on the internet to move a project from beginning to end—without unnecessary features, complicated setup, or project-management bloat.
       </p>
-      <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+      <div class="studio-hero-actions mt-8 flex flex-col gap-3 sm:flex-row">
         <%= link_to "Get the damn thing done", new_user_registration_path,
           class: "rounded-full bg-orange-600 px-7 py-4 text-center font-bold text-white shadow-xl shadow-orange-500/20 transition hover:-translate-y-0.5 hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200" %>
         <div class="demo-cta-motion relative isolate" data-testid="interactive-demo-cta">
@@ -39,38 +38,38 @@
           <% end %>
         </div>
       </div>
-      <p class="mt-5 text-sm font-black text-stone-600">So simple a kid could figure it out. Powerful enough to finish serious work.</p>
+      <p class="mt-5 text-sm font-black text-stone-600">No AI assistants. No algorithmic busywork. Just you, your clients, and software that stays out of the way.</p>
     </div>
 
     <div class="relative">
       <div class="absolute -right-24 -top-24 size-72 rounded-full bg-orange-200/70 blur-3xl" aria-hidden="true"></div>
       <div class="absolute -bottom-20 -left-16 size-56 rounded-full bg-lime-200/60 blur-3xl" aria-hidden="true"></div>
 
-      <div class="relative rotate-1 overflow-hidden rounded-[2rem] border border-stone-300 bg-white shadow-2xl shadow-stone-900/15 transition duration-500 hover:rotate-0">
-        <div class="flex items-center gap-2 border-b border-stone-200 bg-stone-100 px-5 py-3">
+      <div class="studio-product-frame relative rotate-1 overflow-hidden rounded-[2rem] border border-stone-300 bg-white shadow-2xl shadow-stone-900/15 transition duration-500 hover:rotate-0">
+        <div class="studio-product-chrome flex items-center gap-2 border-b border-stone-200 bg-stone-100 px-5 py-3">
           <span class="size-2.5 rounded-full bg-red-400"></span>
           <span class="size-2.5 rounded-full bg-amber-400"></span>
           <span class="size-2.5 rounded-full bg-lime-500"></span>
-          <div class="ml-3 flex-1 truncate rounded-lg bg-white px-3 py-1.5 text-center text-[0.65rem] font-medium text-stone-400">Deliverabl · private project tracker</div>
+          <div class="studio-product-address ml-3 flex-1 truncate rounded-lg bg-white px-3 py-1.5 text-center text-[0.65rem] font-medium text-stone-400">data://deliverabl.project/live_tracker</div>
         </div>
 
-        <div class="p-5 sm:p-7">
-          <div class="flex items-start justify-between gap-4">
+        <div class="studio-product-body p-5 sm:p-7">
+          <div class="studio-product-header flex items-start justify-between gap-4">
             <div>
               <p class="text-xs font-bold uppercase tracking-[0.16em] text-orange-600">Acme Studio</p>
               <h2 class="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Website refresh</h2>
             </div>
-            <span class="shrink-0 rounded-full bg-lime-100 px-3 py-1.5 text-xs font-bold text-lime-800">On track</span>
+            <span class="studio-product-status shrink-0 rounded-full bg-lime-100 px-3 py-1.5 text-xs font-bold text-lime-800">● On track</span>
           </div>
 
-          <div class="mt-7 rounded-2xl bg-stone-950 p-5 text-white sm:p-6">
+          <div class="studio-product-current mt-7 rounded-2xl bg-stone-950 p-5 text-white sm:p-6">
             <div class="flex items-center justify-between gap-4">
               <p class="text-xs font-bold uppercase tracking-[0.14em] text-orange-300">In progress</p>
               <p class="text-xs text-stone-400">Updated 12 min ago</p>
             </div>
             <h3 class="mt-3 text-xl font-bold">Building secure account access</h3>
             <p class="mt-2 text-sm leading-6 text-stone-300">Signup is complete. Login validation and password recovery are next.</p>
-            <div class="mt-5 h-2 overflow-hidden rounded-full bg-stone-700">
+            <div class="studio-product-progress mt-5 h-2 overflow-hidden rounded-full bg-stone-700">
               <div class="h-full w-[58%] rounded-full bg-orange-400"></div>
             </div>
             <div class="mt-2 flex justify-between text-xs text-stone-400">
@@ -79,7 +78,7 @@
             </div>
           </div>
 
-          <div class="mt-4 grid grid-cols-2 gap-2 text-center text-[0.65rem] font-bold uppercase tracking-wide sm:grid-cols-5 sm:text-xs"
+          <div class="studio-product-milestones mt-4 grid grid-cols-2 gap-2 text-center text-[0.65rem] font-bold uppercase tracking-wide sm:grid-cols-5 sm:text-xs"
                aria-label="Project milestones">
             <div class="rounded-xl bg-emerald-100 px-2 py-3 text-emerald-800">
               <span class="block text-[0.55rem] tracking-wider text-emerald-600">Completed</span>
@@ -104,7 +103,7 @@
             </div>
           </div>
 
-          <div class="mt-5 flex flex-col gap-3 rounded-2xl border border-stone-200 bg-stone-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div class="studio-product-subscribe mt-5 flex flex-col gap-3 rounded-2xl border border-stone-200 bg-stone-50 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p class="text-sm font-bold">Want updates in your inbox?</p>
               <p class="mt-0.5 text-xs text-stone-500">Only when the project changes.</p>
@@ -119,7 +118,7 @@
     </div>
   </section>
 
-  <section class="border-y border-stone-200 bg-white px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="who-its-for-heading">
+  <section class="studio-section studio-modes border-y border-stone-200 bg-white px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="who-its-for-heading">
     <div class="mx-auto max-w-7xl">
       <div class="max-w-3xl">
         <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Built for the way you work</p>
@@ -127,7 +126,7 @@
         <p class="mt-6 max-w-2xl text-lg leading-8 text-stone-600">Start with the kind of project you are managing, then Deliverabl shapes the workspace and sharing options around it.</p>
       </div>
 
-      <div class="mt-12 grid gap-5 lg:grid-cols-2">
+      <div class="studio-mode-grid mt-12 grid gap-5 lg:grid-cols-2">
         <article class="flex min-h-80 flex-col rounded-[2rem] bg-stone-950 p-7 text-white shadow-xl shadow-stone-950/10 sm:p-9">
           <span class="grid size-12 place-items-center rounded-2xl bg-orange-600 text-2xl text-white" aria-hidden="true">↗</span>
           <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-orange-300">For founders and builders</p>
@@ -140,7 +139,7 @@
           <span class="grid size-12 place-items-center rounded-2xl bg-orange-600 text-2xl text-white" aria-hidden="true">◎</span>
           <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-orange-800">For independent professionals</p>
           <h3 class="mt-3 text-3xl font-black">Client projects</h3>
-          <p class="mt-4 text-lg leading-8 text-stone-700">Manage the work and share a calm, read-only status page.</p>
+          <p class="mt-4 text-lg leading-8 text-stone-700">Manage the work and share a calm client status page, with commenting when you want it.</p>
           <p class="mt-auto pt-8 text-sm font-bold text-orange-800">Sign-in protected · Email updates included</p>
         </article>
 
@@ -148,7 +147,7 @@
     </div>
   </section>
 
-  <section class="bg-[#F8FAFC] px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="people-heading">
+  <section class="studio-section studio-people bg-[#F8FAFC] px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="people-heading">
     <div class="mx-auto max-w-7xl">
       <div class="max-w-3xl">
         <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Made for people who make things</p>
@@ -156,7 +155,7 @@
         <p class="mt-6 max-w-2xl text-lg leading-8 text-stone-600">No project-management title required—just an idea, a responsibility, or a promise you intend to complete.</p>
       </div>
 
-      <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="studio-role-grid mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <article class="rounded-2xl border border-stone-200 bg-white p-6"><span class="text-2xl" aria-hidden="true">↗</span><h3 class="mt-4 text-xl font-black">SaaS owners</h3><p class="mt-2 leading-7 text-stone-600">Keep multiple applications, launches, and product improvements moving.</p></article>
         <article class="rounded-2xl border border-stone-200 bg-white p-6"><span class="text-2xl" aria-hidden="true">{ }</span><h3 class="mt-4 text-xl font-black">Independent developers</h3><p class="mt-2 leading-7 text-stone-600">Turn builds into milestones and give clients clarity without another call.</p></article>
         <article class="rounded-2xl border border-stone-200 bg-white p-6"><span class="text-2xl" aria-hidden="true">◎</span><h3 class="mt-4 text-xl font-black">Freelancers</h3><p class="mt-2 leading-7 text-stone-600">Manage your own workload while keeping every customer confidently informed.</p></article>
@@ -167,7 +166,7 @@
     </div>
   </section>
 
-  <section class="bg-orange-700 px-5 py-20 text-white sm:px-8 sm:py-28" aria-labelledby="no-bloat-heading">
+  <section class="studio-manifesto bg-orange-700 px-5 py-20 text-white sm:px-8 sm:py-28" aria-labelledby="no-bloat-heading">
     <div class="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
       <div>
         <p class="text-xs font-black uppercase tracking-[0.2em] text-orange-100/85">Our entire product philosophy</p>
@@ -185,7 +184,7 @@
     </div>
   </section>
 
-  <section class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="status-tax-heading">
+  <section class="studio-section studio-status mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="status-tax-heading">
     <div class="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-20">
       <div>
         <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Stop paying the status tax</p>
@@ -196,7 +195,7 @@
           You stop building, reopen the project, reconstruct the context, write the reply, and find your focus again. Deliverabl lets one thoughtful update answer every client before they have to ask.
         </p>
 
-        <div class="mt-8 grid gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+        <div class="studio-benefit-grid mt-8 grid gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
           <div class="rounded-2xl border border-stone-200 bg-white p-5">
             <span class="text-2xl" aria-hidden="true">⏱</span>
             <h3 class="mt-3 font-black">Protect focus</h3>
@@ -215,7 +214,7 @@
         </div>
       </div>
 
-      <div class="overflow-hidden rounded-[2rem] bg-stone-950 text-white shadow-2xl shadow-stone-950/15">
+      <div class="studio-calculator overflow-hidden rounded-[2rem] bg-stone-950 text-white shadow-2xl shadow-stone-950/15">
         <div class="border-b border-stone-800 px-6 py-5 sm:px-8">
           <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">The cost of “just checking in”</p>
         </div>
@@ -255,14 +254,14 @@
     </div>
   </section>
 
-  <section id="how-it-works" class="border-t border-stone-200 bg-white px-5 py-20 sm:px-8 sm:py-28">
+  <section id="how-it-works" class="studio-section studio-access border-t border-stone-200 bg-white px-5 py-20 sm:px-8 sm:py-28">
     <div class="mx-auto w-full max-w-7xl">
     <div class="max-w-3xl">
       <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Private by design</p>
       <h2 class="mt-4 text-4xl font-black tracking-[-0.045em] text-stone-950 sm:text-6xl">Full control for you.<br><span class="text-stone-400">A clear view when you share.</span></h2>
     </div>
 
-    <div class="mt-12 grid gap-5 lg:grid-cols-2">
+    <div class="studio-access-grid mt-12 grid gap-5 lg:grid-cols-2">
       <article class="rounded-[2rem] bg-stone-950 p-7 text-white sm:p-10">
         <div class="flex items-center justify-between">
           <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">Developer view</p>
@@ -284,7 +283,7 @@
           <span class="rounded-full bg-white/70 px-3 py-1 text-xs font-bold text-orange-900">Login required</span>
         </div>
         <h3 class="mt-8 text-3xl font-black tracking-tight">Check the project.</h3>
-        <p class="mt-3 max-w-lg leading-7 text-stone-700">Accept the private invitation, sign in with the invited email, and see the latest status in a focused, read-only view.</p>
+        <p class="mt-3 max-w-lg leading-7 text-stone-700">Accept the private invitation, sign in with the invited email, and see the latest status in a focused client view—with milestone comments when enabled.</p>
         <ul class="mt-8 grid gap-3 text-sm font-semibold sm:grid-cols-2">
           <li class="rounded-xl bg-white/70 px-4 py-3"><span class="mr-2 text-orange-600">✓</span>View current status</li>
           <li class="rounded-xl bg-white/70 px-4 py-3"><span class="mr-2 text-orange-600">✓</span>See what comes next</li>
@@ -296,32 +295,32 @@
     </div>
   </section>
 
-  <section class="border-t border-stone-200 bg-[#F8FAFC] px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="email-updates-heading">
+  <section class="studio-section studio-email border-t border-stone-200 bg-[#F8FAFC] px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="email-updates-heading">
     <div class="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
       <div><p class="text-xs font-black uppercase tracking-[0.18em] text-orange-700">Updates meet clients where they are</p><h2 id="email-updates-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Progress they can read right in their inbox.</h2><p class="mt-6 text-lg leading-8 text-stone-600">After accepting an invitation and signing up, clients can subscribe once and receive the latest project percentage, current milestone, target date, and next items by email—plus a private link back to the tracker.</p><p class="mt-5 font-black text-stone-900">You update Deliverabl once; clients stay informed without another meeting.</p></div>
-      <div class="overflow-hidden rounded-[2rem] border border-stone-200 bg-white shadow-2xl shadow-stone-950/10" aria-label="Example project update email">
+      <div class="studio-email-card overflow-hidden rounded-[2rem] border border-stone-200 bg-white shadow-2xl shadow-stone-950/10" aria-label="Example project update email">
         <div class="border-b border-stone-200 bg-stone-100 px-6 py-4"><p class="text-xs font-bold uppercase tracking-[0.14em] text-stone-500">Inbox · Project update</p><p class="mt-2 font-black">Acme website refresh has a new update</p></div>
         <div class="p-6 sm:p-8"><div class="flex items-center justify-between gap-4"><div><p class="text-sm font-black text-stone-900">Design and build</p><p class="mt-1 text-sm text-stone-500">Current milestone</p></div><span class="rounded-full bg-emerald-100 px-4 py-2 text-sm font-black text-emerald-800">42% complete</span></div><div class="mt-6 rounded-2xl bg-orange-700 p-5 text-white"><p class="text-xs font-black uppercase tracking-[0.14em] text-orange-100">What changed</p><p class="mt-3 text-lg font-black">The key pages are designed and responsive development is underway.</p><p class="mt-3 text-sm text-orange-100">Target: September 18 · Next: Connect the contact form</p></div><div class="mt-5 rounded-full bg-stone-950 px-5 py-3 text-center text-sm font-black text-white">View private project tracker →</div></div>
       </div>
     </div>
   </section>
 
-  <section class="bg-orange-700 px-5 py-20 text-white sm:px-8 sm:py-24" data-testid="how-it-works">
+  <section class="studio-process bg-orange-700 px-5 py-20 text-white sm:px-8 sm:py-24" data-testid="how-it-works">
     <div class="mx-auto max-w-7xl">
       <p class="text-xs font-black uppercase tracking-[0.18em] text-orange-100/85">How it works</p>
       <div class="mt-8 grid gap-8 lg:grid-cols-3">
         <article class="border-t-2 border-white/50 pt-6">
-          <p class="font-righteous text-5xl text-orange-100/60">01</p>
+          <p class="font-brand text-5xl text-orange-100/60">01</p>
           <h3 class="mt-5 text-2xl font-black">Create the project</h3>
           <p class="mt-3 leading-7 text-orange-100">Choose personal or client, then add milestones, items, and a target date.</p>
         </article>
         <article class="border-t-2 border-white/50 pt-6">
-          <p class="font-righteous text-5xl text-orange-100/60">02</p>
+          <p class="font-brand text-5xl text-orange-100/60">02</p>
           <h3 class="mt-5 text-2xl font-black">Keep private or invite</h3>
           <p class="mt-3 leading-7 text-orange-100">Personal projects stay creator-only; client projects require the invited client to sign in.</p>
         </article>
         <article class="border-t-2 border-white/50 pt-6">
-          <p class="font-righteous text-5xl text-orange-100/60">03</p>
+          <p class="font-brand text-5xl text-orange-100/60">03</p>
           <h3 class="mt-5 text-2xl font-black">Update as you go</h3>
           <p class="mt-3 leading-7 text-orange-100">The shared page stays current, and subscribers hear when something changes.</p>
         </article>
@@ -329,7 +328,7 @@
     </div>
   </section>
 
-  <section class="bg-white px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="pricing-heading">
+  <section class="studio-section studio-pricing bg-white px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="pricing-heading">
     <div class="mx-auto max-w-7xl">
       <div class="mx-auto max-w-3xl text-center">
         <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Simple pricing</p>
@@ -338,7 +337,7 @@
       </div>
 
       <div class="mx-auto mt-12 max-w-xl">
-        <article class="flex flex-col rounded-[2rem] border border-orange-200 bg-orange-100 p-7 sm:p-9">
+        <article class="studio-price-card flex flex-col rounded-[2rem] border border-orange-200 bg-orange-100 p-7 sm:p-9">
           <p class="text-xs font-black uppercase tracking-[0.16em] text-orange-800">Simple launch pricing</p>
           <h3 class="mt-5 text-2xl font-black">Per project</h3>
           <p class="mt-6 text-6xl font-black tracking-[-0.06em]">$10</p>
@@ -350,7 +349,7 @@
     </div>
   </section>
 
-  <section class="bg-stone-950 px-5 py-20 text-white sm:px-8 sm:py-28" aria-labelledby="testimonials-heading">
+  <section class="studio-testimonials bg-stone-950 px-5 py-20 text-white sm:px-8 sm:py-28" aria-labelledby="testimonials-heading">
     <div class="mx-auto w-full max-w-7xl">
       <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div class="max-w-3xl">
@@ -360,7 +359,7 @@
         <p class="max-w-md text-lg leading-8 text-stone-400">Keep personal projects moving, organize freelance work, and give clients clarity without the bloat.</p>
       </div>
 
-      <div class="mt-12 grid gap-5 md:grid-cols-2">
+      <div class="studio-quote-grid mt-12 grid gap-5 md:grid-cols-2">
         <figure class="flex flex-col justify-between rounded-[2rem] border border-stone-800 bg-stone-900 p-7 sm:p-9">
           <div>
             <span class="rounded-full bg-orange-400/15 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-orange-300">Personal project</span>
@@ -409,7 +408,7 @@
     </div>
   </section>
 
-  <section class="mx-auto grid w-full max-w-7xl gap-10 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[1fr_0.85fr] lg:items-center" aria-labelledby="independent-heading">
+  <section class="studio-founder mx-auto grid w-full max-w-7xl gap-10 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[1fr_0.85fr] lg:items-center" aria-labelledby="independent-heading">
     <div>
       <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Independent on purpose</p>
       <h2 id="independent-heading" class="mt-4 max-w-3xl text-4xl font-black tracking-[-0.045em] sm:text-6xl">Not VC-backed.<br><span class="text-stone-400">Not corporate software.</span></h2>
@@ -423,8 +422,8 @@
     </blockquote>
   </section>
 
-  <section class="px-5 pb-8 sm:px-8">
-    <div class="mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-stone-950 px-6 py-14 text-center text-white sm:px-10 sm:py-20">
+  <section class="studio-final px-5 pb-8 sm:px-8">
+    <div class="studio-final-panel mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-stone-950 px-6 py-14 text-center text-white sm:px-10 sm:py-20">
       <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">Nothing between you and finished</p>
       <h2 class="mx-auto mt-4 max-w-4xl text-4xl font-black tracking-[-0.045em] sm:text-6xl">The cleanest way to get the damn thing done.</h2>
       <p class="mx-auto mt-5 max-w-xl text-lg leading-8 text-stone-300">One project, clear milestones, obvious next steps, and absolutely nothing you do not need.</p>
@@ -432,8 +431,8 @@
     </div>
   </section>
 
-  <footer class="mx-auto flex w-full max-w-7xl flex-col gap-4 px-5 py-8 text-sm text-stone-500 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-    <p class="font-righteous text-lg text-stone-900">Deliverabl</p>
+  <footer class="studio-footer mx-auto flex w-full max-w-7xl flex-col gap-4 px-5 py-8 text-sm text-stone-500 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+    <p><%= render "shared/wordmark" %></p>
     <p>© <%= Time.current.year %> Deliverabl. Build simply. Share progress clearly.</p>
   </footer>
 </main>

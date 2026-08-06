@@ -11,6 +11,7 @@ Rails.application.routes.draw do
     end
     resources :milestones, only: [ :create, :update, :destroy ] do
       resources :milestone_items, only: [ :create, :update, :destroy ]
+      resources :milestone_comments, only: [ :create, :update, :destroy ]
     end
     resources :project_resources, only: [ :show, :destroy ]
   end

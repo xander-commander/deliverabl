@@ -123,17 +123,17 @@ class ProjectsController < ApplicationController
   private
 
   def set_project
-    @project = current_user.projects.with_attached_resources.includes(milestones: [ :milestone_items, :screenshots_attachments ]).find(params[:id])
+    @project = current_user.projects.with_attached_resources.includes(milestones: [ :milestone_items, :screenshots_attachments, { milestone_comments: :user } ]).find(params[:id])
   end
 
   def set_shared_project
-    @project = Project.with_attached_resources.includes(milestones: [ :milestone_items, :screenshots_attachments ]).find_by!(share_token: params[:share_token])
+    @project = Project.with_attached_resources.includes(milestones: [ :milestone_items, :screenshots_attachments, { milestone_comments: :user } ]).find_by!(share_token: params[:share_token])
   end
 
   def project_params
     params.require(:project).permit(
       :name, :client_name, :source_type, :gig_platform, :role_type, :other_role,
-      :deadline, :project_kind, resources: []
+      :deadline, :project_kind, :client_access, resources: []
     )
   end
 end

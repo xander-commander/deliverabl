@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_06_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_06_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -54,6 +54,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_06_000000) do
     t.index ["user_id"], name: "index_feedbacks_on_user_id"
   end
 
+  create_table "milestone_comments", force: :cascade do |t|
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.bigint "milestone_id", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["milestone_id", "created_at"], name: "index_milestone_comments_on_milestone_id_and_created_at"
+    t.index ["milestone_id"], name: "index_milestone_comments_on_milestone_id"
+    t.index ["user_id"], name: "index_milestone_comments_on_user_id"
+  end
+
   create_table "milestone_items", force: :cascade do |t|
     t.boolean "completed", default: false, null: false
     t.datetime "created_at", null: false
@@ -90,6 +101,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_06_000000) do
   end
 
   create_table "projects", force: :cascade do |t|
+    t.integer "client_access", default: 1, null: false
     t.string "client_email"
     t.datetime "client_last_viewed_at"
     t.string "client_name", null: false
@@ -107,6 +119,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_06_000000) do
     t.datetime "updated_at", null: false
     t.integer "visibility", default: 1, null: false
     t.index "lower((client_email)::text)", name: "index_projects_on_lower_client_email"
+    t.index ["client_access"], name: "index_projects_on_client_access"
     t.index ["creator_id"], name: "index_projects_on_creator_id"
     t.index ["project_kind"], name: "index_projects_on_project_kind"
     t.index ["share_token"], name: "index_projects_on_share_token", unique: true
@@ -132,6 +145,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_06_000000) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "feedbacks", "users"
+  add_foreign_key "milestone_comments", "milestones"
+  add_foreign_key "milestone_comments", "users"
   add_foreign_key "milestone_items", "milestones"
   add_foreign_key "milestones", "projects"
   add_foreign_key "project_subscriptions", "projects"

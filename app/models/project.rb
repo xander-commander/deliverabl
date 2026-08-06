@@ -10,6 +10,7 @@ class Project < ApplicationRecord
   enum :role_type, { developer: 0, designer: 1, other: 2 }, default: :developer
   enum :visibility, { public_link: 0, private_project: 1 }, default: :private_project
   enum :project_kind, { client_project: 0, personal_project: 1, education_project: 2 }, default: :client_project
+  enum :client_access, { view_only: 0, view_and_comment: 1 }, default: :view_and_comment
 
   validates :name, presence: true, length: { maximum: 120 }
   validates :client_name, presence: true, length: { maximum: 120 }, unless: :personal_project?
@@ -41,6 +42,10 @@ class Project < ApplicationRecord
 
   def client_authorized?(user)
     user.present? && (creator == user || client_email.present? && client_email.casecmp?(user.email))
+  end
+
+  def client_access_label
+    view_and_comment? ? "View and comment" : "View only"
   end
 
   def invited_account_created?

@@ -1,0 +1,4 @@
+<h1>New milestone comment</h1>
+<p><strong><%= @comment.user.display_name %></strong> commented on <strong><%= @comment.milestone.name %></strong> in <%= @project.name %>:</p>
+<blockquote><%= simple_format(@comment.body) %></blockquote>
+<p><%= link_to "View the project", client_project_url(@project.share_token, anchor: "milestone-comments-#{@comment.milestone_id}") %></p>
