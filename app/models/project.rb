@@ -4,13 +4,15 @@ class Project < ApplicationRecord
   belongs_to :creator, class_name: "User", inverse_of: :projects
   has_many :milestones, -> { order(:position, :created_at) }, dependent: :destroy, inverse_of: :project
   has_many :project_subscriptions, dependent: :destroy
+  has_many :project_memberships, dependent: :destroy
+  has_many :project_activities, -> { order(occurred_at: :desc) }, dependent: :destroy
   has_many_attached :resources
 
   enum :source_type, { organic: 0, gig_platform: 1 }, default: :organic
   enum :role_type, { developer: 0, designer: 1, other: 2 }, default: :developer
   enum :visibility, { public_link: 0, private_project: 1 }, default: :private_project
-  enum :project_kind, { client_project: 0, personal_project: 1, education_project: 2 }, default: :client_project
-  enum :client_access, { view_only: 0, view_and_comment: 1 }, default: :view_and_comment
+  enum :project_kind, { client_project: 0, personal_project: 1, education_project: 2, coop_project: 3 }, default: :client_project
+  enum :client_access, { view_only: 0, view_and_comment: 1 }, default: :view_only
 
   validates :name, presence: true, length: { maximum: 120 }
   validates :client_name, presence: true, length: { maximum: 120 }, unless: :personal_project?
@@ -27,6 +29,7 @@ class Project < ApplicationRecord
 
   def project_kind_label
     return "Personal project" if personal_project?
+    return "Co-op project" if coop_project?
     return "Teacher / student project" if education_project?
 
     "Client project"
@@ -41,11 +44,36 @@ class Project < ApplicationRecord
   end
 
   def client_authorized?(user)
-    user.present? && (creator == user || client_email.present? && client_email.casecmp?(user.email))
+    user.present? && (creator == user || membership_for(user).present? || client_email.present? && client_email.casecmp?(user.email))
   end
 
   def client_access_label
     view_and_comment? ? "View and comment" : "View only"
+  end
+
+  def comments_enabled?
+    project_memberships.where(role: [ :commenter, :collaborator ]).exists? || client_email.present? && view_and_comment?
+  end
+
+  def membership_for(user)
+    return unless user
+
+    project_memberships.find { |membership| membership.user_id == user.id || membership.email.casecmp?(user.email) }
+  end
+
+  def collaborator?(user)
+    membership_for(user)&.collaborator?
+  end
+
+  def can_comment?(user)
+    return false unless comments_enabled?
+    return true if creator == user
+    membership = membership_for(user)
+    membership&.commenter? || membership&.collaborator? || (client_email.present? && client_email.casecmp?(user.email) && view_and_comment?)
+  end
+
+  def record_activity(user, action, subject, detail = nil)
+    project_activities.create!(user: user, action: action, subject: subject, detail: detail, occurred_at: Time.current)
   end
 
   def invited_account_created?

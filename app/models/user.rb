@@ -36,7 +36,8 @@ class User < ApplicationRecord
   end
 
   def shared_projects
-    Project.where.not(creator_id: id).where("lower(client_email) = ?", email.downcase)
+    invited_ids = ProjectMembership.where(email: email.downcase).select(:project_id)
+    Project.where.not(creator_id: id).where("lower(client_email) = ? OR projects.id IN (?)", email.downcase, invited_ids)
   end
 
   private

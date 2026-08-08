@@ -1,12 +1,16 @@
 <%= form_with model: project, class: "grid gap-7" do |form| %>
-  <%= form.hidden_field :project_kind %>
+  <% if project.persisted? %>
+    <div><%= form.label :project_kind, "Project type", class: "text-sm font-bold" %><%= form.select :project_kind, [["Individual", "personal_project"], ["Co-op", "coop_project"], ["Client", "client_project"]], {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %><p class="mt-1 text-xs text-stone-500">You can change this later. Switching to co-op or client enables invitations.</p></div>
+  <% else %>
+    <%= form.hidden_field :project_kind %>
+  <% end %>
   <% if project.errors.any? %>
     <div class="internal-danger border-2 border-red-950 bg-red-100 p-4 text-sm text-red-950"><p class="font-bold">Please fix the following:</p><ul class="mt-2 list-disc pl-5"><% project.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul></div>
   <% end %>
 
   <div class="grid gap-5 sm:grid-cols-2">
     <div><%= form.label :name, "Project name", class: "text-sm font-bold" %><%= form.text_field :name, required: true, placeholder: project.personal_project? ? "My SaaS application" : project.education_project? ? "Web development course" : "Website refresh", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" %></div>
-    <% unless project.personal_project? %><div><%= form.label :client_name, project.education_project? ? "Class, teacher, or student" : "Client name", class: "text-sm font-bold" %><%= form.text_field :client_name, required: true, placeholder: project.education_project? ? "Web Development 101" : "Acme Studio", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" %></div><% end %>
+    <% unless project.personal_project? && !project.persisted? %><div><%= form.label :client_name, project.coop_project? ? "Team or workspace name" : "Client name", class: "text-sm font-bold" %><%= form.text_field :client_name, required: !project.personal_project?, placeholder: project.coop_project? ? "Product team" : "Acme Studio", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" %></div><% end %>
     <% if project.client_project? %><div><%= form.label :source_type, "How did you get this project?", class: "text-sm font-bold" %><%= form.select :source_type, Project.source_types.keys.map { |key| [key.humanize, key] }, {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
     <div><%= form.label :gig_platform, "Gig platform (if applicable)", class: "text-sm font-bold" %><%= form.select :gig_platform, Project::GIG_PLATFORMS, { include_blank: "Select a platform" }, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div><% end %>
     <div><%= form.label :role_type, "Your role", class: "text-sm font-bold" %><%= form.select :role_type, Project.role_types.keys.map { |key| [key.humanize, key] }, {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>

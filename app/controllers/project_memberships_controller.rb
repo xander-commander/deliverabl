@@ -1,0 +1,46 @@
+class ProjectMembershipsController < ApplicationController
+  before_action :authenticate_user!
+  before_action :set_project
+  before_action :set_membership, only: [:update, :destroy]
+
+  def create
+    membership = @project.project_memberships.new(membership_params)
+    if membership.save
+      @project.record_activity(current_user, "invited", membership.role, membership.email)
+      ProjectMailer.with(project: @project, email: membership.email).client_invitation.deliver_later
+      redirect_to @project, notice: "Invitation added for #{membership.email}."
+    else
+      redirect_to @project, alert: membership.errors.full_messages.to_sentence
+    end
+  end
+
+  def update
+    if @membership.update(membership_params.slice(:role))
+      @project.record_activity(current_user, "changed access for", @membership.role, @membership.email)
+      redirect_to @project, notice: "Access updated."
+    else
+      redirect_to @project, alert: @membership.errors.full_messages.to_sentence
+    end
+  end
+
+  def destroy
+    email = @membership.email
+    @membership.destroy!
+    @project.record_activity(current_user, "removed", "member", email)
+    redirect_to @project, notice: "#{email} no longer has access."
+  end
+
+  private
+
+  def set_project
+    @project = current_user.projects.find(params[:project_id])
+  end
+
+  def set_membership
+    @membership = @project.project_memberships.find(params[:id])
+  end
+
+  def membership_params
+    params.require(:project_membership).permit(:email, :role)
+  end
+end

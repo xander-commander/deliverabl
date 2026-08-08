@@ -7,6 +7,7 @@ class MilestonesController < ApplicationController
     @milestone = @project.milestones.new(milestone_params)
     @milestone.position = @project.milestones.maximum(:position).to_i + 1
     if @milestone.save
+      @project.record_activity(current_user, "created", "milestone", @milestone.name)
       @project.notify_subscribers
       redirect_to @project, notice: "Milestone added."
     else
@@ -16,6 +17,7 @@ class MilestonesController < ApplicationController
 
   def update
     if @milestone.update(milestone_params)
+      @project.record_activity(current_user, "updated", "milestone", @milestone.name)
       @project.notify_subscribers
       redirect_to @project, notice: "Milestone updated."
     else
@@ -25,6 +27,7 @@ class MilestonesController < ApplicationController
 
   def destroy
     @milestone.destroy!
+    @project.record_activity(current_user, "removed", "milestone", @milestone.name)
     @project.notify_subscribers
     redirect_to @project, notice: "Milestone deleted."
   end
@@ -32,7 +35,11 @@ class MilestonesController < ApplicationController
   private
 
   def set_project
-    @project = current_user.projects.find(params[:project_id])
+    @project = current_user.accessible_projects.find(params[:project_id])
+    unless @project.creator == current_user || @project.collaborator?(current_user)
+      redirect_to project_path(@project), alert: "You have view-only access to this project."
+      return
+    end
   end
 
   def set_milestone

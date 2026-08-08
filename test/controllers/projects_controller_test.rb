@@ -166,12 +166,32 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{project_milestone_milestone_comments_path(project, milestones(:setup))}']"
   end
 
-  test "new projects default to view and comment" do
+  test "new projects default to view only" do
     sign_in users(:one)
 
     post projects_url, params: { project: { name: "Collaborative project", client_name: "Example Client", project_kind: "client_project", role_type: "developer" } }
 
-    assert Project.order(:created_at).last.view_and_comment?
+    assert Project.order(:created_at).last.view_only?
+  end
+
+  test "comments stay hidden until a client has been invited" do
+    sign_in users(:one)
+    project = users(:one).projects.create!(name: "Unshared work", project_kind: :client_project, client_name: "Client", client_access: :view_and_comment)
+    project.milestones.create!(name: "First milestone", status: :current)
+
+    get project_url(project)
+
+    assert_select "section[id^='milestone-comments-']", count: 0
+  end
+
+  test "personal project tracker does not offer email updates to its creator" do
+    sign_in users(:one)
+    project = users(:one).projects.create!(name: "Private work", project_kind: :personal_project)
+
+    get client_project_url(project.share_token)
+
+    assert_response :success
+    assert_select "#email-updates-heading", count: 0
   end
 
   test "project deletion requires typed confirmation" do

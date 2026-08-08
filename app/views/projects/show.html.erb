@@ -21,6 +21,7 @@
       </div>
     </div>
 
+    <turbo-frame id="project-workspace" class="block" data-controller="workspace" data-project-id="<%= @project.id %>">
     <section class="mt-10" aria-labelledby="project-tracker-heading">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p class="text-xs font-black uppercase tracking-[0.16em] text-orange-700">Always in view</p><h2 id="project-tracker-heading" class="mt-2 text-3xl font-black">Project tracker</h2><p class="mt-2 text-stone-600">See the project exactly as progress is presented.</p></div><span class="w-fit rounded-full bg-emerald-100 px-4 py-2 text-sm font-black text-emerald-800"><%= @project.progress_percentage %>% complete</span></div>
       <%= render "tracker", top_margin: "mt-5" %>
@@ -28,21 +29,29 @@
 
     <div class="mt-12"><p class="text-xs font-black uppercase tracking-[0.16em] text-stone-500">Manage the work</p><h2 class="mt-2 text-3xl font-black">Project workspace</h2><p class="mt-2 text-stone-600">Update milestones, deliverables, and project resources below.</p></div>
 
+    <section class="internal-panel mt-6 border-2 border-stone-950 bg-white p-6" aria-labelledby="project-notes-heading">
+      <div><p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Project notepad</p><h2 id="project-notes-heading" class="mt-1 text-xl font-black">Notes for this project</h2></div>
+      <%= form_with model: @project, class: "mt-4 grid gap-3" do |form| %>
+        <%= form.text_area :project_note, rows: 5, maxlength: 10_000, placeholder: "Ideas, decisions, links, or anything worth keeping with this project…", class: "w-full rounded-xl border border-stone-300 bg-stone-50 px-4 py-3 text-sm" %>
+        <%= form.submit "Save notes", class: "w-fit cursor-pointer rounded-full bg-stone-950 px-5 py-2.5 text-sm font-bold text-white" %>
+      <% end %>
+    </section>
+
     <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
       <div class="space-y-5">
         <% @project.milestones.each_with_index do |milestone, index| %>
-          <% status_classes = { "completed" => "border-emerald-200 bg-emerald-50", "current" => "border-orange-300 bg-orange-50", "upcoming" => "border-stone-200 bg-white" } %>
-          <details class="internal-milestone group overflow-hidden border-2 <%= status_classes.fetch(milestone.status) %>" data-testid="creator-milestone">
+          <% status_classes = { "completed" => "border-stone-950 bg-white", "current" => "border-orange-300 bg-orange-50", "upcoming" => "border-stone-200 bg-white" } %>
+          <details class="internal-milestone group overflow-hidden border-2 <%= status_classes.fetch(milestone.status) %>" data-testid="creator-milestone" data-workspace-milestone="<%= milestone.id %>">
             <summary class="flex cursor-pointer list-none items-center justify-between gap-5 p-6 transition hover:bg-white/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200 sm:p-7">
-              <div class="min-w-0"><p class="text-sm font-black uppercase tracking-[0.14em] <%= milestone.current? ? "text-orange-700" : milestone.completed? ? "text-emerald-700" : "text-stone-500" %>">Milestone <%= index + 1 %> · <%= milestone.status %></p><h2 class="mt-2 truncate text-2xl font-black"><%= milestone.name %></h2></div>
+              <div class="min-w-0"><p class="text-sm font-black uppercase tracking-[0.14em] <%= milestone.current? ? "text-orange-700" : milestone.completed? ? "text-stone-950" : "text-stone-500" %>">Milestone <%= index + 1 %> · <%= milestone.status %></p><h2 class="mt-2 truncate text-2xl font-black"><%= milestone.name %></h2></div>
               <div class="flex shrink-0 items-center gap-3"><span class="hidden rounded-full bg-white/80 px-3 py-1.5 text-xs font-black text-stone-600 sm:inline"><%= milestone.milestone_items.count(&:completed?) %>/<%= milestone.milestone_items.size %> done</span><span class="grid size-10 place-items-center rounded-full bg-white text-xl font-black text-stone-500 shadow-sm transition group-open:rotate-180">⌄</span></div>
             </summary>
             <div class="border-t border-black/5">
             <header class="flex flex-col gap-5 border-b border-black/5 p-6 sm:flex-row sm:items-start sm:justify-between">
               <div class="flex gap-4">
-                <span class="grid size-11 shrink-0 place-items-center rounded-full <%= milestone.completed? ? "bg-emerald-600 text-white" : milestone.current? ? "bg-orange-600 text-white" : "bg-stone-200 text-stone-500" %> font-black"><%= milestone.completed? ? "✓" : "M#{index + 1}" %></span>
+                <span class="grid size-11 shrink-0 place-items-center rounded-full <%= milestone.completed? ? "bg-stone-950 text-white" : milestone.current? ? "bg-orange-600 text-white" : "bg-stone-200 text-stone-500" %> font-black"><%= milestone.completed? ? "✓" : "M#{index + 1}" %></span>
                 <div>
-                  <p class="text-xs font-bold uppercase tracking-[0.15em] <%= milestone.current? ? "text-orange-700" : milestone.completed? ? "text-emerald-700" : "text-stone-500" %>">Milestone <%= index + 1 %> · <%= milestone.status %></p>
+                  <p class="text-xs font-bold uppercase tracking-[0.15em] <%= milestone.current? ? "text-orange-700" : milestone.completed? ? "text-stone-950" : "text-stone-500" %>">Milestone <%= index + 1 %> · <%= milestone.status %></p>
                   <h2 class="mt-1 text-2xl font-black"><%= milestone.name %></h2>
                   <% if milestone.goal.present? %><p class="mt-2 max-w-2xl text-sm leading-6 text-stone-600"><span class="font-bold">Goal:</span> <%= milestone.goal %></p><% end %>
                   <% if milestone.outcome.present? %><p class="mt-1 max-w-2xl text-sm leading-6 text-stone-600"><span class="font-bold">Outcome:</span> <%= milestone.outcome %></p><% end %>
@@ -144,8 +153,8 @@
         </section>
 
         <% if @project.shareable? %><section class="internal-side-panel border-2 border-stone-950 bg-white p-5">
-          <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Invite your client</p>
-          <p class="mt-3 text-sm leading-6 text-stone-600">Only the client email you invite can create an account, sign in, and access this project.</p>
+          <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500"><%= @project.coop_project? ? "Invite your team" : "Invite your client" %></p>
+          <p class="mt-3 text-sm leading-6 text-stone-600"><%= @project.coop_project? ? "Collaborators can update milestones and deliverables. Viewers can follow the work without editing." : "Invite a client as a viewer or commenter. You can update or remove access whenever you need." %></p>
           <% if @project.client_email.present? %>
             <dl class="mt-4 grid gap-3 rounded-xl bg-stone-50 p-4 text-sm">
               <div><dt class="text-xs font-bold uppercase tracking-wide text-stone-500">Invited email</dt><dd class="mt-1 break-all font-bold"><%= @project.client_email %></dd></div>
@@ -153,7 +162,9 @@
               <div><dt class="text-xs font-bold uppercase tracking-wide text-stone-500">Last viewed</dt><dd class="mt-1 font-bold"><%= @project.client_last_viewed_at ? "#{time_ago_in_words(@project.client_last_viewed_at)} ago" : "Not viewed yet" %></dd></div>
             </dl>
           <% end %>
-          <%= form_with url: send_to_client_project_path(@project), class: "mt-4 grid gap-2" do |form| %><%= form.email_field :client_email, value: @project.client_email, required: true, placeholder: "client@example.com", class: "rounded-xl border border-stone-300 px-3 py-2.5 text-sm" %><%= form.submit @project.last_shared_at? ? "Send invite again" : "Send private invite", class: "cursor-pointer rounded-full bg-orange-600 px-4 py-2.5 text-sm font-bold text-white" %><% end %>
+          <%= form_with model: [@project, ProjectMembership.new], class: "mt-4 grid gap-2" do |form| %><%= form.email_field :email, required: true, placeholder: "person@example.com", class: "rounded-xl border border-stone-300 px-3 py-2.5 text-sm" %><%= form.select :role, (@project.coop_project? ? [["Collaborator", "collaborator"], ["Viewer", "viewer"]] : [["Viewer", "viewer"], ["View and comment", "commenter"]]), {}, class: "rounded-xl border border-stone-300 px-3 py-2.5 text-sm" %><%= form.submit "Invite to project", class: "cursor-pointer rounded-full bg-orange-600 px-4 py-2.5 text-sm font-bold text-white" %><% end %>
+
+          <% if @project.project_memberships.any? %><div class="mt-5 grid gap-3 border-t border-stone-200 pt-5"><p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">People with access</p><% @project.project_memberships.each do |membership| %><div class="rounded-xl bg-stone-50 p-3"><p class="break-all text-sm font-bold"><%= membership.user&.display_name || membership.email %></p><p class="mt-1 text-xs text-stone-500"><%= membership.email %></p><%= form_with model: [@project, membership], class: "mt-3 flex flex-wrap gap-2" do |form| %><%= form.select :role, (@project.coop_project? ? [["Collaborator", "collaborator"], ["Viewer", "viewer"]] : [["Viewer", "viewer"], ["View and comment", "commenter"]]), {}, class: "rounded-lg border border-stone-300 px-2 py-1 text-xs" %><%= form.submit "Update access", class: "rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-bold" %><% end %><%= button_to "Remove access", project_project_membership_path(@project, membership), method: :delete, data: { turbo_confirm: "Remove this person from the project?" }, class: "mt-2 text-xs font-bold text-red-600 hover:underline" %></div><% end %></div><% end %>
 
           <div class="my-5 border-t border-stone-200"></div>
           <%= form_with model: @project, class: "grid gap-3" do |form| %>
@@ -173,9 +184,12 @@
             </fieldset>
             <%= form.submit "Save client access", class: "cursor-pointer rounded-full border border-stone-300 bg-white px-4 py-2.5 text-sm font-bold text-stone-700 hover:border-orange-500" %>
           <% end %>
-        </section><% else %><section class="internal-callout border-2 border-stone-950 p-5"><p class="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Private workspace</p><p class="mt-3 text-sm leading-6 text-stone-700">This personal project is visible only to you and is not set up for sharing.</p></section><% end %>
+        </section><% else %><section class="internal-callout border-2 border-stone-950 p-5"><p class="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Private workspace</p><p class="mt-3 text-sm leading-6 text-stone-700">This is an individual project. Change its type in project settings to Co-op or Client when you are ready to invite someone.</p><%= link_to "Change project type", edit_project_path(@project), class: "mt-4 inline-flex text-sm font-bold text-orange-700 hover:underline" %></section><% end %>
+
+        <% if @project.project_activities.any? %><section class="internal-side-panel border-2 border-stone-950 bg-white p-5"><p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Activity</p><div class="mt-4 grid gap-3"><% @project.project_activities.limit(20).each do |activity| %><p class="text-sm leading-5 text-stone-700"><span class="font-bold"><%= activity.user&.display_name || "Someone" %></span> <%= activity.action %> <span class="font-bold"><%= activity.subject %></span><%= " · #{activity.detail}" if activity.detail.present? %><span class="block text-xs text-stone-500"><%= activity.occurred_at.to_fs(:long) %> at <%= activity.occurred_at.strftime("%-I:%M %p") %></span></p><% end %></div></section><% end %>
 
       </aside>
     </div>
+    </turbo-frame>
   </main>
 </section>

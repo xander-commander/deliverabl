@@ -1,7 +1,8 @@
 class ProjectMailer < ApplicationMailer
   def client_invitation
     @project = params[:project]
-    mail(to: @project.client_email, subject: "#{@project.creator.display_name} shared #{@project.name} with you")
+    @invited_email = params[:email] || @project.client_email
+    mail(to: @invited_email, subject: "#{@project.creator.display_name} shared #{@project.name} with you")
   end
 
   def project_updated

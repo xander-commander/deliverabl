@@ -13,6 +13,7 @@ Rails.application.routes.draw do
       resources :milestone_items, only: [ :create, :update, :destroy ]
       resources :milestone_comments, only: [ :create, :update, :destroy ]
     end
+    resources :project_memberships, only: [ :create, :update, :destroy ]
     resources :project_resources, only: [ :show, :destroy ]
   end
   get "p/:share_token", to: "projects#client_view", as: :client_project

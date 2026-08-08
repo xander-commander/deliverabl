@@ -55,7 +55,7 @@ class MilestoneCommentsController < ApplicationController
   end
 
   def require_commenting_access
-    return if @project.view_and_comment?
+    return if @project.can_comment?(current_user)
 
     redirect_to_project alert: "Commenting is not enabled for this project."
   end

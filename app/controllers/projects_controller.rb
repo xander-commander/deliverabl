@@ -1,5 +1,5 @@
 class ProjectsController < ApplicationController
-  LAUNCH_PROJECT_KINDS = %w[personal_project client_project].freeze
+  LAUNCH_PROJECT_KINDS = %w[personal_project client_project coop_project].freeze
   before_action :authenticate_user!, except: [ :client_view, :client_signup ]
   before_action :set_project, only: [ :show, :edit, :update, :destroy, :send_to_client ]
   before_action :set_shared_project, only: [ :client_view, :client_signup ]
@@ -17,6 +17,7 @@ class ProjectsController < ApplicationController
   def create
     @project = current_user.projects.new(project_params)
     if @project.save
+      @project.record_activity(current_user, "created", "project", @project.name)
       redirect_to @project, notice: "Project created successfully."
     else
       render :new, status: :unprocessable_content
@@ -33,6 +34,7 @@ class ProjectsController < ApplicationController
     updated &&= @project.resources.attach(resources).present? if resources.present?
 
     if updated
+      @project.record_activity(current_user, "updated", "project", @project.name)
       @project.notify_subscribers
       redirect_to @project, notice: "Project updated successfully."
     else
@@ -51,8 +53,8 @@ class ProjectsController < ApplicationController
   end
 
   def send_to_client
-    unless @project.client_project?
-      redirect_to @project, alert: "Personal projects cannot be shared."
+    unless @project.client_project? || @project.coop_project?
+      redirect_to @project, alert: "Change this personal project to client or co-op before inviting someone."
       return
     end
 
@@ -68,6 +70,8 @@ class ProjectsController < ApplicationController
       last_shared_at: Time.current,
       client_last_viewed_at: email_changed ? nil : @project.client_last_viewed_at
     )
+    @project.project_memberships.find_or_create_by!(email: email) { |membership| membership.role = @project.view_and_comment? ? :commenter : :viewer }
+    @project.record_activity(current_user, "invited", @project.view_and_comment? ? "commenter" : "viewer", email)
     ProjectMailer.with(project: @project).client_invitation.deliver_later
     redirect_to @project, notice: "Private project invitation sent to #{email}."
   end
@@ -86,13 +90,13 @@ class ProjectsController < ApplicationController
   end
 
   def client_signup
-    unless @project.client_project? && @project.client_email.present?
+    unless (@project.client_project? || @project.coop_project?) && (@project.client_email.present? || @project.project_memberships.exists?)
       redirect_to client_project_path(@project.share_token), alert: "This project is not available for client access."
       return
     end
 
     requested_email = params.dig(:user, :email).to_s.strip.downcase
-    unless @project.client_email.casecmp?(requested_email)
+    unless @project.client_email&.casecmp?(requested_email) || @project.project_memberships.where(email: requested_email).exists?
       flash.now[:alert] = "Use the email address that received the invitation."
       render :private_access, status: :unprocessable_content
       return
@@ -113,6 +117,7 @@ class ProjectsController < ApplicationController
     )
 
     if @client.save
+      @project.project_memberships.where(email: requested_email).update_all(user_id: @client.id)
       sign_in(@client)
       redirect_to client_project_path(@project.share_token), notice: "Account created successfully."
     else
@@ -123,17 +128,17 @@ class ProjectsController < ApplicationController
   private
 
   def set_project
-    @project = current_user.projects.with_attached_resources.includes(milestones: [ :milestone_items, :screenshots_attachments, { milestone_comments: :user } ]).find(params[:id])
+    @project = current_user.projects.with_attached_resources.includes(:project_memberships, project_activities: :user, milestones: [ :milestone_items, :screenshots_attachments, { milestone_comments: :user } ]).find(params[:id])
   end
 
   def set_shared_project
-    @project = Project.with_attached_resources.includes(milestones: [ :milestone_items, :screenshots_attachments, { milestone_comments: :user } ]).find_by!(share_token: params[:share_token])
+    @project = Project.with_attached_resources.includes(:project_memberships, project_activities: :user, milestones: [ :milestone_items, :screenshots_attachments, { milestone_comments: :user } ]).find_by!(share_token: params[:share_token])
   end
 
   def project_params
     params.require(:project).permit(
       :name, :client_name, :source_type, :gig_platform, :role_type, :other_role,
-      :deadline, :project_kind, :client_access, resources: []
+      :deadline, :project_kind, :client_access, :project_note, resources: []
     )
   end
 end

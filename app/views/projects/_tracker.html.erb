@@ -15,7 +15,7 @@
       <div class="grid min-w-[44rem] gap-2" role="tablist" aria-label="Select a milestone" style="grid-template-columns: repeat(<%= @project.milestones.length %>, minmax(8rem, 1fr));">
         <% @project.milestones.each_with_index do |milestone, index| %>
           <button type="button"
-                  class="relative min-h-36 cursor-pointer rounded-2xl border-2 px-4 py-5 text-center transition duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-300/50 <%= milestone.completed? ? "border-emerald-400 bg-emerald-400 text-emerald-950 hover:bg-emerald-300" : milestone.current? ? "client-tracker-current border-orange-400 bg-orange-600 text-white hover:bg-orange-700" : "border-slate-600 bg-[#263342] text-slate-100 hover:-translate-y-0.5 hover:border-orange-300 hover:bg-[#304052]" %>"
+                  class="relative min-h-36 cursor-pointer rounded-2xl border-2 px-4 py-5 text-center transition duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-300/50 <%= milestone.completed? ? "border-stone-950 bg-white text-stone-950 hover:bg-stone-100" : milestone.current? ? "client-tracker-current border-orange-400 bg-orange-600 text-white hover:bg-orange-700" : "border-slate-600 bg-[#263342] text-slate-100 hover:-translate-y-0.5 hover:border-orange-300 hover:bg-[#304052]" %>"
                   data-milestone-tracker-target="tab"
                   data-index="<%= index %>"
                   aria-controls="milestone-details-<%= milestone.id %>"
@@ -42,7 +42,7 @@
 
           <% if milestone.screenshots.attached? %><div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2"><% milestone.screenshots.each do |media| %><% if media.video? %><%= video_tag url_for(media), controls: true, preload: "metadata", class: "aspect-video w-full rounded-xl bg-black object-contain" %><% else %><%= image_tag media, class: "aspect-video w-full rounded-xl object-cover", alt: "#{milestone.name} update" %><% end %><% end %></div><% end %>
 
-          <% if @project.view_and_comment? || current_user == @project.creator %>
+          <% if @project.comments_enabled? %>
             <section id="milestone-comments-<%= milestone.id %>" class="mt-8 border-t border-slate-200 pt-7" aria-labelledby="milestone-comments-heading-<%= milestone.id %>">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div><p class="text-sm font-black uppercase tracking-[0.12em] text-slate-500">Conversation</p><h4 id="milestone-comments-heading-<%= milestone.id %>" class="mt-1 text-xl font-black">Milestone comments</h4></div>
