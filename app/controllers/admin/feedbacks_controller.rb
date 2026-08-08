@@ -5,5 +5,11 @@ module Admin
       feedback.update!(params.require(:feedback).permit(:status))
       redirect_to admin_root_path, notice: "Feedback status updated."
     end
+
+    def destroy
+      feedback = Feedback.find(params[:id])
+      feedback.destroy!
+      redirect_to admin_root_path, notice: "Feedback deleted."
+    end
   end
 end

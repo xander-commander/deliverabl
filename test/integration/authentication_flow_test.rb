@@ -36,11 +36,15 @@ class AuthenticationFlowTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /Made by an individual, for individuals/
     assert_select "body", text: /\$100/, count: 0
     assert_select "body", text: /before paying anything/i, count: 0
+    assert_select "input[name='user[username]'][required]"
+    assert_select "select[name='user[time_zone]'][required]"
 
     assert_difference("User.count", 1) do
       post user_registration_url, params: {
         user: {
           full_name: "New User",
+          username: "new_user",
+          time_zone: "Mountain Time (US & Canada)",
           email: "new-user@example.com",
           password: "securepassword123",
           password_confirmation: "securepassword123",
@@ -50,6 +54,15 @@ class AuthenticationFlowTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to dashboard_url
+  end
+
+  test "signup reports when a username is unavailable" do
+    assert_no_difference("User.count") do
+      post user_registration_url, params: { user: { full_name: "Taken Name", username: "alex", time_zone: "Pacific Time (US & Canada)", email: "taken-name@example.com", password: "securepassword123", password_confirmation: "securepassword123", terms_accepted: "1" } }
+    end
+
+    assert_response :unprocessable_content
+    assert_select "#error_explanation", text: /Username has already been taken/
   end
 
   test "account creation rejects a short password" do
@@ -120,6 +133,8 @@ class AuthenticationFlowTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "input[name='user[full_name]']"
+    assert_select "input[name='user[username]']"
+    assert_select "select[name='user[time_zone]']"
 
     assert_no_difference("User.count") do
       delete user_registration_url, params: { user: { delete_confirmation: "delete" } }

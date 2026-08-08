@@ -1,4 +1,32 @@
 class PagesController < ApplicationController
   def home
+    @project = landing_preview_project
+  end
+
+  private
+
+  def landing_preview_project
+    creator = User.new(full_name: "Xander Builder", username: "xander", email: "xander@example.com")
+    project = Project.new(
+      name: "Website refresh",
+      client_name: "Acme Studio",
+      creator: creator,
+      project_kind: :client_project,
+      deadline: Date.new(2026, 9, 18),
+      updated_at: 12.minutes.ago
+    )
+
+    discovery = project.milestones.build(name: "Discovery", status: :completed, position: 1, completed_at: 1.week.ago)
+    discovery.milestone_items.build(name: "Approve creative direction", completed: true, position: 1)
+    discovery.milestone_items.build(name: "Confirm site map", completed: true, position: 2)
+
+    build = project.milestones.build(name: "Build", status: :current, position: 2, due_date: Date.new(2026, 9, 18))
+    build.milestone_items.build(name: "Core workflow", completed: true, position: 1)
+    build.milestone_items.build(name: "Client tracker", completed: false, position: 2)
+
+    launch = project.milestones.build(name: "Launch", status: :upcoming, position: 3)
+    launch.milestone_items.build(name: "Production review", completed: false, position: 1)
+
+    project
   end
 end

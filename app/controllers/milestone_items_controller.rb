@@ -7,21 +7,22 @@ class MilestoneItemsController < ApplicationController
     item = @milestone.milestone_items.new(item_params)
     item.position = @milestone.milestone_items.maximum(:position).to_i + 1
     if item.save
-      @project.record_activity(current_user, "created", "item", item.name)
+      @project.record_activity(current_user, "created", "item", item.name, trackable: item)
       @project.notify_subscribers
-      redirect_to @project, notice: "Milestone item added."
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Milestone item added."
     else
-      redirect_to @project, alert: item.errors.full_messages.to_sentence
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: item.errors.full_messages.to_sentence
     end
   end
 
   def update
+    was_complete = @project.complete?
     if @item.update(item_params)
-      @project.record_activity(current_user, @item.completed? ? "completed" : "updated", "item", @item.name)
+      @project.record_activity(current_user, @item.completed? ? "completed" : "updated", "item", @item.name, trackable: @item)
       @project.notify_subscribers
-      redirect_to @project, notice: "Milestone item updated."
+      redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "Milestone item updated."
     else
-      redirect_to @project, alert: @item.errors.full_messages.to_sentence
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: @item.errors.full_messages.to_sentence
     end
   end
 
@@ -29,7 +30,7 @@ class MilestoneItemsController < ApplicationController
     @item.destroy!
     @project.record_activity(current_user, "removed", "item", @item.name)
     @project.notify_subscribers
-    redirect_to @project, notice: "Milestone item deleted."
+    redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Milestone item deleted."
   end
 
   private
@@ -37,7 +38,7 @@ class MilestoneItemsController < ApplicationController
   def set_project_and_milestone
     @project = current_user.accessible_projects.find(params[:project_id])
     unless @project.creator == current_user || @project.collaborator?(current_user)
-      redirect_to project_path(@project), alert: "You have view-only access to this project."
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "You have view-only access to this project."
       return
     end
     @milestone = @project.milestones.find(params[:milestone_id])
@@ -49,5 +50,9 @@ class MilestoneItemsController < ApplicationController
 
   def item_params
     params.require(:milestone_item).permit(:name, :completed)
+  end
+
+  def project_location(celebrate: false)
+    friendly_project_path(@project.creator.username, @project.slug, celebrate: ("1" if celebrate))
   end
 end

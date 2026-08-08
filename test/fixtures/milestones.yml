@@ -1,8 +1,6 @@
 setup:
   project: public_website
   name: Project setup
-  goal: Foundation and repository are ready.
-  outcome: Repository and deployment environments created.
   status: 2
   position: 1
   completed_at: 2026-08-04 12:00:00
@@ -10,8 +8,6 @@ setup:
 authentication:
   project: public_website
   name: Authentication
-  goal: Login and recovery are in progress.
-  outcome:
   status: 1
   position: 2
 

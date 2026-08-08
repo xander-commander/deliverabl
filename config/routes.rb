@@ -1,6 +1,8 @@
 Rails.application.routes.draw do
   get "pages/home"
   get "dashboard", to: "dashboard#index", as: :dashboard
+  get "demo/dashboard", to: "demos#dashboard", as: :demo_dashboard
+  delete "demo/projects/:type", to: "demos#destroy_project", as: :demo_project
   resource :demo, only: [ :show, :update ] do
     get :tracker
   end
@@ -14,6 +16,7 @@ Rails.application.routes.draw do
       resources :milestone_comments, only: [ :create, :update, :destroy ]
     end
     resources :project_memberships, only: [ :create, :update, :destroy ]
+    resources :project_notes, only: [ :create, :destroy ]
     resources :project_resources, only: [ :show, :destroy ]
   end
   get "p/:share_token", to: "projects#client_view", as: :client_project
@@ -22,8 +25,10 @@ Rails.application.routes.draw do
   resources :feedbacks, only: [ :new, :create ]
   namespace :admin do
     root "dashboard#index"
-    resources :feedbacks, only: :update
+    resources :feedbacks, only: [ :update, :destroy ]
+    resources :users, only: :index
   end
+  get "/:username/:project_slug", to: "projects#friendly", as: :friendly_project
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.

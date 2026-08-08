@@ -7,7 +7,6 @@
 
 Currently working on: <%= milestone.name %>
 <% if milestone.due_date? %>Target: <%= milestone.due_date.to_fs(:long) %><% end %>
-<% if milestone.goal.present? %><%= milestone.goal %><% end %>
 <% milestone.milestone_items.each do |item| %>
 <%= item.completed? ? "✓" : "○" %> <%= item.name %>
 <% end %>

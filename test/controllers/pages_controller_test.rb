@@ -6,7 +6,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "title", text: "Deliverabl — Milestone tracking for your projects and clients"
     assert_select "h1", text: /From idea to done/
-    assert_select "a[href='#{demo_path}']", text: /Try the interactive demo/
+    assert_select "a[href='#{demo_dashboard_path}']", text: /Try the interactive demo/
     assert_select "[data-testid='interactive-demo-cta'].demo-cta-motion"
     assert_select "[data-testid='interactive-demo-cta'] .motion-safe\\:animate-ping", count: 0
     assert_select "body", text: /Build simply\. Share progress clearly\./
@@ -19,10 +19,16 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='no-bloat-heading'] [class*='text-orange-950']", count: 0
     assert_select "[data-testid='how-it-works'].bg-orange-700.text-white"
     assert_select "[data-testid='how-it-works'] [class*='text-orange-950']", count: 0
-    assert_select "section[aria-labelledby='who-its-for-heading'] article", count: 2
+    assert_select "section[aria-labelledby='who-its-for-heading'] article", count: 3
     assert_select "section[aria-labelledby='who-its-for-heading'] h3", text: "Personal projects"
     assert_select "body", text: /Turn business ideas into private milestones and actionable items\./
     assert_select "section[aria-labelledby='who-its-for-heading'] h3", text: "Client projects"
+    assert_select "section[aria-labelledby='who-its-for-heading'] h3", text: "Co-op projects"
+    assert_operator response.body.index("Personal projects"), :<, response.body.index("Co-op projects")
+    assert_operator response.body.index("Co-op projects"), :<, response.body.index("Client projects")
+    assert_select ".studio-mode-grid article[data-project-kind='personal']", count: 1
+    assert_select ".studio-mode-grid article[data-project-kind='coop']", count: 1
+    assert_select ".studio-mode-grid article[data-project-kind='client']", count: 1
     assert_select "body", text: /Teacher \/ student projects/, count: 0
     assert_select "section[aria-labelledby='people-heading'] article", count: 6
     assert_select "section[aria-labelledby='people-heading']", text: /SaaS owners/
@@ -41,8 +47,13 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /Subscribe by email/
     assert_select "body", text: /client projects require the invited client to sign in/
     assert_select "body", text: /public link/i, count: 0
-    assert_select "[aria-label='Project milestones'] > div", count: 3
-    assert_select "[aria-label='Project milestones'] [aria-current='step']", count: 1
+    assert_select ".studio-product-chrome", count: 0
+    assert_select "section[aria-label='Milestone progress tracker']", count: 1
+    assert_select "section[aria-label='Milestone progress tracker'] [role='tablist'] > button", count: 3
+    assert_select "section[aria-label='Milestone progress tracker'] button.client-tracker-current", count: 1
+    assert_select "section[aria-label='Milestone progress tracker'] [data-milestone-tracker-target='cue'].rounded-none", count: 3
+    assert_select "section[aria-label='Milestone progress tracker']", text: /Live project tracker.*Core workflow.*Client tracker/m
+    assert_select "section[aria-label='Milestone progress tracker'] li span.rounded-md.border-2", minimum: 2
     assert_select "h2", text: /Quick update.*never just a quick update/
     assert_select "body", text: /10 hrs/
     assert_select "body", text: /Illustrative example/

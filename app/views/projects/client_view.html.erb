@@ -3,7 +3,7 @@
 <section class="internal-shell client-tracker-shell min-h-screen text-stone-950">
   <header class="app-header border-b-2 border-stone-950 bg-white/95">
     <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
-      <% if user_signed_in? %><%= link_to current_user == @project.creator ? "← Back to project" : "← Back to dashboard", current_user == @project.creator ? project_path(@project) : dashboard_path, class: "internal-secondary-action border-2 border-stone-950 px-4 py-2 text-sm font-black text-stone-950" %><% end %>
+      <% if user_signed_in? %><%= link_to current_user == @project.creator ? "← Back to project" : "← Back to dashboard", current_user == @project.creator ? friendly_project_path(@project.creator.username, @project.slug) : dashboard_path, class: "internal-secondary-action border-2 border-stone-950 px-4 py-2 text-sm font-black text-stone-950" %><% end %>
       <%= link_to root_path, aria: { label: "Deliverabl home" } do %><%= render "shared/wordmark" %><% end %>
       <div class="flex items-center gap-3"><% unless @project.personal_project? %><span class="hidden rounded-full bg-stone-100 px-3 py-1.5 text-xs font-black text-stone-500 sm:inline"><%= @project.client_access_label %></span><% end %><%= link_to current_user.display_name, edit_user_registration_path, class: "max-w-28 truncate text-sm font-bold text-stone-600 sm:max-w-none" %></div>
     </div>
@@ -11,7 +11,7 @@
 
   <main class="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-16">
     <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-      <div><p class="text-sm font-black uppercase tracking-[0.16em] text-orange-700"><%= @project.client_name %></p><h1 class="mt-3 text-5xl font-black tracking-[-0.04em] sm:text-6xl"><%= @project.name %></h1><p class="mt-3 text-lg font-medium text-stone-600">Managed by <%= @project.creator.display_name %></p></div>
+      <div><p class="text-sm font-black uppercase tracking-[0.16em] text-orange-700"><%= @project.client_name %></p><h1 class="mt-3 text-5xl font-black tracking-[-0.04em] sm:text-6xl"><%= @project.name %></h1><p class="mt-3 text-lg font-medium text-stone-600"><%= @project.coop_project? ? "Project team" : "Managed by" %>: <%= @project.tracker_team_name %></p></div>
       <span class="w-fit rounded-full border border-emerald-200 bg-emerald-100 px-5 py-2.5 text-base font-black text-emerald-800 shadow-sm"><%= @project.progress_percentage %>% complete</span>
     </div>
 

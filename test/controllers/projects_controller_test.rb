@@ -10,7 +10,18 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     end
     project = Project.order(:created_at).last
     assert project.private_project?
-    assert_redirected_to project_url(project)
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+  end
+
+  test "creator is told when a project name is already in use" do
+    sign_in users(:one)
+
+    assert_no_difference("Project.count") do
+      post projects_url, params: { project: { name: "Website Refresh", project_kind: "personal_project", role_type: "developer" } }
+    end
+
+    assert_response :unprocessable_content
+    assert_select "body", text: /Name is already in use in your workspace/
   end
 
   test "creator sees project workspace" do
@@ -18,12 +29,8 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     get project_url(projects(:public_website))
     assert_response :success
     assert_select "h1", "Website Refresh"
-    assert_select "a", "View Project Tracker ↗"
-    assert_select "h2", "Project tracker"
-    assert_select "section[aria-label='Milestone progress tracker']", count: 1
-    assert_select "section[aria-label='Milestone progress tracker']", text: /Live project tracker/
-    assert_select "section[aria-label='Milestone progress tracker'] button.bg-orange-600.text-white", count: 1
-    assert_operator response.body.index("Project tracker"), :<, response.body.index("Project workspace")
+    assert_select "a[href='#{client_project_path(projects(:public_website).share_token)}']", "View Project Tracker ↗"
+    assert_select "section[aria-label='Milestone progress tracker']", count: 0
     assert_select "h2", "Project setup"
     assert_select "body", text: /Project summary/
     assert_select "body", text: /Delete project/, count: 0
@@ -34,6 +41,62 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "details[data-testid='creator-milestone']", match: :first do
       assert_select "summary", text: /Milestone 1.*Project setup/m
     end
+    assert_select "details[data-testid='creator-milestone'][open]", text: /Authentication/
+    assert_select "form[data-turbo-frame='project-workspace'] textarea[name='project_note[body]']"
+  end
+
+  test "creator can save and see multiple project notes" do
+    sign_in users(:one)
+    project = projects(:public_website)
+
+    assert_difference("ProjectNote.count", 2) do
+      post project_project_notes_url(project), params: { project_note: { body: "Call the client after QA." } }
+      post project_project_notes_url(project), params: { project_note: { body: "Confirm the launch checklist." } }
+    end
+
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+    assert_equal [ "Confirm the launch checklist.", "Call the client after QA." ], project.project_notes.pluck(:body)
+    assert_equal "note", project.project_activities.first.subject
+    follow_redirect!
+    assert_select "[data-testid='saved-project-note']", count: 2
+    assert_select "[data-testid='saved-project-notes']", text: /Call the client after QA\..*Confirm the launch checklist\.|Confirm the launch checklist\..*Call the client after QA\./m
+    assert_operator response.body.index("project_note_body"), :<, response.body.index("saved-project-notes")
+  end
+
+  test "creator can delete a saved project note" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    note = project.project_notes.create!(user: users(:one), body: "No longer needed")
+
+    assert_difference("ProjectNote.count", -1) do
+      delete project_project_note_url(project, note)
+    end
+
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+  end
+
+  test "friendly project url resolves through username and project slug" do
+    sign_in users(:one)
+    project = projects(:public_website)
+
+    get friendly_project_url(users(:one).username, project.slug)
+
+    assert_response :success
+    assert_select "h1", project.name
+  end
+
+  test "individual project type link opens the full highlighted edit page" do
+    sign_in users(:one)
+    project = users(:one).projects.create!(name: "Personal SaaS", project_kind: :personal_project)
+
+    get project_url(project)
+
+    destination = edit_project_path(project, highlight: "project_type", anchor: "change-project-type")
+    assert_select "a[href='#{destination}'][data-turbo-frame='_top']", text: "Change project type"
+
+    get destination
+    assert_response :success
+    assert_select "#change-project-type.border-orange-500"
   end
 
   test "creator can upload a project resource that the client can view" do
@@ -43,7 +106,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
     patch project_url(project), params: { project: { resources: [ resource ] } }
 
-    assert_redirected_to project_url(project)
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
     assert project.reload.resources.attached?
     patch project_url(project), params: { project: { resources: [ fixture_file_upload("project-resource.txt", "text/plain") ] } }
     assert_equal 2, project.reload.resources.count
@@ -98,7 +161,6 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /Select a milestone to view its details/
     assert_select "section[aria-label='Milestone progress tracker']", text: /Project target.*September 18, 2026/m
     assert_select "body", text: /Milestone 1/
-    assert_select "body", text: /Foundation and repository are ready/
     assert_select "body", text: /Completed on/
   end
 
@@ -139,11 +201,12 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_enqueued_emails 1 do
       post send_to_client_project_url(projects(:public_website)), params: { client_email: "new-client@example.com" }
     end
-    assert_redirected_to project_url(projects(:public_website))
+    project = projects(:public_website)
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
     assert projects(:public_website).reload.private_project?
     assert_equal "new-client@example.com", projects(:public_website).client_email
     get project_url(projects(:public_website))
-    assert_select "body", text: /new-client@example\.com.*Invitation pending.*Not viewed yet/m
+    assert_select "body", text: /new-client@example\.com.*Invitation pending.*Revoke access/m
   end
 
   test "creator can choose the client access level" do
@@ -153,10 +216,13 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
     patch project_url(project), params: { project: { client_access: "view_and_comment" } }
 
-    assert_redirected_to project_url(project)
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
     assert project.reload.view_and_comment?
     follow_redirect!
-    assert_select "input[name='project[client_access]'][value='view_and_comment'][checked]"
+    assert_select "section[aria-labelledby='client-access-heading']"
+    assert_select "section[aria-label='Milestone progress tracker']", count: 0
+
+    get client_project_url(project.share_token)
     assert_select "form[action='#{project_milestone_milestone_comments_path(project, milestones(:setup))}']"
 
     sign_out users(:one)
@@ -201,7 +267,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_no_difference("Project.count") do
       delete project_url(project), params: { delete_confirmation: "delete" }
     end
-    assert_redirected_to project_url(project)
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
 
     assert_difference("Project.count", -1) do
       delete project_url(project), params: { delete_confirmation: "DELETE" }
@@ -228,7 +294,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     get client_project_url(project.share_token)
 
     assert_response :success
-    assert_select "a[href='#{project_path(project)}']", text: /Back to project/
+    assert_select "a[href='#{friendly_project_path(project.creator.username, project.slug)}']", text: /Back to project/
   end
 
   test "invited visitor creates a full account that can also own projects" do
@@ -239,6 +305,8 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
       post client_project_signup_url(project.share_token), params: {
         user: {
           full_name: "Invited User",
+          username: "invited_user",
+          time_zone: "Central Time (US & Canada)",
           email: "invited@example.com",
           password: "password",
           password_confirmation: "password"

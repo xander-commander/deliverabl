@@ -4,32 +4,43 @@ class MilestonesController < ApplicationController
   before_action :set_milestone, only: [ :update, :destroy ]
 
   def create
+    if current_user.demo_account? && params.dig(:milestone, :screenshots).present?
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "Uploads are disabled in the demo."
+      return
+    end
     @milestone = @project.milestones.new(milestone_params)
     @milestone.position = @project.milestones.maximum(:position).to_i + 1
     if @milestone.save
-      @project.record_activity(current_user, "created", "milestone", @milestone.name)
+      @project.record_activity(current_user, "created", "milestone", @milestone.name, trackable: @milestone)
       @project.notify_subscribers
-      redirect_to @project, notice: "Milestone added."
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Milestone added."
     else
-      redirect_to @project, alert: @milestone.errors.full_messages.to_sentence
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: @milestone.errors.full_messages.to_sentence
     end
   end
 
   def update
+    if current_user.demo_account? && params.dig(:milestone, :screenshots).present?
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "Uploads are disabled in the demo."
+      return
+    end
+    was_complete = @project.complete?
     if @milestone.update(milestone_params)
-      @project.record_activity(current_user, "updated", "milestone", @milestone.name)
+      action = @milestone.completed? ? "completed" : "updated"
+      @project.record_activity(current_user, action, "milestone", @milestone.name, trackable: @milestone)
       @project.notify_subscribers
-      redirect_to @project, notice: "Milestone updated."
+      redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "Milestone updated."
     else
-      redirect_to @project, alert: @milestone.errors.full_messages.to_sentence
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: @milestone.errors.full_messages.to_sentence
     end
   end
 
   def destroy
+    was_complete = @project.complete?
     @milestone.destroy!
     @project.record_activity(current_user, "removed", "milestone", @milestone.name)
     @project.notify_subscribers
-    redirect_to @project, notice: "Milestone deleted."
+    redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "Milestone deleted."
   end
 
   private
@@ -37,7 +48,7 @@ class MilestonesController < ApplicationController
   def set_project
     @project = current_user.accessible_projects.find(params[:project_id])
     unless @project.creator == current_user || @project.collaborator?(current_user)
-      redirect_to project_path(@project), alert: "You have view-only access to this project."
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "You have view-only access to this project."
       return
     end
   end
@@ -47,6 +58,10 @@ class MilestonesController < ApplicationController
   end
 
   def milestone_params
-    params.require(:milestone).permit(:name, :goal, :outcome, :status, :due_date, screenshots: [])
+    params.require(:milestone).permit(:name, :status, :due_date, screenshots: [])
+  end
+
+  def project_location(celebrate: false)
+    friendly_project_path(@project.creator.username, @project.slug, celebrate: ("1" if celebrate))
   end
 end

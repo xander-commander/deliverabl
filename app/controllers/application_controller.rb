@@ -1,5 +1,6 @@
 class ApplicationController < ActionController::Base
   before_action :configure_permitted_parameters, if: :devise_controller?
+  around_action :use_user_time_zone
 
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
@@ -9,9 +10,13 @@ class ApplicationController < ActionController::Base
 
   protected
 
+  def use_user_time_zone(&block)
+    Time.use_zone(current_user&.time_zone.presence || Time.zone.name, &block)
+  end
+
   def configure_permitted_parameters
-    devise_parameter_sanitizer.permit(:sign_up, keys: [ :full_name, :terms_accepted ])
-    devise_parameter_sanitizer.permit(:account_update, keys: [ :full_name ])
+    devise_parameter_sanitizer.permit(:sign_up, keys: [ :full_name, :username, :time_zone, :terms_accepted ])
+    devise_parameter_sanitizer.permit(:account_update, keys: [ :full_name, :username, :time_zone ])
   end
 
   def after_sign_in_path_for(resource)

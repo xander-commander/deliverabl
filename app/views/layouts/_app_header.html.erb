@@ -12,7 +12,7 @@
       <% else %>
         <%= link_to new_feedback_path(category: :suggestion), class: "app-header-link app-header-secondary px-3 py-2 text-sm font-black text-stone-700" do %><span class="sm:hidden">Suggest</span><span class="hidden sm:inline">Suggest a feature</span><% end %>
       <% end %>
-      <%= link_to current_user.display_name,
+      <%= link_to "Edit profile",
         edit_user_registration_path,
         class: "app-header-link max-w-36 truncate px-3 py-2 text-sm font-black text-stone-700 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 sm:max-w-none" %>
       <%= button_to "Log out",

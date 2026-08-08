@@ -6,6 +6,7 @@ class UserTest < ActiveSupport::TestCase
 
     user = User.create!(
       full_name: "First User",
+      username: "first_user",
       email: "first@example.com",
       password: "password123456789",
       terms_accepted: "1"
@@ -17,6 +18,7 @@ class UserTest < ActiveSupport::TestCase
   test "records the current terms version when accepted" do
     user = User.new(
       full_name: "Taylor Rivera",
+      username: "taylor_rivera",
       email: "taylor@example.com",
       password: "securepassword123",
       password_confirmation: "securepassword123",
@@ -44,8 +46,25 @@ class UserTest < ActiveSupport::TestCase
     assert_equal "Alex M.", users(:one).display_name
   end
 
+  test "username is normalized and must be available" do
+    user = User.new(full_name: "Another Alex", username: " ALEX ", email: "another-alex@example.com", password: "password123456789", terms_accepted: "1")
+
+    assert_not user.valid?
+    assert_equal "alex", user.username
+    assert_includes user.errors[:username], "has already been taken"
+  end
+
+  test "time zone must be recognized" do
+    user = users(:one)
+    user.time_zone = "Moon Base Time"
+
+    assert_not user.valid?
+    assert user.errors[:time_zone].present?
+  end
+
   test "every member requires a name" do
     member = User.new(
+      username: "client_user",
       email: "client@example.com",
       password: "password",
       password_confirmation: "password",

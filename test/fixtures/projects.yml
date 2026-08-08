@@ -1,6 +1,7 @@
 public_website:
   creator: one
   name: Website Refresh
+  slug: website-refresh
   client_name: Acme Studio
   source_type: 0
   role_type: 0
@@ -13,6 +14,7 @@ public_website:
 private_app:
   creator: one
   name: Secret App
+  slug: secret-app
   client_name: Stealth Co
   source_type: 1
   gig_platform: Upwork

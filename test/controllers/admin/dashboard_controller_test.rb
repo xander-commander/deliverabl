@@ -7,7 +7,8 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1", "Product pulse"
-    assert_select "section[aria-label='Admin metrics'] article", count: 6
+    assert_select "section[aria-label='Admin metrics'] > *", count: 6
+    assert_select "a[href='#{admin_users_path}']", text: /Total users.*View users/m
     assert_select "h2", "Feedback and suggestions"
     assert_select "body", text: /milestone-specific updates/
   end
@@ -30,6 +31,29 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "body", text: /Admin profile/
     assert_select "input[name='user[full_name]']"
+    assert_select "input[name='user[username]']"
+    assert_select "select[name='user[time_zone]']"
     assert_select "input[name='user[password]']"
+  end
+
+  test "admin can browse users and their project roles" do
+    sign_in users(:admin)
+    get admin_users_url
+
+    assert_response :success
+    assert_select "h1", "Users"
+    assert_select "table", text: /Alex Morgan.*Project creator/m
+    assert_select "table", text: /Jamie Chen.*Client \/ commenter/m
+  end
+
+  test "admin can delete feedback" do
+    sign_in users(:admin)
+    feedback = feedbacks(:feature_request)
+
+    assert_difference("Feedback.count", -1) do
+      delete admin_feedback_url(feedback)
+    end
+
+    assert_redirected_to admin_root_url
   end
 end

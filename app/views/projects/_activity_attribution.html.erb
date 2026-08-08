@@ -1,0 +1,6 @@
+<% if (activity = project.latest_activity_for(trackable)) %>
+  <p class="mt-1.5 text-xs font-medium leading-5 text-slate-500" data-testid="work-attribution">
+    <span class="font-black text-slate-700"><%= activity.user&.display_name || "Someone" %></span>
+    <%= activity.sentence %> · <%= activity.occurred_at.in_time_zone.strftime("%B %-d, %Y at %-I:%M %p %Z") %>
+  </p>
+<% end %>

@@ -1,5 +1,6 @@
 class User < ApplicationRecord
   CURRENT_TERMS_VERSION = "2026-08-02"
+  RESERVED_USERNAMES = %w[admin dashboard demo feedbacks pages projects users p up].freeze
 
   attr_accessor :terms_accepted
 
@@ -13,12 +14,20 @@ class User < ApplicationRecord
   has_many :projects, foreign_key: :creator_id, inverse_of: :creator, dependent: :destroy
   has_many :feedbacks, dependent: :destroy
   has_many :milestone_comments, dependent: :destroy
+  has_many :project_memberships, dependent: :nullify
+  has_many :project_notes, dependent: :destroy
+  has_many :project_activities, dependent: :nullify
 
   validates :full_name, presence: true, length: { maximum: 100 }
+  validates :username, presence: true, length: { in: 3..30 },
+    format: { with: /\A[a-z0-9_]+\z/, message: "can only use lowercase letters, numbers, and underscores" },
+    uniqueness: { case_sensitive: false }, exclusion: { in: RESERVED_USERNAMES }
+  validates :time_zone, inclusion: { in: ActiveSupport::TimeZone.all.map(&:name) }
   validates :terms_accepted, acceptance: { accept: "1", allow_nil: false }, on: :create
   validates :terms_accepted_at, :terms_version, presence: true, on: :create
 
   before_validation :record_terms_acceptance, on: :create
+  before_validation :normalize_username
   before_validation :promote_first_user, on: :create
   after_update :move_private_project_access, if: :saved_change_to_email?
 
@@ -27,6 +36,14 @@ class User < ApplicationRecord
 
     parts = full_name.split
     [ parts.first, ("#{parts.last.first}." if parts.many?) ].compact.join(" ")
+  end
+
+  def invited_user?
+    project_membership_roles.exists?
+  end
+
+  def creator?
+    projects.exists?
   end
 
   def accessible_projects
@@ -41,6 +58,15 @@ class User < ApplicationRecord
   end
 
   private
+
+  def project_membership_roles
+    ProjectMembership.where("user_id = ? OR lower(email) = ?", id, email.to_s.downcase)
+  end
+
+  def normalize_username
+    self.username = username.to_s.strip.downcase
+  end
+
 
   def record_terms_acceptance
     return unless terms_accepted == "1"

@@ -1,0 +1,11 @@
+public_client:
+  project: public_website
+  user: two
+  email: jamie@example.com
+  role: 0
+
+private_client:
+  project: private_app
+  user: two
+  email: jamie@example.com
+  role: 0

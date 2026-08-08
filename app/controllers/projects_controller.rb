@@ -7,6 +7,12 @@ class ProjectsController < ApplicationController
   def show
   end
 
+  def friendly
+    creator = User.find_by!("lower(username) = ?", params[:username].to_s.downcase)
+    @project = current_user.accessible_projects.with_attached_resources.includes({ project_memberships: :user }, { project_activities: :user }, { project_notes: :user }, milestones: [ :milestone_items, :screenshots_attachments, { milestone_comments: :user } ]).find_by!(creator: creator, slug: params[:project_slug])
+    render :show
+  end
+
   def new
     requested_kind = params[:project_kind].presence
     @project = current_user.projects.new(project_kind: requested_kind) if LAUNCH_PROJECT_KINDS.include?(requested_kind)
@@ -18,8 +24,9 @@ class ProjectsController < ApplicationController
     @project = current_user.projects.new(project_params)
     if @project.save
       @project.record_activity(current_user, "created", "project", @project.name)
-      redirect_to @project, notice: "Project created successfully."
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Project created successfully."
     else
+      @project_kind_selected = true
       render :new, status: :unprocessable_content
     end
   end
@@ -30,13 +37,17 @@ class ProjectsController < ApplicationController
   def update
     attributes = project_params
     resources = attributes.delete(:resources)
+    if current_user.demo_account? && resources.present?
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "Uploads are disabled in the demo."
+      return
+    end
     updated = @project.update(attributes)
     updated &&= @project.resources.attach(resources).present? if resources.present?
 
     if updated
-      @project.record_activity(current_user, "updated", "project", @project.name)
+      @project.record_activity(current_user, "updated", updated_project_area(attributes, resources), @project.name)
       @project.notify_subscribers
-      redirect_to @project, notice: "Project updated successfully."
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Project updated successfully."
     else
       render resources.present? ? :show : :edit, status: :unprocessable_content
     end
@@ -44,7 +55,7 @@ class ProjectsController < ApplicationController
 
   def destroy
     unless params[:delete_confirmation] == "DELETE"
-      redirect_to @project, alert: "Type DELETE to confirm project deletion."
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "Type DELETE to confirm project deletion."
       return
     end
 
@@ -53,14 +64,18 @@ class ProjectsController < ApplicationController
   end
 
   def send_to_client
+    if current_user.demo_account?
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "Invitations are disabled in the demo."
+      return
+    end
     unless @project.client_project? || @project.coop_project?
-      redirect_to @project, alert: "Change this personal project to client or co-op before inviting someone."
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "Change this personal project to client or co-op before inviting someone."
       return
     end
 
     email = params[:client_email].to_s.strip.downcase
     unless email.match?(URI::MailTo::EMAIL_REGEXP)
-      redirect_to @project, alert: "Enter a valid client email address."
+      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "Enter a valid client email address."
       return
     end
 
@@ -73,7 +88,7 @@ class ProjectsController < ApplicationController
     @project.project_memberships.find_or_create_by!(email: email) { |membership| membership.role = @project.view_and_comment? ? :commenter : :viewer }
     @project.record_activity(current_user, "invited", @project.view_and_comment? ? "commenter" : "viewer", email)
     ProjectMailer.with(project: @project).client_invitation.deliver_later
-    redirect_to @project, notice: "Private project invitation sent to #{email}."
+    redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Private project invitation sent to #{email}."
   end
 
   def client_view
@@ -110,6 +125,8 @@ class ProjectsController < ApplicationController
 
     @client = User.new(
       full_name: params.dig(:user, :full_name),
+      username: params.dig(:user, :username),
+      time_zone: params.dig(:user, :time_zone),
       email: requested_email,
       password: params.dig(:user, :password),
       password_confirmation: params.dig(:user, :password_confirmation),
@@ -128,17 +145,25 @@ class ProjectsController < ApplicationController
   private
 
   def set_project
-    @project = current_user.projects.with_attached_resources.includes(:project_memberships, project_activities: :user, milestones: [ :milestone_items, :screenshots_attachments, { milestone_comments: :user } ]).find(params[:id])
+    @project = current_user.projects.with_attached_resources.includes({ project_memberships: :user }, { project_activities: :user }, { project_notes: :user }, milestones: [ :milestone_items, :screenshots_attachments, { milestone_comments: :user } ]).find(params[:id])
   end
 
   def set_shared_project
-    @project = Project.with_attached_resources.includes(:project_memberships, project_activities: :user, milestones: [ :milestone_items, :screenshots_attachments, { milestone_comments: :user } ]).find_by!(share_token: params[:share_token])
+    @project = Project.with_attached_resources.includes({ project_memberships: :user }, { project_activities: :user }, milestones: [ :milestone_items, :screenshots_attachments, { milestone_comments: :user } ]).find_by!(share_token: params[:share_token])
   end
 
   def project_params
     params.require(:project).permit(
       :name, :client_name, :source_type, :gig_platform, :role_type, :other_role,
-      :deadline, :project_kind, :client_access, :project_note, resources: []
+      :deadline, :project_kind, :client_access, resources: []
     )
+  end
+
+  def updated_project_area(attributes, resources)
+    return "project resources" if resources.present?
+    return "client access" if attributes.key?("client_access")
+    return "project settings" if (attributes.keys & %w[project_kind client_name role_type deadline]).any?
+
+    "project details"
   end
 end

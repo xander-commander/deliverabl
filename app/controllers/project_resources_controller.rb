@@ -20,7 +20,7 @@ class ProjectResourcesController < ApplicationController
   def destroy
     resource = @project.resources.attachments.find(params[:id])
     resource.purge_later
-    redirect_to @project, notice: "Project resource deleted."
+    redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Project resource deleted."
   end
 
   private

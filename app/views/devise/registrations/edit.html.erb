@@ -5,7 +5,7 @@
   <main class="mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
     <%= link_to "← Dashboard", dashboard_path, class: "account-settings-link text-sm font-black text-stone-700" %>
     <p class="account-settings-kicker mt-7 text-xs font-black uppercase tracking-[0.18em]"><%= resource.admin? ? "Admin profile / 01" : "Member profile / 01" %></p>
-    <h1 class="mt-3 text-4xl font-black tracking-[-0.04em]">Account settings</h1>
+    <h1 class="mt-3 text-4xl font-black tracking-[-0.04em]">Edit profile</h1>
     <p class="mt-3 text-stone-600"><%= resource.admin? ? "Manage your administrator identity, email, and password." : "Manage your identity, login, and password." %></p>
 
     <%= form_for(resource, as: resource_name, url: registration_path(resource_name), html: { method: :put, class: "mt-8 grid gap-6" }) do |form| %>
@@ -16,6 +16,8 @@
           <div class="mt-5 grid gap-5 sm:grid-cols-2">
             <div><%= form.label :full_name, class: "text-sm font-bold" %><%= form.text_field :full_name, required: true, autocomplete: "name", class: "auth-input mt-2 w-full px-4 py-3 outline-none" %><p class="mt-1 text-xs text-stone-400">Shown as first name and last initial.</p></div>
             <div><%= form.label :email, class: "text-sm font-bold" %><%= form.email_field :email, required: true, autocomplete: "email", class: "auth-input mt-2 w-full px-4 py-3 outline-none" %></div>
+            <div><%= form.label :username, class: "text-sm font-bold" %><%= form.text_field :username, required: true, minlength: 3, maxlength: 30, pattern: "[a-z0-9_]+", autocomplete: "username", class: "auth-input mt-2 w-full px-4 py-3 outline-none" %><p class="mt-1 text-xs text-stone-400">Used in friendly project URLs.</p></div>
+            <div><%= form.label :time_zone, "Time zone", class: "text-sm font-bold" %><%= form.select :time_zone, ActiveSupport::TimeZone.all.map { |zone| [zone.to_s, zone.name] }, {}, class: "auth-input mt-2 w-full bg-white px-4 py-3 outline-none" %><p class="mt-1 text-xs text-stone-400">Activity uses this time zone.</p></div>
           </div>
       </section>
 

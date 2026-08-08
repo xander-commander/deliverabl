@@ -17,5 +17,5 @@
     <div class="rounded-xl bg-stone-50 p-3"><p class="text-xs text-stone-500">Last updated</p><p class="mt-1 font-bold"><%= time_ago_in_words(project.updated_at) %> ago</p></div>
   </div>
 
-  <div class="mt-6"><%= link_to owned ? "Open project" : "View updates", owned ? project_path(project) : client_project_path(project.share_token), class: "internal-dark-action block px-5 py-3 text-center text-sm font-black text-white" %></div>
+  <div class="mt-6"><%= link_to owned ? "Open project" : "View updates", owned ? friendly_project_path(project.creator.username, project.slug) : client_project_path(project.share_token), class: "internal-dark-action block px-5 py-3 text-center text-sm font-black text-white" %></div>
 </article>

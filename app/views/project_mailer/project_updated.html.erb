@@ -4,7 +4,6 @@
 <% if (milestone = @project.milestones.current.first) %>
   <h2>Currently working on: <%= milestone.name %></h2>
   <% if milestone.due_date? %><p>Target: <%= milestone.due_date.to_fs(:long) %></p><% end %>
-  <% if milestone.goal.present? %><p><%= milestone.goal %></p><% end %>
   <% if milestone.milestone_items.any? %><p><strong>Milestone items:</strong></p><ul><% milestone.milestone_items.each do |item| %><li><%= item.completed? ? "✓" : "○" %> <%= item.name %></li><% end %></ul><% end %>
 <% end %>
 <% if @project.deadline? %><p>Project target: <%= @project.deadline.to_fs(:long) %></p><% end %>

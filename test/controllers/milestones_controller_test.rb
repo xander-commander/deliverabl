@@ -5,18 +5,42 @@ class MilestonesControllerTest < ActionDispatch::IntegrationTest
     sign_in users(:one)
     project = projects(:public_website)
     assert_difference("Milestone.count", 1) do
-      post project_milestones_url(project), params: { milestone: { name: "Launch", goal: "Ship it" } }
+      post project_milestones_url(project), params: { milestone: { name: "Launch" } }
     end
     milestone = project.milestones.order(:created_at).last
     assert_difference("MilestoneItem.count", 1) do
       post project_milestone_milestone_items_url(project, milestone), params: { milestone_item: { name: "Deploy production" } }
     end
-    patch project_milestone_url(project, milestone), params: { milestone: { name: "Production launch", status: "current", goal: "Ready to deploy", outcome: "Production is live" } }
-    assert_redirected_to project_url(project)
+    patch project_milestone_url(project, milestone), params: { milestone: { name: "Production launch", status: "current" } }
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
     assert milestone.reload.current?
     assert_equal "Production launch", milestone.name
-    assert_equal "Ready to deploy", milestone.goal
-    assert_equal "Production is live", milestone.outcome
+    assert_equal milestone, project.project_activities.find_by(trackable: milestone).trackable
+  end
+
+  test "co-op collaborator actions are attributed beside milestones and deliverables" do
+    project = users(:one).projects.create!(name: "Shared launch", client_name: "Launch team", project_kind: :coop_project)
+    project.project_memberships.create!(user: users(:two), email: users(:two).email, role: :collaborator)
+    sign_in users(:two)
+
+    post project_milestones_url(project), params: { milestone: { name: "Release prep", status: "current" } }
+    milestone = project.milestones.last
+    post project_milestone_milestone_items_url(project, milestone), params: { milestone_item: { name: "Run QA" } }
+    item = milestone.milestone_items.last
+    patch project_milestone_milestone_item_url(project, milestone, item), params: { milestone_item: { completed: true } }
+
+    assert_equal users(:two), project.project_activities.find_by(trackable: milestone).user
+    assert_equal "completed", project.project_activities.find_by(trackable: item).action
+
+    sign_out users(:two)
+    sign_in users(:one)
+    get friendly_project_url(users(:one).username, project.slug)
+    assert_select "[data-testid='work-attribution']", text: /Jamie C\..*added milestone.*Release prep/m
+    assert_select "[data-testid='work-attribution']", text: /Jamie C\..*completed deliverable.*Run QA/m
+
+    get client_project_url(project.share_token)
+    assert_select "body", text: /Project team: Alex M\. and Jamie C\./
+    assert_select "[data-testid='work-attribution']", text: /Jamie C\..*completed deliverable.*Run QA/m
   end
 
   test "creator can rename a milestone deliverable" do
@@ -27,7 +51,22 @@ class MilestonesControllerTest < ActionDispatch::IntegrationTest
 
     patch project_milestone_milestone_item_url(project, milestone, item), params: { milestone_item: { name: "Create polished landing page" } }
 
-    assert_redirected_to project_url(project)
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
     assert_equal "Create polished landing page", item.reload.name
+  end
+
+  test "finishing the last milestone redirects to the dollar celebration" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    milestone = milestones(:authentication)
+
+    assert_not project.complete?
+    patch project_milestone_url(project, milestone), params: { milestone: { status: "completed" } }
+
+    assert project.reload.complete?
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug, celebrate: "1")
+    follow_redirect!
+    assert_select "[data-controller='celebration'].dollar-celebration", count: 1
+    assert_select "[role='status']", text: /Project complete! You did it\./
   end
 end

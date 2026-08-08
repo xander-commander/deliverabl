@@ -6,6 +6,7 @@ class Project < ApplicationRecord
   has_many :project_subscriptions, dependent: :destroy
   has_many :project_memberships, dependent: :destroy
   has_many :project_activities, -> { order(occurred_at: :desc) }, dependent: :destroy
+  has_many :project_notes, -> { order(created_at: :desc) }, dependent: :destroy
   has_many_attached :resources
 
   enum :source_type, { organic: 0, gig_platform: 1 }, default: :organic
@@ -15,6 +16,7 @@ class Project < ApplicationRecord
   enum :client_access, { view_only: 0, view_and_comment: 1 }, default: :view_only
 
   validates :name, presence: true, length: { maximum: 120 }
+  validates :slug, presence: true
   validates :client_name, presence: true, length: { maximum: 120 }, unless: :personal_project?
   validates :gig_platform, inclusion: { in: GIG_PLATFORMS }, allow_blank: true
   validates :gig_platform, presence: true, if: :gig_platform?
@@ -22,8 +24,10 @@ class Project < ApplicationRecord
   validates :client_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :share_token, presence: true, uniqueness: true
   validate :resources_are_within_size_limit
+  validate :project_name_available
 
   before_validation :ensure_share_token
+  before_validation :set_slug_from_name, if: -> { name_changed? || slug.blank? }
   before_validation :enforce_private_visibility
   before_validation :set_personal_defaults, if: :personal_project?
 
@@ -72,8 +76,22 @@ class Project < ApplicationRecord
     membership&.commenter? || membership&.collaborator? || (client_email.present? && client_email.casecmp?(user.email) && view_and_comment?)
   end
 
-  def record_activity(user, action, subject, detail = nil)
-    project_activities.create!(user: user, action: action, subject: subject, detail: detail, occurred_at: Time.current)
+  def record_activity(user, action, subject, detail = nil, trackable: nil, occurred_at: Time.current)
+    project_activities.create!(user: user, action: action, subject: subject, detail: detail, trackable: trackable, occurred_at: occurred_at)
+  end
+
+  def latest_activity_for(record)
+    project_activities.find do |activity|
+      activity.trackable_type == record.class.base_class.name && activity.trackable_id == record.id
+    end
+  end
+
+  def project_team
+    [ creator, *project_memberships.select(&:collaborator?).filter_map(&:user) ].uniq
+  end
+
+  def tracker_team_name
+    project_team.map(&:display_name).to_sentence
   end
 
   def invited_account_created?
@@ -106,6 +124,18 @@ class Project < ApplicationRecord
   end
 
   private
+
+  def set_slug_from_name
+    self.slug = name.to_s.parameterize
+    self.slug = "project" if slug.blank?
+  end
+
+  def project_name_available
+    return if creator.blank? || slug.blank?
+
+    conflict = creator.projects.where.not(id: id).where(slug: slug).exists?
+    errors.add(:name, "is already in use in your workspace") if conflict
+  end
 
   def ensure_share_token
     self.share_token ||= SecureRandom.urlsafe_base64(18)

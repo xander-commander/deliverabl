@@ -1,6 +1,6 @@
 <%= form_with model: project, class: "grid gap-7" do |form| %>
   <% if project.persisted? %>
-    <div><%= form.label :project_kind, "Project type", class: "text-sm font-bold" %><%= form.select :project_kind, [["Individual", "personal_project"], ["Co-op", "coop_project"], ["Client", "client_project"]], {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %><p class="mt-1 text-xs text-stone-500">You can change this later. Switching to co-op or client enables invitations.</p></div>
+    <div id="change-project-type" class="rounded-2xl <%= "border-2 border-orange-500 bg-orange-50 p-4 ring-4 ring-orange-100" if params[:highlight] == "project_type" %>"><%= form.label :project_kind, "Project type", class: "text-sm font-bold" %><%= form.select :project_kind, [["Individual", "personal_project"], ["Co-op", "coop_project"], ["Client", "client_project"]], {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %><p class="mt-1 text-xs text-stone-500">You can change this later. Switching to co-op or client enables invitations.</p></div>
   <% else %>
     <%= form.hidden_field :project_kind %>
   <% end %>
@@ -10,7 +10,7 @@
 
   <div class="grid gap-5 sm:grid-cols-2">
     <div><%= form.label :name, "Project name", class: "text-sm font-bold" %><%= form.text_field :name, required: true, placeholder: project.personal_project? ? "My SaaS application" : project.education_project? ? "Web development course" : "Website refresh", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" %></div>
-    <% unless project.personal_project? && !project.persisted? %><div><%= form.label :client_name, project.coop_project? ? "Team or workspace name" : "Client name", class: "text-sm font-bold" %><%= form.text_field :client_name, required: !project.personal_project?, placeholder: project.coop_project? ? "Product team" : "Acme Studio", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" %></div><% end %>
+    <% if project.persisted? || !project.personal_project? %><div><%= form.label :client_name, project.coop_project? ? "Team or workspace name" : "Client name", class: "text-sm font-bold" %><%= form.text_field :client_name, required: !project.personal_project?, placeholder: project.coop_project? ? "Product team" : "Acme Studio", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" %><p class="mt-1 text-xs text-stone-500">Add this before changing an individual project to co-op or client.</p></div><% end %>
     <% if project.client_project? %><div><%= form.label :source_type, "How did you get this project?", class: "text-sm font-bold" %><%= form.select :source_type, Project.source_types.keys.map { |key| [key.humanize, key] }, {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
     <div><%= form.label :gig_platform, "Gig platform (if applicable)", class: "text-sm font-bold" %><%= form.select :gig_platform, Project::GIG_PLATFORMS, { include_blank: "Select a platform" }, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div><% end %>
     <div><%= form.label :role_type, "Your role", class: "text-sm font-bold" %><%= form.select :role_type, Project.role_types.keys.map { |key| [key.humanize, key] }, {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
@@ -20,7 +20,7 @@
   </div>
 
   <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-    <%= link_to "Cancel", project.persisted? ? project_path(project) : dashboard_path, class: "internal-secondary-action border-2 border-stone-950 bg-white px-6 py-3 text-center font-black" %>
+    <%= link_to "Cancel", project.persisted? ? friendly_project_path(project.creator.username, project.slug) : dashboard_path, class: "internal-secondary-action border-2 border-stone-950 bg-white px-6 py-3 text-center font-black" %>
     <%= form.submit project.persisted? ? "Save changes" : "Create project", class: "internal-primary-action cursor-pointer px-6 py-3 font-black text-white" %>
   </div>
 <% end %>

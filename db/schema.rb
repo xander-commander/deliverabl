@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_07_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_07_000009) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -80,9 +80,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_07_000003) do
     t.datetime "completed_at"
     t.datetime "created_at", null: false
     t.date "due_date"
-    t.text "goal"
     t.string "name", null: false
-    t.text "outcome"
     t.integer "position", default: 0, null: false
     t.bigint "project_id", null: false
     t.integer "status", default: 0, null: false
@@ -98,10 +96,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_07_000003) do
     t.datetime "occurred_at", null: false
     t.bigint "project_id", null: false
     t.string "subject", null: false
+    t.bigint "trackable_id"
+    t.string "trackable_type"
     t.datetime "updated_at", null: false
     t.bigint "user_id"
     t.index ["project_id", "occurred_at"], name: "index_project_activities_on_project_id_and_occurred_at"
     t.index ["project_id"], name: "index_project_activities_on_project_id"
+    t.index ["trackable_type", "trackable_id"], name: "index_project_activities_on_trackable"
     t.index ["user_id"], name: "index_project_activities_on_user_id"
   end
 
@@ -115,6 +116,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_07_000003) do
     t.index ["project_id", "email"], name: "index_project_memberships_on_project_id_and_email", unique: true
     t.index ["project_id"], name: "index_project_memberships_on_project_id"
     t.index ["user_id"], name: "index_project_memberships_on_user_id"
+  end
+
+  create_table "project_notes", force: :cascade do |t|
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.bigint "project_id", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["project_id", "created_at"], name: "index_project_notes_on_project_id_and_created_at"
+    t.index ["project_id"], name: "index_project_notes_on_project_id"
+    t.index ["user_id"], name: "index_project_notes_on_user_id"
   end
 
   create_table "project_subscriptions", force: :cascade do |t|
@@ -139,14 +151,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_07_000003) do
     t.string "name", null: false
     t.string "other_role"
     t.integer "project_kind", default: 0, null: false
-    t.text "project_note"
     t.integer "role_type", default: 0, null: false
     t.string "share_token", null: false
+    t.string "slug", null: false
     t.integer "source_type", default: 0, null: false
     t.datetime "updated_at", null: false
     t.integer "visibility", default: 1, null: false
     t.index "lower((client_email)::text)", name: "index_projects_on_lower_client_email"
     t.index ["client_access"], name: "index_projects_on_client_access"
+    t.index ["creator_id", "slug"], name: "index_projects_on_creator_id_and_slug", unique: true
     t.index ["creator_id"], name: "index_projects_on_creator_id"
     t.index ["project_kind"], name: "index_projects_on_project_kind"
     t.index ["share_token"], name: "index_projects_on_share_token", unique: true
@@ -154,6 +167,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_07_000003) do
 
   create_table "users", force: :cascade do |t|
     t.datetime "created_at", null: false
+    t.boolean "demo_account", default: false, null: false
+    t.datetime "demo_expires_at"
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
     t.string "full_name", default: "", null: false
@@ -163,7 +178,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_07_000003) do
     t.integer "role", default: 0, null: false
     t.datetime "terms_accepted_at"
     t.string "terms_version"
+    t.string "time_zone", default: "Pacific Time (US & Canada)", null: false
     t.datetime "updated_at", null: false
+    t.string "username", null: false
+    t.index "lower((username)::text)", name: "index_users_on_lower_username", unique: true
+    t.index ["demo_account"], name: "index_users_on_demo_account"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["role"], name: "index_users_on_role"
@@ -180,6 +199,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_07_000003) do
   add_foreign_key "project_activities", "users"
   add_foreign_key "project_memberships", "projects"
   add_foreign_key "project_memberships", "users"
+  add_foreign_key "project_notes", "projects"
+  add_foreign_key "project_notes", "users"
   add_foreign_key "project_subscriptions", "projects"
   add_foreign_key "projects", "users", column: "creator_id"
 end

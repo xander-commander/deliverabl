@@ -22,4 +22,15 @@ class ProjectTest < ActiveSupport::TestCase
 
     assert_equal 75, project.reload.progress_percentage
   end
+
+  test "project names create friendly slugs that are unique per creator" do
+    first = users(:one).projects.create!(name: "Product Launch", project_kind: :personal_project)
+    duplicate = users(:one).projects.new(name: "Product Launch!", project_kind: :personal_project)
+    another_user_project = users(:two).projects.new(name: "Product Launch", project_kind: :personal_project)
+
+    assert_equal "product-launch", first.slug
+    assert_not duplicate.valid?
+    assert_includes duplicate.errors[:name], "is already in use in your workspace"
+    assert another_user_project.valid?
+  end
 end

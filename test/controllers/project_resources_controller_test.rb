@@ -16,7 +16,7 @@ class ProjectResourcesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1", "scope.docx"
-    assert_select "a[href='#{project_path(project)}']", text: "Back to project"
+    assert_select "a[href='#{friendly_project_path(project.creator.username, project.slug)}']", text: "Back to project"
     assert_select "a[href='#{client_project_path(project.share_token)}']", text: "Back to tracker"
     assert_select "article p", text: "Project Scope"
     assert_select "article p", text: "Build the browser preview"
@@ -38,7 +38,7 @@ class ProjectResourcesControllerTest < ActionDispatch::IntegrationTest
     assert_difference("ActiveStorage::Attachment.count", -1) do
       delete project_project_resource_url(project, attachment)
     end
-    assert_redirected_to project_url(project)
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
   end
 
   private

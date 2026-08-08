@@ -33,7 +33,7 @@
           class: "rounded-full bg-orange-600 px-7 py-4 text-center font-bold text-white shadow-xl shadow-orange-500/20 transition hover:-translate-y-0.5 hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200" %>
         <div class="demo-cta-motion relative isolate" data-testid="interactive-demo-cta">
           <span class="pointer-events-none absolute -inset-1.5 rounded-full bg-[#D9FF57] opacity-75 blur-md" aria-hidden="true"></span>
-          <%= link_to demo_path, class: "group relative flex items-center justify-center gap-2.5 rounded-full border-2 border-[#A9D620] bg-[#D9FF57] px-7 py-4 text-center font-black text-stone-950 shadow-xl shadow-lime-400/30 transition hover:bg-[#E7FF8A] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime-300" do %>
+          <%= link_to demo_dashboard_path, class: "group relative flex items-center justify-center gap-2.5 rounded-full border-2 border-[#A9D620] bg-[#D9FF57] px-7 py-4 text-center font-black text-stone-950 shadow-xl shadow-lime-400/30 transition hover:bg-[#E7FF8A] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime-300" do %>
             <span>Try the interactive demo</span><span class="text-lg transition group-hover:translate-x-1" aria-hidden="true">→</span>
           <% end %>
         </div>
@@ -45,60 +45,8 @@
       <div class="absolute -right-24 -top-24 size-72 rounded-full bg-orange-200/70 blur-3xl" aria-hidden="true"></div>
       <div class="absolute -bottom-20 -left-16 size-56 rounded-full bg-lime-200/60 blur-3xl" aria-hidden="true"></div>
 
-      <div class="studio-product-frame relative rotate-1 overflow-hidden rounded-[2rem] border border-stone-300 bg-white shadow-2xl shadow-stone-900/15 transition duration-500 hover:rotate-0">
-        <div class="studio-product-chrome flex items-center gap-2 border-b border-stone-200 bg-stone-100 px-5 py-3">
-          <span class="size-2.5 rounded-full bg-[#315BEA]"></span>
-          <span class="size-2.5 rounded-full bg-[#D9FF57]"></span>
-          <span class="size-2.5 rounded-full bg-[#0B0B0A]"></span>
-          <div class="studio-product-address ml-3 flex-1 truncate rounded-lg bg-white px-3 py-1.5 text-center text-[0.65rem] font-medium text-stone-400">data://deliverabl.project/live_tracker</div>
-        </div>
-
-        <div class="studio-product-body">
-          <div class="studio-preview-project flex items-center justify-between gap-4 px-5 py-4 sm:px-6">
-            <div><p>Acme Studio</p><h2>Website refresh</h2></div>
-            <span>58% complete</span>
-          </div>
-
-          <div class="studio-preview-header px-5 py-5 text-white sm:px-6">
-            <div class="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
-              <div>
-                <p class="studio-preview-kicker">Live project tracker</p>
-                <h3 class="mt-2 text-xl font-black leading-tight">Xander is moving Website refresh forward.</h3>
-                <p class="mt-2 text-xs leading-5 text-blue-100">Select a milestone to view its details and deliverables.</p>
-              </div>
-              <div class="studio-preview-target px-4 py-3 sm:text-right">
-                <p>Project target</p><strong>Sep 18, 2026</strong><span>Updated 12 min ago</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="studio-preview-rail p-3">
-            <div class="studio-product-milestones grid grid-cols-3 gap-2 text-center" aria-label="Project milestones">
-              <div class="studio-preview-tab is-complete px-2 py-4">
-                <span>Completed · Milestone 1</span><strong>Discovery</strong><em>View details ↓</em>
-              </div>
-              <div class="studio-preview-tab is-current px-2 py-4" aria-current="step">
-                <span>Current · Milestone 2</span><strong>Build</strong><em>Viewing details ↓</em>
-              </div>
-              <div class="studio-preview-tab is-upcoming px-2 py-4">
-                <span>Upcoming · Milestone 3</span><strong>Launch</strong><em>View details ↓</em>
-              </div>
-            </div>
-          </div>
-
-          <div class="studio-preview-detail grid sm:grid-cols-[1fr_9rem]">
-            <div class="px-5 py-5 sm:px-6">
-              <div class="flex items-center gap-2"><p>Milestone 2</p><span>Current</span></div>
-              <h3 class="mt-3 text-xl font-black">Build the core experience</h3>
-              <p class="mt-4 text-[0.6rem] font-black uppercase tracking-[0.14em] text-stone-500">Deliverables</p>
-              <div class="mt-2 grid gap-2 sm:grid-cols-2">
-                <div><i>✓</i><span>Core workflow</span></div>
-                <div><i aria-hidden="true"></i><span>Client tracker</span></div>
-              </div>
-            </div>
-            <aside class="px-5 py-5 sm:px-4"><p>In progress</p><strong>Target Sep 18</strong></aside>
-          </div>
-        </div>
+      <div class="studio-product-frame relative rotate-1 shadow-2xl shadow-stone-900/15 transition duration-500 hover:rotate-0">
+        <%= render "projects/tracker", top_margin: "mt-0" %>
       </div>
     </div>
   </section>
@@ -111,8 +59,8 @@
         <p class="mt-6 max-w-2xl text-lg leading-8 text-stone-600">Start with the kind of project you are managing, then Deliverabl shapes the workspace and sharing options around it.</p>
       </div>
 
-      <div class="studio-mode-grid mt-12 grid gap-5 lg:grid-cols-2">
-        <article class="flex min-h-80 flex-col rounded-[2rem] bg-stone-950 p-7 text-white shadow-xl shadow-stone-950/10 sm:p-9">
+      <div class="studio-mode-grid mt-12 grid gap-5 lg:grid-cols-3">
+        <article data-project-kind="personal" class="flex min-h-80 flex-col rounded-[2rem] bg-stone-950 p-7 text-white shadow-xl shadow-stone-950/10 sm:p-9">
           <span class="grid size-12 place-items-center rounded-2xl bg-orange-600 text-2xl text-white" aria-hidden="true">↗</span>
           <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-orange-300">For founders and builders</p>
           <h3 class="mt-3 text-3xl font-black">Personal projects</h3>
@@ -120,7 +68,15 @@
           <p class="mt-auto pt-8 text-sm font-bold text-orange-300">Private by default · Built for focused progress</p>
         </article>
 
-        <article class="flex min-h-80 flex-col rounded-[2rem] border border-orange-200 bg-orange-100 p-7 text-stone-950 shadow-xl shadow-orange-900/5 sm:p-9">
+        <article data-project-kind="coop" class="flex min-h-80 flex-col rounded-[2rem] border border-sky-200 bg-sky-50 p-7 text-stone-950 shadow-xl shadow-sky-900/5 sm:p-9">
+          <span class="grid size-12 place-items-center rounded-2xl bg-sky-700 text-2xl text-white" aria-hidden="true">↔</span>
+          <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-sky-800">For teams building together</p>
+          <h3 class="mt-3 text-3xl font-black">Co-op projects</h3>
+          <p class="mt-4 text-lg leading-8 text-stone-700">Give collaborators one shared workspace for milestones, deliverables, and a clear record of what changed.</p>
+          <p class="mt-auto pt-8 text-sm font-bold text-sky-800">Collaborate in context · Keep the work visible</p>
+        </article>
+
+        <article data-project-kind="client" class="flex min-h-80 flex-col rounded-[2rem] border border-orange-200 bg-orange-100 p-7 text-stone-950 shadow-xl shadow-orange-900/5 sm:p-9">
           <span class="grid size-12 place-items-center rounded-2xl bg-orange-600 text-2xl text-white" aria-hidden="true">◎</span>
           <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-orange-800">For independent professionals</p>
           <h3 class="mt-3 text-3xl font-black">Client projects</h3>
@@ -413,7 +369,7 @@
       <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">Nothing between you and finished</p>
       <h2 class="mx-auto mt-4 max-w-4xl text-4xl font-black tracking-[-0.045em] sm:text-6xl">The cleanest way to get the damn thing done.</h2>
       <p class="mx-auto mt-5 max-w-xl text-lg leading-8 text-stone-300">One project, clear milestones, obvious next steps, and absolutely nothing you do not need.</p>
-      <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row"><%= link_to "Start a project", new_user_registration_path, class: "inline-flex justify-center rounded-full bg-orange-600 px-7 py-4 font-bold text-white transition hover:-translate-y-0.5 hover:bg-orange-700" %><%= link_to "Try the demo", demo_path, class: "inline-flex justify-center rounded-full border border-stone-700 px-7 py-4 font-bold text-white transition hover:border-orange-300 hover:text-orange-300" %></div>
+      <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row"><%= link_to "Start a project", new_user_registration_path, class: "inline-flex justify-center rounded-full bg-orange-600 px-7 py-4 font-bold text-white transition hover:-translate-y-0.5 hover:bg-orange-700" %><%= link_to "Try the demo", demo_dashboard_path, class: "inline-flex justify-center rounded-full border border-stone-700 px-7 py-4 font-bold text-white transition hover:border-orange-300 hover:text-orange-300" %></div>
       <p class="mt-8 text-sm text-stone-300">Rather have someone build your project so you can focus on something more pressing? <a href="https://created.software" class="font-bold text-orange-300 hover:underline">Hire me →</a></p>
     </div>
   </section>

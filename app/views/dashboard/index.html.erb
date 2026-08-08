@@ -18,8 +18,8 @@
     <nav class="mt-10 grid gap-4 sm:grid-cols-3" aria-label="Project overview">
       <% [
         ["Active projects", @active_projects.count, "active-projects"],
-        ["Completed projects", @completed_projects.count, "completed-projects"],
-        ["Projects shared with you", @shared_projects.count, "shared-with-you"]
+        ["Projects shared with you", @shared_projects.count, "shared-with-you"],
+        ["Completed projects", @completed_projects.count, "completed-projects"]
       ].each do |label, count, anchor| %>
         <%= link_to "##{anchor}", class: "internal-stat-card group border-2 border-stone-950 bg-white p-5 transition" do %>
           <p class="text-sm font-semibold text-stone-500 group-hover:text-orange-700"><%= label %></p>
@@ -30,8 +30,8 @@
 
     <% [
       ["Active projects", "active-projects", @active_projects, true, "No active projects yet."],
-      ["Completed projects", "completed-projects", @completed_projects, true, "Completed projects will appear here."],
-      ["Projects shared with you", "shared-with-you", @shared_projects, false, "Projects shared with your email address will appear here."]
+      ["Projects shared with you", "shared-with-you", @shared_projects, false, "Projects shared with your email address will appear here."],
+      ["Completed projects", "completed-projects", @completed_projects, true, "Completed projects will appear here."]
     ].each do |heading, anchor, projects, owned, empty_message| %>
       <section id="<%= anchor %>" class="scroll-mt-6 pt-10" aria-labelledby="<%= anchor %>-heading">
         <div class="flex items-center justify-between"><h2 id="<%= anchor %>-heading" class="text-2xl font-black"><%= heading %></h2><span class="rounded-full bg-white px-3 py-1 text-xs font-bold text-stone-500"><%= projects.count %></span></div>
