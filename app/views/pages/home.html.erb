@@ -38,7 +38,7 @@
           <% end %>
         </div>
       </div>
-      <p class="mt-5 text-sm font-black text-stone-600">No AI assistants. No algorithmic busywork. Just you, your clients, and software that stays out of the way.</p>
+      <p class="mt-5 text-sm font-black text-stone-600">So simple a kid could figure it out. Powerful enough to finish serious work.</p>
     </div>
 
     <div class="relative">
@@ -47,71 +47,56 @@
 
       <div class="studio-product-frame relative rotate-1 overflow-hidden rounded-[2rem] border border-stone-300 bg-white shadow-2xl shadow-stone-900/15 transition duration-500 hover:rotate-0">
         <div class="studio-product-chrome flex items-center gap-2 border-b border-stone-200 bg-stone-100 px-5 py-3">
-          <span class="size-2.5 rounded-full bg-red-400"></span>
-          <span class="size-2.5 rounded-full bg-amber-400"></span>
-          <span class="size-2.5 rounded-full bg-lime-500"></span>
+          <span class="size-2.5 rounded-full bg-[#315BEA]"></span>
+          <span class="size-2.5 rounded-full bg-[#D9FF57]"></span>
+          <span class="size-2.5 rounded-full bg-[#0B0B0A]"></span>
           <div class="studio-product-address ml-3 flex-1 truncate rounded-lg bg-white px-3 py-1.5 text-center text-[0.65rem] font-medium text-stone-400">data://deliverabl.project/live_tracker</div>
         </div>
 
-        <div class="studio-product-body p-5 sm:p-7">
-          <div class="studio-product-header flex items-start justify-between gap-4">
-            <div>
-              <p class="text-xs font-bold uppercase tracking-[0.16em] text-orange-600">Acme Studio</p>
-              <h2 class="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Website refresh</h2>
-            </div>
-            <span class="studio-product-status shrink-0 rounded-full bg-lime-100 px-3 py-1.5 text-xs font-bold text-lime-800">● On track</span>
+        <div class="studio-product-body">
+          <div class="studio-preview-project flex items-center justify-between gap-4 px-5 py-4 sm:px-6">
+            <div><p>Acme Studio</p><h2>Website refresh</h2></div>
+            <span>58% complete</span>
           </div>
 
-          <div class="studio-product-current mt-7 rounded-2xl bg-stone-950 p-5 text-white sm:p-6">
-            <div class="flex items-center justify-between gap-4">
-              <p class="text-xs font-bold uppercase tracking-[0.14em] text-orange-300">In progress</p>
-              <p class="text-xs text-stone-400">Updated 12 min ago</p>
-            </div>
-            <h3 class="mt-3 text-xl font-bold">Building secure account access</h3>
-            <p class="mt-2 text-sm leading-6 text-stone-300">Signup is complete. Login validation and password recovery are next.</p>
-            <div class="studio-product-progress mt-5 h-2 overflow-hidden rounded-full bg-stone-700">
-              <div class="h-full w-[58%] rounded-full bg-orange-400"></div>
-            </div>
-            <div class="mt-2 flex justify-between text-xs text-stone-400">
-              <span>Milestone 3 of 5</span>
-              <span>Target: Sep 18</span>
+          <div class="studio-preview-header px-5 py-5 text-white sm:px-6">
+            <div class="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
+              <div>
+                <p class="studio-preview-kicker">Live project tracker</p>
+                <h3 class="mt-2 text-xl font-black leading-tight">Xander is moving Website refresh forward.</h3>
+                <p class="mt-2 text-xs leading-5 text-blue-100">Select a milestone to view its details and deliverables.</p>
+              </div>
+              <div class="studio-preview-target px-4 py-3 sm:text-right">
+                <p>Project target</p><strong>Sep 18, 2026</strong><span>Updated 12 min ago</span>
+              </div>
             </div>
           </div>
 
-          <div class="studio-product-milestones mt-4 grid grid-cols-2 gap-2 text-center text-[0.65rem] font-bold uppercase tracking-wide sm:grid-cols-5 sm:text-xs"
-               aria-label="Project milestones">
-            <div class="rounded-xl bg-emerald-100 px-2 py-3 text-emerald-800">
-              <span class="block text-[0.55rem] tracking-wider text-emerald-600">Completed</span>
-              <span class="mt-1 block">Setup ✓</span>
-            </div>
-            <div class="rounded-xl bg-emerald-100 px-2 py-3 text-emerald-800">
-              <span class="block text-[0.55rem] tracking-wider text-emerald-600">Completed</span>
-              <span class="mt-1 block">Database ✓</span>
-            </div>
-            <div class="rounded-xl border-2 border-orange-700 bg-orange-600 px-2 py-3 text-white shadow-md shadow-orange-600/20"
-                 aria-current="step">
-              <span class="block text-[0.55rem] tracking-wider text-orange-100">Current</span>
-              <span class="mt-1 block">Auth •</span>
-            </div>
-            <div class="rounded-xl border border-stone-200 bg-stone-100 px-2 py-3 text-stone-500">
-              <span class="block text-[0.55rem] tracking-wider text-stone-400">Upcoming</span>
-              <span class="mt-1 block">Dashboard</span>
-            </div>
-            <div class="rounded-xl border border-stone-200 bg-stone-100 px-2 py-3 text-stone-500">
-              <span class="block text-[0.55rem] tracking-wider text-stone-400">Upcoming</span>
-              <span class="mt-1 block">Review</span>
+          <div class="studio-preview-rail p-3">
+            <div class="studio-product-milestones grid grid-cols-3 gap-2 text-center" aria-label="Project milestones">
+              <div class="studio-preview-tab is-complete px-2 py-4">
+                <span>Completed · Milestone 1</span><strong>Discovery</strong><em>View details ↓</em>
+              </div>
+              <div class="studio-preview-tab is-current px-2 py-4" aria-current="step">
+                <span>Current · Milestone 2</span><strong>Build</strong><em>Viewing details ↓</em>
+              </div>
+              <div class="studio-preview-tab is-upcoming px-2 py-4">
+                <span>Upcoming · Milestone 3</span><strong>Launch</strong><em>View details ↓</em>
+              </div>
             </div>
           </div>
 
-          <div class="studio-product-subscribe mt-5 flex flex-col gap-3 rounded-2xl border border-stone-200 bg-stone-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p class="text-sm font-bold">Want updates in your inbox?</p>
-              <p class="mt-0.5 text-xs text-stone-500">Only when the project changes.</p>
+          <div class="studio-preview-detail grid sm:grid-cols-[1fr_9rem]">
+            <div class="px-5 py-5 sm:px-6">
+              <div class="flex items-center gap-2"><p>Milestone 2</p><span>Current</span></div>
+              <h3 class="mt-3 text-xl font-black">Build the core experience</h3>
+              <p class="mt-4 text-[0.6rem] font-black uppercase tracking-[0.14em] text-stone-500">Deliverables</p>
+              <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                <div><i>✓</i><span>Core workflow</span></div>
+                <div><i aria-hidden="true"></i><span>Client tracker</span></div>
+              </div>
             </div>
-            <div class="flex gap-2">
-              <span class="min-w-0 rounded-full border border-stone-300 bg-white px-3 py-2 text-xs text-stone-400">you@company.com</span>
-              <span class="rounded-full bg-stone-950 px-4 py-2 text-xs font-bold text-white">Notify me</span>
-            </div>
+            <aside class="px-5 py-5 sm:px-4"><p>In progress</p><strong>Target Sep 18</strong></aside>
           </div>
         </div>
       </div>
@@ -333,16 +318,16 @@
       <div class="mx-auto max-w-3xl text-center">
         <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Simple pricing</p>
         <h2 id="pricing-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">One price.<br><span class="text-stone-400">No pricing games.</span></h2>
-        <p class="mx-auto mt-6 max-w-2xl text-lg leading-8 text-stone-600">Pay once for each project you create—no subscription, confusing tiers, or features held back.</p>
+        <p class="mx-auto mt-6 max-w-2xl text-lg leading-8 text-stone-600">One straightforward monthly plan—no confusing tiers, surprise fees, or features held back.</p>
       </div>
 
       <div class="mx-auto mt-12 max-w-xl">
         <article class="studio-price-card flex flex-col rounded-[2rem] border border-orange-200 bg-orange-100 p-7 sm:p-9">
-          <p class="text-xs font-black uppercase tracking-[0.16em] text-orange-800">Simple launch pricing</p>
-          <h3 class="mt-5 text-2xl font-black">Per project</h3>
-          <p class="mt-6 text-6xl font-black tracking-[-0.06em]">$10</p>
-          <p class="mt-2 text-sm font-semibold text-orange-900/70">one-time per project</p>
-          <p class="mt-7 leading-7 text-stone-700">Create a private workspace, add every milestone and resource, share client updates, and keep the project for one simple payment.</p>
+          <p class="text-xs font-black uppercase tracking-[0.16em] text-orange-800">One simple plan</p>
+          <h3 class="mt-5 text-2xl font-black">Everything included</h3>
+          <p class="mt-6 text-6xl font-black tracking-[-0.06em]">$100</p>
+          <p class="mt-2 text-sm font-semibold text-orange-900/70">per month</p>
+          <p class="mt-7 leading-7 text-stone-700">Create private workspaces, add milestones and resources, share client updates, and keep every active project moving in one focused place.</p>
           <%= link_to "Start your project", new_user_registration_path, class: "mt-8 inline-flex justify-center rounded-full bg-orange-600 px-6 py-3.5 font-bold text-white transition hover:bg-orange-700" %>
         </article>
       </div>
@@ -413,7 +398,7 @@
       <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Independent on purpose</p>
       <h2 id="independent-heading" class="mt-4 max-w-3xl text-4xl font-black tracking-[-0.045em] sm:text-6xl">Not VC-backed.<br><span class="text-stone-400">Not corporate software.</span></h2>
       <p class="mt-6 max-w-2xl text-xl font-black leading-8 text-stone-900">Deliverabl is for the individual, made by an individual.</p>
-      <p class="mt-4 max-w-2xl text-lg leading-8 text-stone-600">I am a successful SaaS owner managing multiple projects, and Deliverabl is the simple workflow I use to move my own applications and client work from idea to finished.</p>
+      <p class="mt-4 max-w-2xl text-lg leading-8 text-stone-600">I’m an independent SaaS founder and freelancer managing my own products and client work, and Deliverabl is the simple workflow I use to move both from idea to finished.</p>
       <p class="mt-3 max-w-2xl leading-7 text-stone-500">Now I am opening that workflow to independent developers, designers, founders, and creatives who want to make real things without corporate project-management bloat.</p>
     </div>
     <blockquote class="rounded-[2rem] bg-stone-950 p-7 text-2xl font-black leading-tight text-white shadow-2xl shadow-stone-950/15 sm:p-9 sm:text-3xl">

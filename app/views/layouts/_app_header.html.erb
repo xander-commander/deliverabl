@@ -1,24 +1,24 @@
-<header class="border-b border-stone-200 bg-white/90 backdrop-blur">
+<header class="app-header border-b border-stone-200 bg-white/90 backdrop-blur">
   <div class="mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
     <%= link_to dashboard_path,
-      class: "flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200",
+      class: "flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300",
       aria: { label: "Deliverabl dashboard" } do %>
       <%= render "shared/wordmark" %>
     <% end %>
 
     <div class="flex items-center gap-2 sm:gap-4">
       <% if current_user.admin? %>
-        <%= link_to "Admin", admin_root_path, class: "rounded-full px-3 py-2 text-sm font-bold text-orange-700 hover:bg-orange-50" %>
+        <%= link_to "Admin", admin_root_path, class: "app-header-link px-3 py-2 text-sm font-black" %>
       <% else %>
-        <%= link_to new_feedback_path(category: :suggestion), class: "rounded-full px-3 py-2 text-sm font-bold text-stone-600 hover:bg-orange-50 hover:text-orange-700" do %><span class="sm:hidden">Suggest</span><span class="hidden sm:inline">Suggest a feature</span><% end %>
+        <%= link_to new_feedback_path(category: :suggestion), class: "app-header-link app-header-secondary px-3 py-2 text-sm font-black text-stone-700" do %><span class="sm:hidden">Suggest</span><span class="hidden sm:inline">Suggest a feature</span><% end %>
       <% end %>
       <%= link_to current_user.display_name,
         edit_user_registration_path,
-        class: "max-w-36 truncate rounded-full px-3 py-2 text-sm font-bold text-stone-700 transition hover:bg-orange-50 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200 sm:max-w-none" %>
+        class: "app-header-link max-w-36 truncate px-3 py-2 text-sm font-black text-stone-700 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 sm:max-w-none" %>
       <%= button_to "Log out",
         destroy_user_session_path,
         method: :delete,
-        class: "rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-bold text-stone-700 transition hover:border-orange-400 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200" %>
+        class: "app-header-button border-2 border-stone-950 bg-white px-4 py-2 text-sm font-black text-stone-950 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300" %>
     </div>
   </div>
 </header>

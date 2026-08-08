@@ -11,10 +11,10 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='interactive-demo-cta'] .motion-safe\\:animate-ping", count: 0
     assert_select "body", text: /Build simply\. Share progress clearly\./
     assert_select "body", text: /simplest, cleanest place on the internet/
-    assert_select "body", text: /No AI assistants\. No algorithmic busywork\./
+    assert_select "body", text: /So simple a kid could figure it out\. Powerful enough to finish serious work\./
     assert_select "section[aria-labelledby='independent-heading']", text: /Not VC-backed.*Not corporate software/m
     assert_select "section[aria-labelledby='independent-heading']", text: /for the individual, made by an individual/
-    assert_select "section[aria-labelledby='independent-heading']", text: /successful SaaS owner managing multiple projects/
+    assert_select "section[aria-labelledby='independent-heading']", text: /independent SaaS founder and freelancer/
     assert_select "section[aria-labelledby='no-bloat-heading'].bg-orange-700.text-white"
     assert_select "section[aria-labelledby='no-bloat-heading'] [class*='text-orange-950']", count: 0
     assert_select "[data-testid='how-it-works'].bg-orange-700.text-white"
@@ -31,17 +31,17 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='no-bloat-heading']", text: /No bloat.*No nonsense.*Just get it done/m
     assert_select "section[aria-labelledby='pricing-heading']", text: /One price.*No pricing games/m
     assert_select "section[aria-labelledby='pricing-heading'] article", count: 1
-    assert_select "section[aria-labelledby='pricing-heading']", text: /\$10.*per project/m
-    assert_select "section[aria-labelledby='pricing-heading']", text: /per project \/ month/, count: 0
+    assert_select "section[aria-labelledby='pricing-heading']", text: /\$100.*per month/m
+    assert_select "section[aria-labelledby='pricing-heading']", text: /per project/, count: 0
     assert_select "section[aria-labelledby='pricing-heading']", text: /\$30/, count: 0
-    assert_select "section[aria-labelledby='pricing-heading']", text: /no subscription/i
+    assert_select "section[aria-labelledby='pricing-heading']", text: /monthly plan/i
     assert_select "section[aria-labelledby='pricing-heading']", text: /free/i, count: 0
-    assert_select "body", text: /\$100/, count: 0
+    assert_select "body", text: /\$100/
     assert_select "body", text: /client status page.*commenting when you want it/m
     assert_select "body", text: /Subscribe by email/
     assert_select "body", text: /client projects require the invited client to sign in/
     assert_select "body", text: /public link/i, count: 0
-    assert_select "[aria-label='Project milestones'] > div", count: 5
+    assert_select "[aria-label='Project milestones'] > div", count: 3
     assert_select "[aria-label='Project milestones'] [aria-current='step']", count: 1
     assert_select "h2", text: /Quick update.*never just a quick update/
     assert_select "body", text: /10 hrs/
