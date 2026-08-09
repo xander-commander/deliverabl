@@ -135,12 +135,7 @@ class DemosController < ApplicationController
       return
     end
 
-    demo_user = nil
-    User.transaction do
-      demo_user = create_demo_user
-      demo_collaborator = create_demo_collaborator(demo_user)
-      seed_real_demo_projects(demo_user, demo_collaborator)
-    end
+    demo_user = User.transaction { provision_demo_workspace }
     sign_in(demo_user)
     redirect_to dashboard_path, notice: "Welcome to your private demo workspace. Invitations and uploads are disabled."
   end
@@ -155,82 +150,195 @@ class DemosController < ApplicationController
 
   private
 
-  def create_demo_user
+  def provision_demo_workspace
     token = SecureRandom.hex(6)
-    User.create!(
-      full_name: "Demo Builder",
-      username: "demo_#{token}",
-      email: "demo-#{token}@example.test",
-      time_zone: "Pacific Time (US & Canada)",
-      password: SecureRandom.base64(32),
-      terms_accepted: "1",
-      demo_account: true,
-      demo_expires_at: 1.hour.from_now
-    )
+    now = Time.current
+    expires_at = 1.hour.from_now
+    users = insert_demo_users(token, now, expires_at)
+    project_specs = demo_project_specs(users)
+    projects = insert_demo_projects(project_specs, now)
+    insert_demo_memberships_and_notes(project_specs, projects, now)
+    milestones, milestone_metadata = insert_demo_milestones(project_specs, projects, now)
+    items, item_metadata = insert_demo_items(milestone_metadata, milestones, now)
+    insert_demo_activities(project_specs, projects, milestone_metadata, milestones, item_metadata, items, now)
+
+    User.find(users.fetch(:owner).fetch("id"))
   end
 
-  def create_demo_collaborator(owner)
-    collaborator = User.new(
-      full_name: "Maya Chen",
-      username: "#{owner.username}_maya",
-      email: "maya-#{owner.id}@example.test",
-      time_zone: owner.time_zone,
-      encrypted_password: owner.encrypted_password,
-      terms_accepted_at: Time.current,
-      terms_version: User::CURRENT_TERMS_VERSION,
-      demo_account: true,
-      demo_expires_at: owner.demo_expires_at
-    )
-    collaborator.save!(validate: false)
-    collaborator
-  end
-
-  def seed_real_demo_projects(user, collaborator)
-    [ [ PERSONAL_PROJECT, :personal_project ], [ COOP_PROJECT, :coop_project ], [ CLIENT_PROJECT, :client_project ] ].each do |source, kind|
-      seed_demo_project(user, source, kind, collaborator: collaborator)
-    end
-
-    seed_demo_project(user, COMPLETED_PROJECT, :personal_project)
-    shared_source = COOP_PROJECT.deep_merge(
-      "project_name" => "Community marketplace",
-      "context_name" => "Shared with you"
-    )
-    seed_demo_project(collaborator, shared_source, :coop_project, collaborator: user)
-  end
-
-  def seed_demo_project(owner, source, kind, collaborator: nil)
-    project = owner.projects.create!(
-      name: source["project_name"],
-      client_name: source["context_name"],
-      project_kind: kind,
-      role_type: source["role_type"],
-      deadline: source["deadline"]
-    )
-    if kind == :coop_project && collaborator
-      project.project_memberships.create!(user: collaborator, email: collaborator.email, role: :collaborator)
-    end
-    project.project_notes.create!(user: owner, body: "Demo notes are saved here just like they are in a real project.")
-    source["milestones"].each_with_index do |milestone_data, index|
-      milestone = project.milestones.create!(
-        name: milestone_data["name"],
-        status: milestone_data["status"] == "later" ? :upcoming : milestone_data["status"],
-        due_date: milestone_data["target_date"].presence,
-        completed_at: milestone_data["completed_date"].presence,
-        position: index + 1
+  def insert_demo_users(token, now, expires_at)
+    rows = [
+      { key: :owner, full_name: "Demo Builder", username: "demo_#{token}", email: "demo-#{token}@example.test" },
+      { key: :collaborator, full_name: "Maya Chen", username: "demo_#{token}_maya", email: "maya-#{token}@example.test" }
+    ]
+    result = User.insert_all!(rows.map do |row|
+      row.except(:key).merge(
+        encrypted_password: "",
+        time_zone: "Pacific Time (US & Canada)",
+        terms_accepted_at: now,
+        terms_version: User::CURRENT_TERMS_VERSION,
+        role: User.roles.fetch("member"),
+        demo_account: true,
+        demo_expires_at: expires_at,
+        created_at: now,
+        updated_at: now
       )
-      milestone_actor = kind == :coop_project && collaborator && index.odd? ? collaborator : owner
-      milestone_action = milestone.completed? ? "completed" : "created"
-      project.record_activity(milestone_actor, milestone_action, "milestone", milestone.name, trackable: milestone, occurred_at: (10 - index).days.ago)
-      extra_items = realistic_demo_items(kind, index, completed: milestone_data["status"] == "completed")
-      (milestone_data["items"] + extra_items).each_with_index do |item_data, item_index|
-        item = milestone.milestone_items.create!(name: item_data["name"], completed: item_data["completed"], position: item_index + 1)
-        item_actor = kind == :coop_project && collaborator && (index + item_index).odd? ? collaborator : owner
-        item_action = item.completed? ? "completed" : "created"
-        project.record_activity(item_actor, item_action, "item", item.name, trackable: item, occurred_at: (9 - index).days.ago + item_index.hours)
+    end, returning: %w[id email])
+    users_by_email = result.to_a.index_by { |user| user.fetch("email") }
+
+    rows.to_h { |row| [ row.fetch(:key), users_by_email.fetch(row.fetch(:email)).merge("email" => row.fetch(:email)) ] }
+  end
+
+  def demo_project_specs(users)
+    shared_source = COOP_PROJECT.deep_merge("project_name" => "Community marketplace", "context_name" => "Shared with you")
+    [
+      [ :personal, :owner, PERSONAL_PROJECT, :personal_project, nil ],
+      [ :coop, :owner, COOP_PROJECT, :coop_project, :collaborator ],
+      [ :client, :owner, CLIENT_PROJECT, :client_project, nil ],
+      [ :completed, :owner, COMPLETED_PROJECT, :personal_project, nil ],
+      [ :shared, :collaborator, shared_source, :coop_project, :owner ]
+    ].map do |key, owner_key, source, kind, collaborator_key|
+      { key: key, owner: users.fetch(owner_key), source: source, kind: kind, collaborator: users[collaborator_key] }
+    end
+  end
+
+  def insert_demo_projects(specs, now)
+    result = Project.insert_all!(specs.map do |spec|
+      source = spec.fetch(:source)
+      kind = spec.fetch(:kind)
+      {
+        creator_id: spec.dig(:owner, "id"),
+        name: source.fetch("project_name"),
+        client_name: kind == :personal_project ? "My project" : source.fetch("context_name"),
+        source_type: Project.source_types.fetch("organic"),
+        role_type: Project.role_types.fetch(source.fetch("role_type")),
+        deadline: source.fetch("deadline"),
+        visibility: Project.visibilities.fetch("private_project"),
+        share_token: SecureRandom.urlsafe_base64(18),
+        project_kind: Project.project_kinds.fetch(kind.to_s),
+        client_access: Project.client_accesses.fetch("view_only"),
+        slug: source.fetch("project_name").parameterize,
+        created_at: now,
+        updated_at: now
+      }
+    end, returning: %w[id creator_id slug])
+    projects_by_identity = result.to_a.index_by { |project| [ project.fetch("creator_id"), project.fetch("slug") ] }
+
+    specs.to_h do |spec|
+      identity = [ spec.dig(:owner, "id"), spec.dig(:source, "project_name").parameterize ]
+      [ spec.fetch(:key), projects_by_identity.fetch(identity) ]
+    end
+  end
+
+  def insert_demo_memberships_and_notes(specs, projects, now)
+    coop_specs = specs.select { |spec| spec[:collaborator] }
+    ProjectMembership.insert_all!(coop_specs.map do |spec|
+      {
+        project_id: projects.dig(spec.fetch(:key), "id"),
+        user_id: spec.dig(:collaborator, "id"),
+        email: spec.dig(:collaborator, "email"),
+        role: ProjectMembership.roles.fetch("collaborator"),
+        created_at: now,
+        updated_at: now
+      }
+    end)
+    ProjectNote.insert_all!(specs.map do |spec|
+      {
+        project_id: projects.dig(spec.fetch(:key), "id"),
+        user_id: spec.dig(:owner, "id"),
+        body: "Demo notes are saved here just like they are in a real project.",
+        created_at: now,
+        updated_at: now
+      }
+    end)
+  end
+
+  def insert_demo_milestones(specs, projects, now)
+    metadata = specs.flat_map do |spec|
+      spec.dig(:source, "milestones").map.with_index do |milestone, index|
+        { spec: spec, project_id: projects.dig(spec.fetch(:key), "id"), data: milestone, position: index + 1 }
       end
     end
-    project.record_activity(owner, "created", "project", project.name)
-    project
+    result = Milestone.insert_all!(metadata.map do |entry|
+      data = entry.fetch(:data)
+      status = data.fetch("status") == "later" ? "upcoming" : data.fetch("status")
+      {
+        project_id: entry.fetch(:project_id),
+        name: data.fetch("name"),
+        status: Milestone.statuses.fetch(status),
+        position: entry.fetch(:position),
+        due_date: data.fetch("target_date").presence,
+        completed_at: data.fetch("completed_date").presence,
+        created_at: now,
+        updated_at: now
+      }
+    end, returning: %w[id project_id position])
+    milestones = result.to_a.index_by { |milestone| [ milestone.fetch("project_id"), milestone.fetch("position") ] }
+    [ milestones, metadata ]
+  end
+
+  def insert_demo_items(milestone_metadata, milestones, now)
+    metadata = milestone_metadata.flat_map do |milestone_entry|
+      data = milestone_entry.fetch(:data)
+      milestone_id = milestones.fetch([ milestone_entry.fetch(:project_id), milestone_entry.fetch(:position) ]).fetch("id")
+      extra_items = realistic_demo_items(milestone_entry.dig(:spec, :kind), milestone_entry.fetch(:position) - 1, completed: data.fetch("status") == "completed")
+      (data.fetch("items") + extra_items).map.with_index do |item, index|
+        { milestone_entry: milestone_entry, milestone_id: milestone_id, data: item, position: index + 1 }
+      end
+    end
+    result = MilestoneItem.insert_all!(metadata.map do |entry|
+      {
+        milestone_id: entry.fetch(:milestone_id),
+        name: entry.dig(:data, "name"),
+        completed: entry.dig(:data, "completed"),
+        position: entry.fetch(:position),
+        created_at: now,
+        updated_at: now
+      }
+    end, returning: %w[id milestone_id position])
+    items = result.to_a.index_by { |item| [ item.fetch("milestone_id"), item.fetch("position") ] }
+    [ items, metadata ]
+  end
+
+  def insert_demo_activities(specs, projects, milestone_metadata, milestones, item_metadata, items, now)
+    milestone_rows = milestone_metadata.map do |entry|
+      spec = entry.fetch(:spec)
+      data = entry.fetch(:data)
+      collaborator = spec[:collaborator]
+      actor = collaborator && entry.fetch(:position).even? ? collaborator : spec.fetch(:owner)
+      milestone = milestones.fetch([ entry.fetch(:project_id), entry.fetch(:position) ])
+      activity_row(entry.fetch(:project_id), actor.fetch("id"), data.fetch("status") == "completed" ? "completed" : "created", "milestone", data.fetch("name"), now,
+        trackable_type: "Milestone", trackable_id: milestone.fetch("id"), occurred_at: (11 - entry.fetch(:position)).days.ago)
+    end
+    item_rows = item_metadata.map do |entry|
+      milestone_entry = entry.fetch(:milestone_entry)
+      spec = milestone_entry.fetch(:spec)
+      data = entry.fetch(:data)
+      collaborator = spec[:collaborator]
+      actor = collaborator && (milestone_entry.fetch(:position) + entry.fetch(:position)).odd? ? collaborator : spec.fetch(:owner)
+      item = items.fetch([ entry.fetch(:milestone_id), entry.fetch(:position) ])
+      activity_row(milestone_entry.fetch(:project_id), actor.fetch("id"), data.fetch("completed") ? "completed" : "created", "item", data.fetch("name"), now,
+        trackable_type: "MilestoneItem", trackable_id: item.fetch("id"), occurred_at: (10 - milestone_entry.fetch(:position)).days.ago + (entry.fetch(:position) - 1).hours)
+    end
+    project_rows = specs.map do |spec|
+      project = projects.fetch(spec.fetch(:key))
+      activity_row(project.fetch("id"), spec.dig(:owner, "id"), "created", "project", spec.dig(:source, "project_name"), now)
+    end
+    ProjectActivity.insert_all!(milestone_rows + item_rows + project_rows)
+  end
+
+  def activity_row(project_id, user_id, action, subject, detail, now, trackable_type: nil, trackable_id: nil, occurred_at: now)
+    {
+      project_id: project_id,
+      user_id: user_id,
+      action: action,
+      subject: subject,
+      detail: detail,
+      trackable_type: trackable_type,
+      trackable_id: trackable_id,
+      occurred_at: occurred_at,
+      created_at: now,
+      updated_at: now
+    }
   end
 
   def realistic_demo_items(kind, index, completed: false)

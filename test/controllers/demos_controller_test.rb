@@ -1,6 +1,20 @@
 require "test_helper"
 
 class DemosControllerTest < ActionDispatch::IntegrationTest
+  test "demo workspace is provisioned with a bounded number of database round trips" do
+    queries = []
+    subscriber = lambda do |_name, _started, _finished, _id, payload|
+      queries << payload[:sql] unless payload[:cached] || payload[:name] == "SCHEMA"
+    end
+
+    ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") do
+      get demo_dashboard_url
+    end
+
+    assert_operator queries.count, :<=, 15
+    assert_operator queries.grep(/INSERT INTO/).count, :<=, 7
+  end
+
   test "demo creates an isolated temporary account and opens the real dashboard" do
     assert_difference("User.where(demo_account: true).count", 2) do
       assert_difference("Project.count", 5) do
