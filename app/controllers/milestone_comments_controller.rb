@@ -8,6 +8,7 @@ class MilestoneCommentsController < ApplicationController
     comment = @milestone.milestone_comments.new(comment_params.merge(user: current_user))
 
     if comment.save
+      @project.record_activity(current_user, "created", "comment", @milestone.name)
       notify_other_party(comment)
       redirect_to_project notice: "Comment posted."
     else
@@ -22,6 +23,7 @@ class MilestoneCommentsController < ApplicationController
     end
 
     if @comment.update(comment_params)
+      @project.record_activity(current_user, "updated", "comment", @milestone.name)
       redirect_to_project notice: "Comment updated."
     else
       redirect_to_project alert: @comment.errors.full_messages.to_sentence
@@ -35,6 +37,7 @@ class MilestoneCommentsController < ApplicationController
     end
 
     @comment.destroy!
+    @project.record_activity(current_user, "removed", "comment", @milestone.name)
     redirect_to_project notice: "Comment deleted."
   end
 

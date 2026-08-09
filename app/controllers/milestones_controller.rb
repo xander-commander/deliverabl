@@ -12,7 +12,6 @@ class MilestonesController < ApplicationController
     @milestone.position = @project.milestones.maximum(:position).to_i + 1
     if @milestone.save
       @project.record_activity(current_user, "created", "milestone", @milestone.name, trackable: @milestone)
-      @project.notify_subscribers
       redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Milestone added."
     else
       redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: @milestone.errors.full_messages.to_sentence
@@ -28,7 +27,6 @@ class MilestonesController < ApplicationController
     if @milestone.update(milestone_params)
       action = @milestone.completed? ? "completed" : "updated"
       @project.record_activity(current_user, action, "milestone", @milestone.name, trackable: @milestone)
-      @project.notify_subscribers
       redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "Milestone updated."
     else
       redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: @milestone.errors.full_messages.to_sentence
@@ -39,7 +37,6 @@ class MilestonesController < ApplicationController
     was_complete = @project.complete?
     @milestone.destroy!
     @project.record_activity(current_user, "removed", "milestone", @milestone.name)
-    @project.notify_subscribers
     redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "Milestone deleted."
   end
 

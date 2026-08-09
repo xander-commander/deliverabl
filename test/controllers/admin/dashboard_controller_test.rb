@@ -43,7 +43,7 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "Users"
     assert_select "table", text: /Alex Morgan.*Project creator/m
-    assert_select "table", text: /Jamie Chen.*Client \/ commenter/m
+    assert_select "table", text: /Steve Jobs.*Client \/ commenter/m
   end
 
   test "admin can delete feedback" do

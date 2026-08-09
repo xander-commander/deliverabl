@@ -1,0 +1,10 @@
+Daily activity recap for <%= @project.name %>
+
+Here’s what changed in the last day and who did the work.
+
+<% @activities.each do |activity| %>- <%= activity.user&.display_name || "Someone" %> <%= activity.sentence %> (<%= activity.occurred_at.in_time_zone.strftime("%-I:%M %p %Z") %>)
+<% end %>
+
+<%= @project.progress_percentage %>% complete
+
+Open the project tracker: <%= client_project_url(@project.share_token) %>

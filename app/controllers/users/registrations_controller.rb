@@ -14,6 +14,7 @@ module Users
       only: :create
 
     before_action :reject_honeypot, only: :create
+    before_action :protect_demo_account, only: [ :edit, :update, :destroy ]
 
     def destroy
       unless params.dig(:user, :delete_confirmation) == "DELETE"
@@ -25,6 +26,12 @@ module Users
     end
 
     private
+
+    def protect_demo_account
+      return unless current_user&.demo_account?
+
+      redirect_to dashboard_path, alert: "Profile changes are disabled in the demo."
+    end
 
     def reject_honeypot
       head :unprocessable_content if params[:company_website].present?

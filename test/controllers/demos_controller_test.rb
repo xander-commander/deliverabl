@@ -3,27 +3,31 @@ require "test_helper"
 class DemosControllerTest < ActionDispatch::IntegrationTest
   test "demo creates an isolated temporary account and opens the real dashboard" do
     assert_difference("User.where(demo_account: true).count", 2) do
-      assert_difference("Project.count", 3) do
+      assert_difference("Project.count", 5) do
         get demo_dashboard_url
       end
     end
 
-    demo_user = User.where(demo_account: true).joins(:projects).distinct.order(:created_at).last
+    demo_user = User.where(demo_account: true, full_name: "Demo Builder").order(:created_at).last
     assert_redirected_to dashboard_url
     assert demo_user.demo_expires_at.future?
-    assert_equal %w[client_project coop_project personal_project], demo_user.projects.map(&:project_kind).sort
+    assert_in_delta 1.hour.from_now, demo_user.demo_expires_at, 10.seconds
+    assert_equal 4, demo_user.projects.count
+    assert_equal 1, demo_user.shared_projects.count
+    assert_equal 3, demo_user.projects.reject(&:complete?).count
+    assert_equal 1, demo_user.projects.count(&:complete?)
 
     follow_redirect!
     assert_response :success
     assert_select "h1", "Projects"
-    assert_select "article", count: 3
+    assert_select "article", count: 5
     assert_select "a[href='#{new_project_path}']", text: /New project/
   end
 
   test "demo project pages use the real UI while invitations and uploads are disabled" do
     get demo_dashboard_url
     follow_redirect!
-    demo_user = User.where(demo_account: true).joins(:projects).distinct.order(:created_at).last
+    demo_user = User.where(demo_account: true, full_name: "Demo Builder").order(:created_at).last
     project = demo_user.projects.client_project.first
 
     get friendly_project_url(demo_user.username, project.slug)
@@ -38,21 +42,21 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
 
   test "demo changes are private to each temporary user" do
     get demo_dashboard_url
-    first_demo = User.where(demo_account: true).joins(:projects).distinct.order(:created_at).last
+    first_demo = User.where(demo_account: true, full_name: "Demo Builder").order(:created_at).last
     sign_out first_demo
 
     get demo_dashboard_url
-    second_demo = User.where(demo_account: true).joins(:projects).distinct.order(:created_at).last
+    second_demo = User.where(demo_account: true, full_name: "Demo Builder").order(:created_at).last
 
     assert_not_equal first_demo.id, second_demo.id
     assert_not_equal first_demo.username, second_demo.username
-    assert_equal 3, first_demo.projects.count
-    assert_equal 3, second_demo.projects.count
+    assert_equal 4, first_demo.projects.count
+    assert_equal 4, second_demo.projects.count
   end
 
   test "demo co-op shows creator and collaborator attribution on the workspace and tracker" do
     get demo_dashboard_url
-    creator = User.where(demo_account: true).joins(:projects).distinct.order(:created_at).last
+    creator = User.where(demo_account: true, full_name: "Demo Builder").order(:created_at).last
     project = creator.projects.coop_project.first
     collaborator = project.project_memberships.collaborator.first.user
 
@@ -78,5 +82,18 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
 
     get tracker_demo_url
     assert_redirected_to demo_dashboard_url
+  end
+
+  test "demo profile settings and account deletion are blocked" do
+    get demo_dashboard_url
+    demo_user = User.where(demo_account: true, full_name: "Demo Builder").order(:created_at).last
+
+    get edit_user_registration_url
+    assert_redirected_to dashboard_url
+
+    assert_no_difference("User.count") do
+      delete user_registration_url, params: { user: { delete_confirmation: "DELETE" } }
+    end
+    assert_equal demo_user, User.find(demo_user.id)
   end
 end

@@ -4,7 +4,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
   test "should get home" do
     get pages_home_url
     assert_response :success
-    assert_select "title", text: "Deliverabl — Milestone tracking for your projects and clients"
+    assert_select "title", text: "deliverabl — Milestone tracking for your projects and clients"
     assert_select "h1", text: /From idea to done/
     assert_select "a[href='#{demo_dashboard_path}']", text: /Try the interactive demo/
     assert_select "[data-testid='interactive-demo-cta'].demo-cta-motion"
@@ -45,7 +45,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /\$100/
     assert_select "body", text: /client status page.*commenting when you want it/m
     assert_select "body", text: /Subscribe by email/
-    assert_select "body", text: /client projects require the invited client to sign in/
+    assert_select "body", text: /client projects give invited clients a focused view/
     assert_select "body", text: /public link/i, count: 0
     assert_select ".studio-product-chrome", count: 0
     assert_select "section[aria-label='Milestone progress tracker']", count: 1
@@ -64,7 +64,10 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Designer", count: 1
     assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Client", count: 1
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Xander/
-    assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Builder of Deliverabl/
+    assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Xander M\..*Builder of deliverabl/m
+    assert_select "section[aria-labelledby='not-convinced-heading']", text: /Play around with the demo for a day/
+    assert_select "section[aria-labelledby='support-heading']", text: /Contact me directly within the app/
+    assert_select "[data-testid='how-it-works']", text: /personal, co-op, or client.*co-op projects let collaborators/m
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Elena M\./
     assert_select "body", text: /Collab/, count: 0
   end

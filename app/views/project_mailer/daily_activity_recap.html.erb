@@ -1,0 +1,9 @@
+<h1>Daily activity recap for <%= @project.name %></h1>
+<p>Here’s what changed in the last day and who did the work.</p>
+<ul>
+  <% @activities.each do |activity| %>
+    <li><strong><%= activity.user&.display_name || "Someone" %></strong> <%= activity.sentence %> <small>(<%= activity.occurred_at.in_time_zone.strftime("%-I:%M %p %Z") %>)</small></li>
+  <% end %>
+</ul>
+<p><strong><%= @project.progress_percentage %>% complete</strong></p>
+<p><%= link_to "Open the project tracker", client_project_url(@project.share_token) %></p>

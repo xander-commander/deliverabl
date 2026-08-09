@@ -1,4 +1,4 @@
-<% content_for :title, "#{@project.name} | Deliverabl" %>
+<% content_for :title, "#{@project.name} | deliverabl" %>
 
 <section class="internal-shell min-h-screen">
   <%= render "layouts/app_header" %>
@@ -54,7 +54,7 @@
       <div class="space-y-5">
         <% @project.milestones.each_with_index do |milestone, index| %>
           <% status_classes = { "completed" => "border-stone-950 bg-white", "current" => "border-blue-600 bg-blue-100", "upcoming" => "border-stone-200 bg-white" } %>
-          <details class="internal-milestone group overflow-hidden border-2 <%= status_classes.fetch(milestone.status) %>" data-testid="creator-milestone" data-workspace-milestone="<%= milestone.id %>" <%= "open" if milestone.current? %>>
+          <details id="milestone-<%= milestone.id %>" class="internal-milestone group overflow-hidden border-2 <%= status_classes.fetch(milestone.status) %>" data-testid="creator-milestone" data-workspace-milestone="<%= milestone.id %>" <%= "open" if milestone.current? || params[:open_milestone].to_i == milestone.id %>>
             <summary class="flex cursor-pointer list-none items-center justify-between gap-5 p-6 transition hover:bg-white/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200 sm:p-7">
               <div class="min-w-0"><p class="text-sm font-black uppercase tracking-[0.14em] <%= milestone.current? ? "text-orange-700" : milestone.completed? ? "text-stone-950" : "text-stone-500" %>">Milestone <%= index + 1 %> · <%= milestone.status %></p><h2 class="mt-2 truncate text-2xl font-black"><%= milestone.name %></h2></div>
               <div class="flex shrink-0 items-center gap-3"><span class="hidden rounded-full bg-white/80 px-3 py-1.5 text-xs font-black text-stone-600 sm:inline"><%= milestone.milestone_items.count(&:completed?) %>/<%= milestone.milestone_items.size %> done</span><span class="grid size-10 place-items-center rounded-full bg-white text-xl font-black text-stone-500 shadow-sm transition group-open:rotate-180">⌄</span></div>
@@ -104,7 +104,7 @@
               </div>
             </section>
 
-            <% if milestone.screenshots.attached? %><section class="border-t border-black/5 bg-white p-6"><p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Photos and videos</p><div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"><% milestone.screenshots.each do |media| %><% if media.video? %><%= video_tag url_for(media), controls: true, preload: "metadata", class: "aspect-video w-full rounded-xl bg-black object-contain" %><% else %><%= image_tag media, class: "aspect-video w-full rounded-xl object-cover", alt: "#{milestone.name} update" %><% end %><% end %></div></section><% end %>
+            <% if milestone.screenshots.attached? %><section class="border-t border-black/5 bg-white p-6"><p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Images</p><div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"><% milestone.screenshots.each do |media| %><%= image_tag media, class: "aspect-video w-full rounded-xl object-cover", alt: "#{milestone.name} update" %><% end %></div></section><% end %>
 
             <details class="group border-t-2 border-orange-200 bg-orange-50">
               <summary class="flex cursor-pointer list-none items-center justify-between px-6 py-4 font-black text-orange-800 hover:bg-orange-100"><span>✎ Edit milestone details, dates, and uploads</span><span class="text-orange-600 transition group-open:rotate-180">⌄</span></summary>
@@ -113,7 +113,7 @@
                   <label class="text-xs font-bold text-stone-500">Status<%= form.select :status, Milestone.statuses.keys.map { |status| [status.humanize, status] }, {}, class: "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm" %></label>
                   <label class="text-xs font-bold text-stone-500">Due date<%= form.date_field :due_date, class: "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm" %></label>
                   <label class="text-xs font-bold text-stone-500 sm:col-span-2">Milestone title<%= form.text_field :name, required: true, class: "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm" %></label>
-                  <% if current_user.demo_account? %><div class="rounded-xl bg-stone-100 p-3 text-xs font-bold text-stone-500 sm:col-span-2">Uploads are disabled in the demo.</div><% else %><label class="text-xs font-bold text-stone-500 sm:col-span-2">Add photos or videos <%= form.file_field :screenshots, multiple: true, accept: "image/*,video/*", class: "mt-1 block w-full text-xs" %></label><% end %>
+                  <% if current_user.demo_account? %><div class="rounded-xl bg-stone-100 p-3 text-xs font-bold text-stone-500 sm:col-span-2">Uploads are disabled in the demo.</div><% else %><label class="text-xs font-bold text-stone-500 sm:col-span-2">Add images <%= form.file_field :screenshots, multiple: true, accept: "image/*", class: "mt-1 block w-full text-xs" %></label><% end %>
                   <div class="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between"><%= link_to "Delete milestone", project_milestone_path(@project, milestone), data: { turbo_method: :delete, turbo_confirm: "Delete this milestone and its deliverables?" }, class: "text-sm font-bold text-red-600 hover:underline" %><%= form.submit "Save milestone details", class: "cursor-pointer rounded-full bg-orange-600 px-5 py-2.5 text-sm font-bold text-white" %></div>
                 <% end %>
               </div>
@@ -154,9 +154,9 @@
             </div>
           <% end %>
           <% if current_user.demo_account? %><p class="mt-3 rounded-xl bg-stone-100 p-3 text-center text-xs font-bold text-stone-500">Uploads are disabled in the demo.</p><% else %><%= form_with model: @project, class: "mt-4", data: { turbo_frame: "project-workspace" } do |form| %>
-            <%= form.file_field :resources, multiple: true, class: "sr-only", onchange: "if (this.files.length) this.form.requestSubmit()" %>
+            <%= form.file_field :resources, multiple: true, accept: "image/*", class: "sr-only", onchange: "if (this.files.length) this.form.requestSubmit()" %>
             <%= form.label :resources, "Upload project resources", class: "block cursor-pointer rounded-full bg-stone-950 px-4 py-2.5 text-center text-sm font-bold text-white hover:bg-orange-600" %>
-            <p class="mt-2 text-center text-xs text-stone-500">Select one or more files.</p>
+            <p class="mt-2 text-center text-xs text-stone-500">Select one or more images.</p>
           <% end %><% end %>
         </section>
 

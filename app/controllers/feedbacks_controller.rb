@@ -2,7 +2,7 @@ class FeedbacksController < ApplicationController
   before_action :authenticate_user!
 
   def new
-    @feedback = current_user.feedbacks.new(category: params[:category] || :suggestion)
+    @feedback = current_user.feedbacks.new(category: params[:category] || :feedback)
   end
 
   def create

@@ -6,7 +6,7 @@ class PagesController < ApplicationController
   private
 
   def landing_preview_project
-    creator = User.new(full_name: "Xander Builder", username: "xander", email: "xander@example.com")
+    creator = User.new(full_name: "Xander Morgan", username: "xander", email: "xander@example.com")
     project = Project.new(
       name: "Website refresh",
       client_name: "Acme Studio",

@@ -4,7 +4,7 @@
   --font-brand: "Archivo Black", sans-serif;
   --font-handwritten: "Caveat", cursive;
 
-  /* Deliverabl brand: calm cobalt for clarity and trust. */
+  /* deliverabl brand: calm cobalt for clarity and trust. */
   --color-orange-50: #eff6ff;
   --color-orange-100: #dbeafe;
   --color-orange-200: #bfdbfe;
@@ -1440,7 +1440,7 @@ textarea,
   font-weight: 900;
   line-height: 1;
   text-shadow: 0 2px 0 rgb(255 255 255 / 0.8);
-  animation: dollar-fall 4s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+  animation: dollar-fall 3s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
 }
 
 @keyframes dollar-fall {

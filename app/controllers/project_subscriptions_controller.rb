@@ -10,7 +10,7 @@ class ProjectSubscriptionsController < ApplicationController
 
     subscription = project.project_subscriptions.find_or_initialize_by(email: current_user.email.downcase)
     if subscription.save
-      redirect_to client_project_path(project.share_token), notice: "You’ll receive email updates for this project."
+      redirect_to client_project_path(project.share_token), notice: "You’ll receive the daily activity recap for this project."
     else
       redirect_to client_project_path(project.share_token), alert: subscription.errors.full_messages.to_sentence
     end

@@ -102,30 +102,30 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
   test "creator can upload a project resource that the client can view" do
     sign_in users(:one)
     project = projects(:public_website)
-    resource = fixture_file_upload("project-resource.txt", "text/plain")
+    resource = Rack::Test::UploadedFile.new(Rails.root.join("public/icon.png"), "image/png")
 
     patch project_url(project), params: { project: { resources: [ resource ] } }
 
     assert_redirected_to friendly_project_url(project.creator.username, project.slug)
     assert project.reload.resources.attached?
-    patch project_url(project), params: { project: { resources: [ fixture_file_upload("project-resource.txt", "text/plain") ] } }
+    patch project_url(project), params: { project: { resources: [ Rack::Test::UploadedFile.new(Rails.root.join("public/icon.png"), "image/png") ] } }
     assert_equal 2, project.reload.resources.count
     attachment = project.resources.attachments.first
     get project_url(project)
     assert_select "a[href='#{project_project_resource_path(project, attachment)}'][target='_blank']", text: /View/
-    assert_select "button[aria-label='Delete project-resource.txt']"
+    assert_select "button[aria-label='Delete icon.png']"
 
     sign_out users(:one)
     sign_in users(:two)
     get client_project_url(project.share_token)
     assert_response :success
     assert_select "h2", text: "Project resources"
-    assert_select "a[href='#{project_project_resource_path(project, attachment)}'][target='_blank']", text: /project-resource\.txt.*View/m
+    assert_select "a[href='#{project_project_resource_path(project, attachment)}'][target='_blank']", text: /icon\.png.*View/m
     get project_project_resource_url(project, attachment)
     assert_response :success
     assert_select "a[href='#{client_project_path(project.share_token)}']", text: "Back to tracker"
     assert_select "a", text: "Back to project", count: 0
-    assert_select "pre", text: /Example project resource/
+    assert_select "img"
   end
 
   test "an invited user can create projects from the same account" do
@@ -151,8 +151,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Website Refresh"
     assert_select "body", text: /View only/
     assert_select "a[href='#{dashboard_path}']", text: /Back to dashboard/
-    assert_select "form[action='#{client_project_subscriptions_path(project.share_token)}']"
-    assert_select "input[aria-label='Email for project updates']"
+    assert_select "section[aria-labelledby='email-updates-heading']", text: /Daily activity recap.*Once a day/m
     assert_select "body", text: /Project target deadline/
     assert_select "section[aria-label='Milestone progress tracker']"
     assert_select "section[aria-label='Milestone progress tracker']", count: 1
@@ -176,14 +175,15 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_equal users(:two).email, project.project_subscriptions.last.email
   end
 
-  test "project changes email update subscribers" do
+  test "project changes are collected without sending an immediate email" do
     sign_in users(:one)
     project = projects(:public_website)
     project.project_subscriptions.create!(email: "subscriber@example.com")
 
-    assert_enqueued_emails 1 do
+    assert_no_enqueued_emails do
       patch project_url(project), params: { project: { deadline: "2026-12-01" } }
     end
+    assert_equal "updated", project.project_activities.order(:created_at).last.action
   end
 
   test "private project requires the matching client account" do

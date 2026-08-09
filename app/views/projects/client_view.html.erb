@@ -1,11 +1,11 @@
-<% content_for :title, "#{@project.name} status | Deliverabl" %>
+<% content_for :title, "#{@project.name} status | deliverabl" %>
 
 <section class="internal-shell client-tracker-shell min-h-screen text-stone-950">
   <header class="app-header border-b-2 border-stone-950 bg-white/95">
     <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
       <% if user_signed_in? %><%= link_to current_user == @project.creator ? "← Back to project" : "← Back to dashboard", current_user == @project.creator ? friendly_project_path(@project.creator.username, @project.slug) : dashboard_path, class: "internal-secondary-action border-2 border-stone-950 px-4 py-2 text-sm font-black text-stone-950" %><% end %>
-      <%= link_to root_path, aria: { label: "Deliverabl home" } do %><%= render "shared/wordmark" %><% end %>
-      <div class="flex items-center gap-3"><% unless @project.personal_project? %><span class="hidden rounded-full bg-stone-100 px-3 py-1.5 text-xs font-black text-stone-500 sm:inline"><%= @project.client_access_label %></span><% end %><%= link_to current_user.display_name, edit_user_registration_path, class: "max-w-28 truncate text-sm font-bold text-stone-600 sm:max-w-none" %></div>
+      <%= link_to root_path, aria: { label: "deliverabl home" } do %><%= render "shared/wordmark" %><% end %>
+      <div class="flex items-center gap-3"><% unless @project.personal_project? %><span class="hidden rounded-full bg-stone-100 px-3 py-1.5 text-xs font-black text-stone-500 sm:inline"><%= @project.client_access_label %></span><% end %><% unless current_user.demo_account? %><%= link_to current_user.display_name, edit_user_registration_path, class: "max-w-28 truncate text-sm font-bold text-stone-600 sm:max-w-none" %><% end %></div>
     </div>
   </header>
 
@@ -35,12 +35,8 @@
     <% end %>
 
     <% unless @project.personal_project? || current_user == @project.creator %>
-    <section class="internal-callout mt-6 flex flex-col gap-4 border-2 border-stone-950 p-6 sm:flex-row sm:items-center sm:justify-between" aria-labelledby="email-updates-heading">
-      <div><h2 id="email-updates-heading" class="text-lg font-black">Get project updates by email</h2><p class="mt-1 text-base text-stone-600">We’ll email you when this project changes.</p></div>
-      <%= form_with url: client_project_subscriptions_path(@project.share_token), class: "flex w-full max-w-md flex-col gap-2 sm:flex-row" do |form| %>
-        <%= form.email_field :email, value: current_user.email, readonly: true, required: true, class: "min-w-0 flex-1 rounded-full border-2 border-stone-300 bg-stone-50 px-5 py-3 text-base text-stone-600", aria: { label: "Email for project updates" } %>
-        <%= form.submit "Notify me", class: "cursor-pointer rounded-full bg-stone-950 px-6 py-3 text-base font-black text-white shadow-sm hover:bg-orange-600" %>
-      <% end %>
+    <section class="internal-callout mt-6 border-2 border-stone-950 p-6" aria-labelledby="email-updates-heading">
+      <h2 id="email-updates-heading" class="text-lg font-black">Daily activity recap</h2><p class="mt-1 text-base text-stone-600">Once a day, we’ll email you what changed, who did the work, and a link back to this tracker.</p>
     </section>
     <% end %>
 

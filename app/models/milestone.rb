@@ -20,8 +20,8 @@ class Milestone < ApplicationRecord
 
   def screenshots_are_supported_media
     screenshots.each do |media|
-      supported = media.content_type&.start_with?("image/", "video/")
-      errors.add(:screenshots, "must be photos or videos") unless supported
+      supported = media.content_type&.start_with?("image/")
+      errors.add(:screenshots, "must be images") unless supported
       errors.add(:screenshots, "must be smaller than 50 MB") if media.byte_size > 50.megabytes
     end
   end

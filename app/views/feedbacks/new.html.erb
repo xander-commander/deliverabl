@@ -1,4 +1,5 @@
-<% content_for :title, "Suggest a feature | Deliverabl" %>
+<% support_request = @feedback.support? %>
+<% content_for :title, "#{support_request ? 'Request support' : 'Add feedback'} | deliverabl" %>
 
 <section class="internal-shell min-h-screen">
   <%= render "layouts/app_header" %>
@@ -6,15 +7,15 @@
     <%= link_to "← Dashboard", dashboard_path, class: "internal-text-link text-sm font-black" %>
     <div class="internal-panel mt-8 border-2 border-stone-950 bg-white p-6 sm:p-9">
       <span class="grid size-12 place-items-center border-2 border-stone-950 bg-lime-200 text-2xl">✦</span>
-      <p class="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Help shape Deliverabl</p>
-      <h1 class="mt-3 text-4xl font-black tracking-tight">What should we build next?</h1>
-      <p class="mt-3 leading-7 text-stone-600">Share a feature idea, something confusing, or a workflow that could be better. Every message goes directly to the product admin.</p>
+      <p class="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-orange-600"><%= support_request ? "Get help" : "Help shape deliverabl" %></p>
+      <h1 class="mt-3 text-4xl font-black tracking-tight"><%= support_request ? "How can I help?" : "What’s on your mind?" %></h1>
+      <p class="mt-3 leading-7 text-stone-600"><%= support_request ? "Describe what you’re trying to do and where you got stuck." : "Share a suggestion, something confusing, or honest feedback. Every message goes directly to me." %></p>
 
       <%= form_with model: @feedback, class: "mt-8 grid gap-5" do |form| %>
         <% if @feedback.errors.any? %><div class="rounded-xl bg-red-50 p-4 text-sm text-red-700"><%= @feedback.errors.full_messages.to_sentence %></div><% end %>
-        <div><%= form.label :category, class: "text-sm font-bold" %><%= form.select :category, [["Feature suggestion", "suggestion"], ["General feedback", "feedback"]], {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
-        <div><%= form.label :message, "Your idea or feedback", class: "text-sm font-bold" %><%= form.text_area :message, required: true, maxlength: 2_000, rows: 7, placeholder: "It would be useful if…", class: "mt-2 w-full rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" %></div>
-        <%= form.submit "Send to Deliverabl", class: "internal-primary-action cursor-pointer px-6 py-3.5 font-black text-white" %>
+        <%= form.hidden_field :category %>
+        <div><%= form.label :message, support_request ? "Your support message" : "Your feedback", class: "text-sm font-bold" %><%= form.text_area :message, required: true, maxlength: 2_000, rows: 7, placeholder: support_request ? "I need help with…" : "I’d like to suggest…", class: "mt-2 w-full rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" %></div>
+        <%= form.submit support_request ? "Request support" : "Send feedback", class: "internal-primary-action cursor-pointer px-6 py-3.5 font-black text-white" %>
       <% end %>
     </div>
   </main>

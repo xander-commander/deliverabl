@@ -117,10 +117,12 @@ class Project < ApplicationRecord
     milestones.any? && progress_percentage == 100
   end
 
-  def notify_subscribers
-    project_subscriptions.find_each do |subscription|
-      ProjectMailer.with(project: self, email: subscription.email).project_updated.deliver_later
-    end
+  def daily_recap_recipients
+    emails = [ creator.email ]
+    emails.concat(project_memberships.pluck(:email))
+    emails << client_email if client_project?
+    emails.concat(project_subscriptions.pluck(:email))
+    emails.compact_blank.map(&:downcase).uniq
   end
 
   private
@@ -153,6 +155,7 @@ class Project < ApplicationRecord
 
   def resources_are_within_size_limit
     resources.each do |resource|
+      errors.add(:resources, "must be images") unless resource.content_type&.start_with?("image/")
       errors.add(:resources, "must be smaller than 50 MB") if resource.byte_size > 50.megabytes
     end
   end

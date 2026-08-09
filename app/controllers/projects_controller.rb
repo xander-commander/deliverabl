@@ -46,7 +46,6 @@ class ProjectsController < ApplicationController
 
     if updated
       @project.record_activity(current_user, "updated", updated_project_area(attributes, resources), @project.name)
-      @project.notify_subscribers
       redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Project updated successfully."
     else
       render resources.present? ? :show : :edit, status: :unprocessable_content

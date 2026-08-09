@@ -35,12 +35,12 @@ class MilestonesControllerTest < ActionDispatch::IntegrationTest
     sign_out users(:two)
     sign_in users(:one)
     get friendly_project_url(users(:one).username, project.slug)
-    assert_select "[data-testid='work-attribution']", text: /Jamie C\..*added milestone.*Release prep/m
-    assert_select "[data-testid='work-attribution']", text: /Jamie C\..*completed deliverable.*Run QA/m
+    assert_select "[data-testid='work-attribution']", text: /Steve J\..*added milestone.*Release prep/m
+    assert_select "[data-testid='work-attribution']", text: /Steve J\..*completed deliverable.*Run QA/m
 
     get client_project_url(project.share_token)
-    assert_select "body", text: /Project team: Alex M\. and Jamie C\./
-    assert_select "[data-testid='work-attribution']", text: /Jamie C\..*completed deliverable.*Run QA/m
+    assert_select "body", text: /Project team: Alex M\. and Steve J\./
+    assert_select "[data-testid='work-attribution']", text: /Steve J\..*completed deliverable.*Run QA/m
   end
 
   test "creator can rename a milestone deliverable" do
@@ -51,7 +51,7 @@ class MilestonesControllerTest < ActionDispatch::IntegrationTest
 
     patch project_milestone_milestone_item_url(project, milestone, item), params: { milestone_item: { name: "Create polished landing page" } }
 
-    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug, open_milestone: milestone.id, anchor: "milestone-#{milestone.id}")
     assert_equal "Create polished landing page", item.reload.name
   end
 

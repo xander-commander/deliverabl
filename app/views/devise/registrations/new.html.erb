@@ -1,4 +1,4 @@
-<% content_for :title, "Create account | Deliverabl" %>
+<% content_for :title, "Create account | deliverabl" %>
 
 <section class="auth-shell min-h-screen">
   <%= render "devise/shared/brand_header" %>
@@ -34,7 +34,7 @@
             autocomplete: "name",
             required: true,
             maxlength: 100,
-            placeholder: "Jamie Chen",
+            placeholder: "Steve Jobs",
             class: "auth-input mt-2 w-full px-4 py-3.5 text-stone-950 outline-none placeholder:text-stone-400" %>
         </div>
 
@@ -50,7 +50,7 @@
 
         <div>
           <%= f.label :username, class: "text-sm font-semibold text-stone-800" %>
-          <%= f.text_field :username, required: true, minlength: 3, maxlength: 30, pattern: "[a-z0-9_]+", autocomplete: "username", placeholder: "jamie_chen", class: "auth-input mt-2 w-full px-4 py-3.5 text-stone-950 outline-none placeholder:text-stone-400" %>
+          <%= f.text_field :username, required: true, minlength: 3, maxlength: 30, pattern: "[a-z0-9_]+", autocomplete: "username", placeholder: "steve_jobs", class: "auth-input mt-2 w-full px-4 py-3.5 text-stone-950 outline-none placeholder:text-stone-400" %>
           <p class="mt-1 text-xs text-stone-500">Your project links will start with /username. Lowercase letters, numbers, and underscores only.</p>
         </div>
 
@@ -94,7 +94,7 @@
           <%= f.check_box :terms_accepted,
             required: true,
             class: "auth-checkbox mt-1 size-4 shrink-0 border-stone-950 text-blue-600 focus:ring-blue-300" %>
-          <span>I agree to Deliverabl’s Terms and acknowledge the Privacy Policy.</span>
+          <span>I agree to deliverabl’s Terms and acknowledge the Privacy Policy.</span>
         </label>
 
         <%= f.submit "Create account",

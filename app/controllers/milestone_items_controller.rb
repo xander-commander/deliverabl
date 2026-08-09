@@ -8,7 +8,6 @@ class MilestoneItemsController < ApplicationController
     item.position = @milestone.milestone_items.maximum(:position).to_i + 1
     if item.save
       @project.record_activity(current_user, "created", "item", item.name, trackable: item)
-      @project.notify_subscribers
       redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Milestone item added."
     else
       redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: item.errors.full_messages.to_sentence
@@ -19,7 +18,6 @@ class MilestoneItemsController < ApplicationController
     was_complete = @project.complete?
     if @item.update(item_params)
       @project.record_activity(current_user, @item.completed? ? "completed" : "updated", "item", @item.name, trackable: @item)
-      @project.notify_subscribers
       redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "Milestone item updated."
     else
       redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: @item.errors.full_messages.to_sentence
@@ -29,7 +27,6 @@ class MilestoneItemsController < ApplicationController
   def destroy
     @item.destroy!
     @project.record_activity(current_user, "removed", "item", @item.name)
-    @project.notify_subscribers
     redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Milestone item deleted."
   end
 
@@ -53,6 +50,6 @@ class MilestoneItemsController < ApplicationController
   end
 
   def project_location(celebrate: false)
-    friendly_project_path(@project.creator.username, @project.slug, celebrate: ("1" if celebrate))
+    friendly_project_path(@project.creator.username, @project.slug, celebrate: ("1" if celebrate), open_milestone: @milestone.id, anchor: "milestone-#{@milestone.id}")
   end
 end

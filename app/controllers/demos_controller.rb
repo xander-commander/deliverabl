@@ -129,6 +129,21 @@ class DemosController < ApplicationController
     ]
   ).freeze
 
+  COMPLETED_PROJECT = PERSONAL_PROJECT.deep_merge(
+    "project_name" => "Launch customer portal",
+    "context_name" => "Completed project",
+    "project_summary" => "A finished customer portal, from first plan through launch and handoff.",
+    "deadline" => 5.days.ago.to_date.iso8601,
+    "milestones" => PERSONAL_PROJECT["milestones"].map.with_index do |milestone, index|
+      milestone.deep_merge(
+        "status" => "completed",
+        "completed_date" => (12 - index * 2).days.ago.to_date.iso8601,
+        "target_date" => "",
+        "items" => milestone["items"].map { |item| item.merge("completed" => true) }
+      )
+    end
+  ).freeze
+
   before_action :load_demo, only: [ :show, :update, :tracker ]
 
   def dashboard
@@ -137,10 +152,13 @@ class DemosController < ApplicationController
       return
     end
 
-    User.where(demo_account: true).where("demo_expires_at < ?", Time.current).destroy_all
-    demo_user = create_demo_user
-    demo_collaborator = create_demo_collaborator(demo_user)
-    seed_real_demo_projects(demo_user, demo_collaborator)
+    CleanupExpiredDemoAccountsJob.perform_now
+    demo_user = nil
+    User.transaction do
+      demo_user = create_demo_user
+      demo_collaborator = create_demo_collaborator(demo_user)
+      seed_real_demo_projects(demo_user, demo_collaborator)
+    end
     sign_in(demo_user)
     redirect_to dashboard_path, notice: "Welcome to your private demo workspace. Invitations and uploads are disabled."
   end
@@ -177,56 +195,85 @@ class DemosController < ApplicationController
       password: SecureRandom.base64(32),
       terms_accepted: "1",
       demo_account: true,
-      demo_expires_at: 4.hours.from_now
+      demo_expires_at: 1.hour.from_now
     )
   end
 
   def create_demo_collaborator(owner)
-    User.create!(
+    collaborator = User.new(
       full_name: "Maya Chen",
       username: "#{owner.username}_maya",
       email: "maya-#{owner.id}@example.test",
       time_zone: owner.time_zone,
-      password: SecureRandom.base64(32),
-      terms_accepted: "1",
+      encrypted_password: owner.encrypted_password,
+      terms_accepted_at: Time.current,
+      terms_version: User::CURRENT_TERMS_VERSION,
       demo_account: true,
       demo_expires_at: owner.demo_expires_at
     )
+    collaborator.save!(validate: false)
+    collaborator
   end
 
   def seed_real_demo_projects(user, collaborator)
     [ [ PERSONAL_PROJECT, :personal_project ], [ COOP_PROJECT, :coop_project ], [ CLIENT_PROJECT, :client_project ] ].each do |source, kind|
-      project = user.projects.create!(
-        name: source["project_name"],
-        client_name: source["context_name"],
-        project_kind: kind,
-        role_type: source["role_type"],
-        deadline: source["deadline"]
-      )
-      if kind == :coop_project
-        project.project_memberships.create!(user: collaborator, email: collaborator.email, role: :collaborator)
-      end
-      project.project_notes.create!(user: user, body: "Demo notes are saved here just like they are in a real project.")
-      source["milestones"].each_with_index do |milestone_data, index|
-        milestone = project.milestones.create!(
-          name: milestone_data["name"],
-          status: milestone_data["status"] == "later" ? :upcoming : milestone_data["status"],
-          due_date: milestone_data["target_date"].presence,
-          completed_at: milestone_data["completed_date"].presence,
-          position: index + 1
-        )
-        milestone_actor = kind == :coop_project && index.odd? ? collaborator : user
-        milestone_action = milestone.completed? ? "completed" : "created"
-        project.record_activity(milestone_actor, milestone_action, "milestone", milestone.name, trackable: milestone, occurred_at: (10 - index).days.ago)
-        milestone_data["items"].each_with_index do |item_data, item_index|
-          item = milestone.milestone_items.create!(name: item_data["name"], completed: item_data["completed"], position: item_index + 1)
-          item_actor = kind == :coop_project && (index + item_index).odd? ? collaborator : user
-          item_action = item.completed? ? "completed" : "created"
-          project.record_activity(item_actor, item_action, "item", item.name, trackable: item, occurred_at: (9 - index).days.ago + item_index.hours)
-        end
-      end
-      project.record_activity(user, "created", "project", project.name)
+      seed_demo_project(user, source, kind, collaborator: collaborator)
     end
+
+    seed_demo_project(user, COMPLETED_PROJECT, :personal_project)
+    shared_source = COOP_PROJECT.deep_merge(
+      "project_name" => "Community marketplace",
+      "context_name" => "Shared with you",
+      "project_summary" => "A collaborative marketplace build owned by Maya, with you helping on product delivery."
+    )
+    seed_demo_project(collaborator, shared_source, :coop_project, collaborator: user)
+  end
+
+  def seed_demo_project(owner, source, kind, collaborator: nil)
+    project = owner.projects.create!(
+      name: source["project_name"],
+      client_name: source["context_name"],
+      project_kind: kind,
+      role_type: source["role_type"],
+      deadline: source["deadline"]
+    )
+    if kind == :coop_project && collaborator
+      project.project_memberships.create!(user: collaborator, email: collaborator.email, role: :collaborator)
+    end
+    project.project_notes.create!(user: owner, body: "Demo notes are saved here just like they are in a real project.")
+    source["milestones"].each_with_index do |milestone_data, index|
+      milestone = project.milestones.create!(
+        name: milestone_data["name"],
+        status: milestone_data["status"] == "later" ? :upcoming : milestone_data["status"],
+        due_date: milestone_data["target_date"].presence,
+        completed_at: milestone_data["completed_date"].presence,
+        position: index + 1
+      )
+      milestone_actor = kind == :coop_project && collaborator && index.odd? ? collaborator : owner
+      milestone_action = milestone.completed? ? "completed" : "created"
+      project.record_activity(milestone_actor, milestone_action, "milestone", milestone.name, trackable: milestone, occurred_at: (10 - index).days.ago)
+      extra_items = realistic_demo_items(kind, index, completed: milestone_data["status"] == "completed")
+      (milestone_data["items"] + extra_items).each_with_index do |item_data, item_index|
+        item = milestone.milestone_items.create!(name: item_data["name"], completed: item_data["completed"], position: item_index + 1)
+        item_actor = kind == :coop_project && collaborator && (index + item_index).odd? ? collaborator : owner
+        item_action = item.completed? ? "completed" : "created"
+        project.record_activity(item_actor, item_action, "item", item.name, trackable: item, occurred_at: (9 - index).days.ago + item_index.hours)
+      end
+    end
+    project.record_activity(owner, "created", "project", project.name)
+    project
+  end
+
+  def realistic_demo_items(kind, index, completed: false)
+    names = case kind
+    when :client_project
+      [ "Confirm stakeholder sign-off", "Document the client decision", "Share a progress update" ]
+    when :coop_project
+      [ "Confirm the owner", "Review the handoff together", "Record the team decision" ]
+    else
+      [ "Review the acceptance criteria", "Document what changed", "Plan the next step" ]
+    end
+    names.map.with_index { |name, item_index| { "name" => "#{name} · phase #{index + 1}", "completed" => completed || index.zero? || item_index.zero? && index == 1 } }
   end
 
   def load_demo

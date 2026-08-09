@@ -36,7 +36,6 @@ class ProjectResourcesController < ApplicationController
 
   def preview_kind
     return :image if @resource.image?
-    return :video if @resource.video?
     return :audio if @resource.audio?
     return :pdf if @resource.content_type == "application/pdf"
     return :docx if @resource.content_type == DOCX_CONTENT_TYPE

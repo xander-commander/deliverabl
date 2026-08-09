@@ -10,6 +10,12 @@ class ProjectMailer < ApplicationMailer
     mail(to: params[:email], subject: "New update for #{@project.name}")
   end
 
+  def daily_activity_recap
+    @project = params[:project]
+    @activities = params[:activities]
+    mail(to: params[:email], subject: "Daily activity recap for #{@project.name}")
+  end
+
   def milestone_comment_added
     @project = params[:project]
     @comment = params[:comment]
