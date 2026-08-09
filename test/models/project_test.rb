@@ -33,4 +33,26 @@ class ProjectTest < ActiveSupport::TestCase
     assert_includes duplicate.errors[:name], "is already in use in your workspace"
     assert another_user_project.valid?
   end
+
+  test "project materials allow at most five images and one pdf" do
+    project = users(:one).projects.build(name: "Material limits", project_kind: :personal_project)
+    6.times do |index|
+      project.resources.attach(io: StringIO.new("image"), filename: "image-#{index}.png", content_type: "image/png")
+    end
+    2.times do |index|
+      project.resources.attach(io: StringIO.new("pdf"), filename: "brief-#{index}.pdf", content_type: "application/pdf")
+    end
+
+    assert_not project.valid?
+    assert_includes project.errors[:resources], "can include at most 5 images per project"
+    assert_includes project.errors[:resources], "can include at most 1 PDF per project"
+  end
+
+  test "project link must use http or https" do
+    project = projects(:public_website)
+    project.resource_url = "javascript:alert(1)"
+
+    assert_not project.valid?
+    assert_includes project.errors[:resource_url], "must start with http:// or https://"
+  end
 end

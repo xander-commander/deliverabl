@@ -1,4 +1,6 @@
 class Milestone < ApplicationRecord
+  SCREENSHOT_TYPES = Project::MATERIAL_IMAGE_TYPES
+  SCREENSHOT_MAX_SIZE = Project::MATERIAL_MAX_SIZE
   belongs_to :project, inverse_of: :milestones, touch: true
   has_many :milestone_items, -> { order(:position, :created_at) }, dependent: :destroy, inverse_of: :milestone
   has_many :milestone_comments, -> { order(:created_at) }, dependent: :destroy, inverse_of: :milestone
@@ -20,9 +22,8 @@ class Milestone < ApplicationRecord
 
   def screenshots_are_supported_media
     screenshots.each do |media|
-      supported = media.content_type&.start_with?("image/")
-      errors.add(:screenshots, "must be images") unless supported
-      errors.add(:screenshots, "must be smaller than 50 MB") if media.byte_size > 50.megabytes
+      errors.add(:screenshots, "must be a JPEG, PNG, or WebP image") unless SCREENSHOT_TYPES.include?(media.content_type)
+      errors.add(:screenshots, "must be 10 MB or smaller") if media.byte_size > SCREENSHOT_MAX_SIZE
     end
   end
 end

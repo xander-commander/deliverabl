@@ -113,7 +113,7 @@
                   <label class="text-xs font-bold text-stone-500">Status<%= form.select :status, Milestone.statuses.keys.map { |status| [status.humanize, status] }, {}, class: "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm" %></label>
                   <label class="text-xs font-bold text-stone-500">Due date<%= form.date_field :due_date, class: "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm" %></label>
                   <label class="text-xs font-bold text-stone-500 sm:col-span-2">Milestone title<%= form.text_field :name, required: true, class: "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm" %></label>
-                  <% if current_user.demo_account? %><div class="rounded-xl bg-stone-100 p-3 text-xs font-bold text-stone-500 sm:col-span-2">Uploads are disabled in the demo.</div><% else %><label class="text-xs font-bold text-stone-500 sm:col-span-2">Add images <%= form.file_field :screenshots, multiple: true, accept: "image/*", class: "mt-1 block w-full text-xs" %></label><% end %>
+                  <% if current_user.demo_account? %><div class="rounded-xl bg-stone-100 p-3 text-xs font-bold text-stone-500 sm:col-span-2">Uploads are disabled in the demo.</div><% else %><label class="text-xs font-bold text-stone-500 sm:col-span-2">Add images <%= form.file_field :screenshots, multiple: true, accept: ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp", class: "mt-1 block w-full text-xs" %><span class="mt-1 block font-normal">JPEG, PNG, or WebP only. Maximum 10 MB each. Video uploads are not supported.</span></label><% end %>
                   <div class="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between"><%= link_to "Delete milestone", project_milestone_path(@project, milestone), data: { turbo_method: :delete, turbo_confirm: "Delete this milestone and its deliverables?" }, class: "text-sm font-bold text-red-600 hover:underline" %><%= form.submit "Save milestone details", class: "cursor-pointer rounded-full bg-orange-600 px-5 py-2.5 text-sm font-bold text-white" %></div>
                 <% end %>
               </div>
@@ -142,9 +142,11 @@
         <% end %>
         <section class="internal-side-panel border-2 border-stone-950 bg-white p-5">
           <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Project resources</p>
+          <% if @project.errors[:resources].any? %><div class="mt-3 border-2 border-red-800 bg-red-100 p-3 text-xs font-bold text-red-900" role="alert"><%= @project.errors[:resources].to_sentence %></div><% end %>
+          <% if @project.resource_url.present? %><%= link_to @project.resource_url, @project.resource_url, target: "_blank", rel: "noopener noreferrer", class: "mt-4 flex items-center justify-between gap-2 border-2 border-stone-950 bg-lime-100 px-4 py-3 text-sm font-black" do %><span class="truncate">Project link</span><span class="shrink-0">Open ↗</span><% end %><% end %>
           <% if @project.resources.attached? %>
             <div class="mt-4 grid gap-2">
-              <% @project.resources.each do |resource| %>
+              <% @project.resources.select(&:persisted?).each do |resource| %>
                 <div class="flex min-w-0 items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm font-bold text-stone-700">
                   <span class="min-w-0 flex-1 truncate"><%= resource.filename %></span>
                   <%= link_to "View ↗", project_project_resource_path(@project, resource), target: "_blank", rel: "noopener", class: "shrink-0 text-orange-700 hover:underline" %>
@@ -154,9 +156,9 @@
             </div>
           <% end %>
           <% if current_user.demo_account? %><p class="mt-3 rounded-xl bg-stone-100 p-3 text-center text-xs font-bold text-stone-500">Uploads are disabled in the demo.</p><% else %><%= form_with model: @project, class: "mt-4", data: { turbo_frame: "project-workspace" } do |form| %>
-            <%= form.file_field :resources, multiple: true, accept: "image/*", class: "sr-only", onchange: "if (this.files.length) this.form.requestSubmit()" %>
+            <%= form.file_field :resources, multiple: true, accept: ".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf", class: "sr-only", onchange: "if (this.files.length) this.form.requestSubmit()" %>
             <%= form.label :resources, "Upload project resources", class: "block cursor-pointer rounded-full bg-stone-950 px-4 py-2.5 text-center text-sm font-bold text-white hover:bg-orange-600" %>
-            <p class="mt-2 text-center text-xs text-stone-500">Select one or more images.</p>
+            <p class="mt-2 text-center text-xs leading-5 text-stone-500">JPEG, PNG, or WebP images and PDF documents only. Up to 5 images, 1 PDF, and 10 MB per file.</p>
           <% end %><% end %>
         </section>
 
@@ -187,7 +189,7 @@
         <% end %>
         <% else %><section class="internal-callout border-2 border-stone-950 p-5"><p class="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Private workspace</p><p class="mt-3 text-sm leading-6 text-stone-700">This is an individual project. Change its type in project settings to Co-op or Client when you are ready to invite someone.</p><%= link_to "Change project type", edit_project_path(@project, highlight: "project_type", anchor: "change-project-type"), class: "mt-4 inline-flex text-sm font-bold text-orange-700 hover:underline", data: { turbo_frame: "_top" } %></section><% end %>
 
-        <% if @project.project_activities.any? %><section class="internal-side-panel border-2 border-stone-950 bg-white p-5"><p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Activity</p><div class="mt-4 grid gap-3"><% @project.project_activities.limit(20).each do |activity| %><% local_time = activity.occurred_at.in_time_zone %><p class="text-sm leading-5 text-stone-700"><span class="font-bold"><%= activity.user&.display_name || "Someone" %></span> <%= activity.sentence %><span class="block text-xs text-stone-500"><%= local_time.strftime("%B %-d, %Y at %-I:%M %p %Z") %></span></p><% end %></div></section><% end %>
+        <% if @project.project_activities.any? %><section class="internal-side-panel border-2 border-stone-950 bg-white p-5"><p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Activity</p><div class="mt-4 grid gap-3"><% @project.project_activities.first(20).each do |activity| %><% local_time = activity.occurred_at.in_time_zone %><p class="text-sm leading-5 text-stone-700"><span class="font-bold"><%= activity.user&.display_name || "Someone" %></span> <%= activity.sentence %><span class="block text-xs text-stone-500"><%= local_time.strftime("%B %-d, %Y at %-I:%M %p %Z") %></span></p><% end %></div></section><% end %>
 
       </aside>
     </div>

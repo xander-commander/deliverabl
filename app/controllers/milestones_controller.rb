@@ -46,7 +46,6 @@ class MilestonesController < ApplicationController
     @project = current_user.accessible_projects.find(params[:project_id])
     unless @project.creator == current_user || @project.collaborator?(current_user)
       redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "You have view-only access to this project."
-      return
     end
   end
 
@@ -59,6 +58,7 @@ class MilestonesController < ApplicationController
   end
 
   def project_location(celebrate: false)
-    friendly_project_path(@project.creator.username, @project.slug, celebrate: ("1" if celebrate))
+    keep_open = @milestone&.persisted?
+    friendly_project_path(@project.creator.username, @project.slug, celebrate: ("1" if celebrate), open_milestone: (@milestone.id if keep_open), anchor: ("milestone-#{@milestone.id}" if keep_open))
   end
 end

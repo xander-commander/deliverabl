@@ -50,6 +50,10 @@ class MilestoneItemsController < ApplicationController
   end
 
   def project_location(celebrate: false)
+    if params[:return_to] == "tracker"
+      return client_project_path(@project.share_token, selected_milestone: @milestone.id)
+    end
+
     friendly_project_path(@project.creator.username, @project.slug, celebrate: ("1" if celebrate), open_milestone: @milestone.id, anchor: "milestone-#{@milestone.id}")
   end
 end

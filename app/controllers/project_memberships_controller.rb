@@ -1,7 +1,7 @@
 class ProjectMembershipsController < ApplicationController
   before_action :authenticate_user!
   before_action :set_project
-  before_action :set_membership, only: [:update, :destroy]
+  before_action :set_membership, only: [ :update, :destroy ]
 
   def create
     if current_user.demo_account?
@@ -9,7 +9,7 @@ class ProjectMembershipsController < ApplicationController
       return
     end
 
-    membership = @project.project_memberships.new(membership_params)
+    membership = @project.project_memberships.new(email: membership_email, role: membership_role)
     if membership.save
       @project.record_activity(current_user, "invited", membership.role, membership.email)
       ProjectMailer.with(project: @project, email: membership.email).client_invitation.deliver_later
@@ -20,7 +20,7 @@ class ProjectMembershipsController < ApplicationController
   end
 
   def update
-    if @membership.update(membership_params.slice(:role))
+    if @membership.update(role: membership_role)
       @project.record_activity(current_user, "changed access for", @membership.role, @membership.email)
       redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Access updated."
     else
@@ -45,7 +45,14 @@ class ProjectMembershipsController < ApplicationController
     @membership = @project.project_memberships.find(params[:id])
   end
 
-  def membership_params
-    params.require(:project_membership).permit(:email, :role)
+  def membership_email
+    params.require(:project_membership).require(:email).to_s
+  end
+
+  def membership_role
+    role = params.require(:project_membership).require(:role).to_s
+    raise ActionController::BadRequest, "Invalid project access level" unless ProjectMembership.roles.key?(role)
+
+    role
   end
 end

@@ -38,14 +38,6 @@ class User < ApplicationRecord
     [ parts.first, ("#{parts.last.first}." if parts.many?) ].compact.join(" ")
   end
 
-  def invited_user?
-    project_membership_roles.exists?
-  end
-
-  def creator?
-    projects.exists?
-  end
-
   def accessible_projects
     return Project.all if admin?
 
@@ -58,10 +50,6 @@ class User < ApplicationRecord
   end
 
   private
-
-  def project_membership_roles
-    ProjectMembership.where("user_id = ? OR lower(email) = ?", id, email.to_s.downcase)
-  end
 
   def normalize_username
     self.username = username.to_s.strip.downcase

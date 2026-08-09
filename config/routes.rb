@@ -1,9 +1,7 @@
 Rails.application.routes.draw do
-  get "pages/home"
   get "dashboard", to: "dashboard#index", as: :dashboard
   get "demo/dashboard", to: "demos#dashboard", as: :demo_dashboard
-  delete "demo/projects/:type", to: "demos#destroy_project", as: :demo_project
-  resource :demo, only: [ :show, :update ] do
+  resource :demo, only: :show do
     get :tracker
   end
   devise_for :users, controllers: { registrations: "users/registrations" }

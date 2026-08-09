@@ -1,5 +1,10 @@
 class Project < ApplicationRecord
   GIG_PLATFORMS = [ "Upwork", "Fiverr", "Toptal", "Freelancer.com", "Contra", "Other" ].freeze
+  MATERIAL_IMAGE_TYPES = %w[image/jpeg image/png image/webp].freeze
+  MATERIAL_PDF_TYPE = "application/pdf"
+  MATERIAL_MAX_SIZE = 10.megabytes
+  MATERIAL_MAX_IMAGES = 5
+  MATERIAL_MAX_PDFS = 1
 
   belongs_to :creator, class_name: "User", inverse_of: :projects
   has_many :milestones, -> { order(:position, :created_at) }, dependent: :destroy, inverse_of: :project
@@ -22,8 +27,10 @@ class Project < ApplicationRecord
   validates :gig_platform, presence: true, if: :gig_platform?
   validates :other_role, presence: true, if: :other?
   validates :client_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
+  validates :resource_url, length: { maximum: 2_048 }, allow_blank: true
   validates :share_token, presence: true, uniqueness: true
-  validate :resources_are_within_size_limit
+  validate :resource_url_is_http
+  validate :resources_are_supported
   validate :project_name_available
 
   before_validation :ensure_share_token
@@ -56,13 +63,22 @@ class Project < ApplicationRecord
   end
 
   def comments_enabled?
-    project_memberships.where(role: [ :commenter, :collaborator ]).exists? || client_email.present? && view_and_comment?
+    member_can_comment = if project_memberships.loaded?
+      project_memberships.any? { |membership| membership.commenter? || membership.collaborator? }
+    else
+      project_memberships.where(role: [ :commenter, :collaborator ]).exists?
+    end
+    member_can_comment || client_email.present? && view_and_comment?
   end
 
   def membership_for(user)
     return unless user
 
-    project_memberships.find { |membership| membership.user_id == user.id || membership.email.casecmp?(user.email) }
+    if project_memberships.loaded?
+      project_memberships.find { |membership| membership.user_id == user.id || membership.email.casecmp?(user.email) }
+    else
+      project_memberships.find_by("user_id = ? OR lower(email) = ?", user.id, user.email.downcase)
+    end
   end
 
   def collaborator?(user)
@@ -94,10 +110,6 @@ class Project < ApplicationRecord
     project_team.map(&:display_name).to_sentence
   end
 
-  def invited_account_created?
-    client_email.present? && User.exists?([ "lower(email) = ?", client_email.downcase ])
-  end
-
   def progress_percentage
     return 0 if milestones.empty?
 
@@ -119,9 +131,9 @@ class Project < ApplicationRecord
 
   def daily_recap_recipients
     emails = [ creator.email ]
-    emails.concat(project_memberships.pluck(:email))
+    emails.concat(project_memberships.loaded? ? project_memberships.map(&:email) : project_memberships.pluck(:email))
     emails << client_email if client_project?
-    emails.concat(project_subscriptions.pluck(:email))
+    emails.concat(project_subscriptions.loaded? ? project_subscriptions.map(&:email) : project_subscriptions.pluck(:email))
     emails.compact_blank.map(&:downcase).uniq
   end
 
@@ -153,10 +165,30 @@ class Project < ApplicationRecord
     self.gig_platform = nil
   end
 
-  def resources_are_within_size_limit
+  def resource_url_is_http
+    return if resource_url.blank?
+
+    uri = URI.parse(resource_url)
+    errors.add(:resource_url, "must start with http:// or https://") unless uri.is_a?(URI::HTTP) && uri.host.present?
+  rescue URI::InvalidURIError
+    errors.add(:resource_url, "must be a valid web address")
+  end
+
+  def resources_are_supported
+    images = resources.count { |resource| MATERIAL_IMAGE_TYPES.include?(resource.content_type) }
+    pdfs = resources.count { |resource| resource.content_type == MATERIAL_PDF_TYPE }
+
     resources.each do |resource|
-      errors.add(:resources, "must be images") unless resource.content_type&.start_with?("image/")
-      errors.add(:resources, "must be smaller than 50 MB") if resource.byte_size > 50.megabytes
+      unless MATERIAL_IMAGE_TYPES.include?(resource.content_type) || resource.content_type == MATERIAL_PDF_TYPE
+        message = resource.filename.extension_without_delimiter.to_s.casecmp?("docx") ?
+          "must be a PDF. Convert your Word document to PDF, then try again." :
+          "must be a JPEG, PNG, WebP, or PDF"
+        errors.add(:resources, message)
+      end
+      errors.add(:resources, "must be 10 MB or smaller") if resource.byte_size > MATERIAL_MAX_SIZE
     end
+
+    errors.add(:resources, "can include at most 5 images per project") if images > MATERIAL_MAX_IMAGES
+    errors.add(:resources, "can include at most 1 PDF per project") if pdfs > MATERIAL_MAX_PDFS
   end
 end

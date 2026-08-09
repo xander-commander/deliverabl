@@ -12,7 +12,7 @@ class MilestonesControllerTest < ActionDispatch::IntegrationTest
       post project_milestone_milestone_items_url(project, milestone), params: { milestone_item: { name: "Deploy production" } }
     end
     patch project_milestone_url(project, milestone), params: { milestone: { name: "Production launch", status: "current" } }
-    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug, open_milestone: milestone.id, anchor: "milestone-#{milestone.id}")
     assert milestone.reload.current?
     assert_equal "Production launch", milestone.name
     assert_equal milestone, project.project_activities.find_by(trackable: milestone).trackable
@@ -64,9 +64,39 @@ class MilestonesControllerTest < ActionDispatch::IntegrationTest
     patch project_milestone_url(project, milestone), params: { milestone: { status: "completed" } }
 
     assert project.reload.complete?
-    assert_redirected_to friendly_project_url(project.creator.username, project.slug, celebrate: "1")
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug, celebrate: "1", open_milestone: milestone.id, anchor: "milestone-#{milestone.id}")
     follow_redirect!
     assert_select "[data-controller='celebration'].dollar-celebration", count: 1
     assert_select "[role='status']", text: /Project complete! You did it\./
+    assert_select "details#milestone-#{milestone.id}[open]"
+  end
+
+  test "collaborator checks off an item from the tracker without leaving it" do
+    project = projects(:public_website)
+    project.project_memberships.find_by!(user: users(:two)).update!(role: :collaborator)
+    milestone = milestones(:authentication)
+    item = milestone_items(:login)
+    sign_in users(:two)
+
+    get client_project_url(project.share_token)
+    assert_select "turbo-frame#project-tracker form[data-turbo-frame='project-tracker'] button[aria-label='Mark Build login flow complete']"
+
+    patch project_milestone_milestone_item_url(project, milestone, item), params: { milestone_item: { completed: true }, return_to: "tracker" }
+
+    assert item.reload.completed?
+    assert_redirected_to client_project_url(project.share_token, selected_milestone: milestone.id)
+  end
+
+  test "viewers cannot check off tracker items" do
+    project = projects(:public_website)
+    milestone = milestones(:authentication)
+    item = milestone_items(:login)
+    sign_in users(:two)
+
+    get client_project_url(project.share_token)
+    assert_select "button[aria-label='Mark Build login flow complete']", count: 0
+
+    patch project_milestone_milestone_item_url(project, milestone, item), params: { milestone_item: { completed: true }, return_to: "tracker" }
+    assert_not item.reload.completed?
   end
 end

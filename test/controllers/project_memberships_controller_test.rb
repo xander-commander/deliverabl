@@ -20,4 +20,15 @@ class ProjectMembershipsControllerTest < ActionDispatch::IntegrationTest
       delete project_project_membership_url(project, membership)
     end
   end
+
+  test "rejects unknown project access levels" do
+    sign_in users(:one)
+    project = projects(:public_website)
+
+    assert_no_difference("ProjectMembership.count") do
+      post project_project_memberships_url(project), params: { project_membership: { email: "intruder@example.com", role: "owner" } }
+    end
+
+    assert_response :bad_request
+  end
 end

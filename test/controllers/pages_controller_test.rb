@@ -2,7 +2,7 @@ require "test_helper"
 
 class PagesControllerTest < ActionDispatch::IntegrationTest
   test "should get home" do
-    get pages_home_url
+    get root_url
     assert_response :success
     assert_select "title", text: "deliverabl — Milestone tracking for your projects and clients"
     assert_select "h1", text: /From idea to done/
@@ -65,7 +65,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Client", count: 1
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Xander/
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Xander M\..*Builder of deliverabl/m
-    assert_select "section[aria-labelledby='not-convinced-heading']", text: /Play around with the demo for a day/
+    assert_select "section[aria-labelledby='not-convinced-heading']", count: 0
     assert_select "section[aria-labelledby='support-heading']", text: /Contact me directly within the app/
     assert_select "[data-testid='how-it-works']", text: /personal, co-op, or client.*co-op projects let collaborators/m
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Elena M\./

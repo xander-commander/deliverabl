@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_07_000009) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_09_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -151,6 +151,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_07_000009) do
     t.string "name", null: false
     t.string "other_role"
     t.integer "project_kind", default: 0, null: false
+    t.string "resource_url", limit: 2048
     t.integer "role_type", default: 0, null: false
     t.string "share_token", null: false
     t.string "slug", null: false
@@ -182,6 +183,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_07_000009) do
     t.datetime "updated_at", null: false
     t.string "username", null: false
     t.index "lower((username)::text)", name: "index_users_on_lower_username", unique: true
+    t.index ["demo_account", "demo_expires_at"], name: "index_users_on_demo_account_and_demo_expires_at"
     t.index ["demo_account"], name: "index_users_on_demo_account"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true

@@ -128,6 +128,31 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "img"
   end
 
+  test "project materials reject Word documents with conversion guidance" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    docx = Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/project-resource.txt"), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", false, original_filename: "brief.docx")
+
+    assert_no_difference("project.resources.count") do
+      patch project_url(project), params: { project: { resources: [ docx ] } }
+    end
+
+    assert_response :unprocessable_content
+    assert_select "[role='alert']", text: /Convert your Word document to PDF, then try again/
+  end
+
+  test "creator can save a project link visible on the tracker" do
+    sign_in users(:one)
+    project = projects(:public_website)
+
+    patch project_url(project), params: { project: { resource_url: "https://example.com/prototype" } }
+
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+    assert_equal "https://example.com/prototype", project.reload.resource_url
+    get client_project_url(project.share_token)
+    assert_select "a[href='https://example.com/prototype'][target='_blank']", text: /Project link.*Open/m
+  end
+
   test "an invited user can create projects from the same account" do
     sign_in users(:two)
     get new_project_url
@@ -161,6 +186,20 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-label='Milestone progress tracker']", text: /Project target.*September 18, 2026/m
     assert_select "body", text: /Milestone 1/
     assert_select "body", text: /Completed on/
+  end
+
+  test "repeated tracker views do not write the last-viewed timestamp on every request" do
+    project = projects(:public_website)
+    sign_in users(:two)
+
+    get client_project_url(project.share_token)
+    first_viewed_at = project.reload.client_last_viewed_at
+
+    travel 1.minute do
+      get client_project_url(project.share_token)
+    end
+
+    assert_equal first_viewed_at, project.reload.client_last_viewed_at
   end
 
   test "only an authorized signed-in user can subscribe to project updates" do

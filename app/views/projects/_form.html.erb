@@ -16,6 +16,7 @@
     <div><%= form.label :role_type, "Your role", class: "text-sm font-bold" %><%= form.select :role_type, Project.role_types.keys.map { |key| [key.humanize, key] }, {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
     <div><%= form.label :other_role, "Other role (if applicable)", class: "text-sm font-bold" %><%= form.text_field :other_role, placeholder: "Copywriter, strategist…", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
     <div><%= form.label :deadline, class: "text-sm font-bold" %><%= form.date_field :deadline, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
+    <div><%= form.label :resource_url, "Project link (optional)", class: "text-sm font-bold" %><%= form.url_field :resource_url, placeholder: "https://example.com/project", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %><p class="mt-1 text-xs text-stone-500">Paste a website, prototype, repository, or other project link.</p></div>
     <div class="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3"><p class="text-sm font-bold">Private by default</p><p class="mt-1 text-xs leading-5 text-stone-500"><%= project.personal_project? ? "Only you can access this project." : "Only you and the client you invite can access this project." %></p></div>
   </div>
 

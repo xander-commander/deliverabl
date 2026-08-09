@@ -2,14 +2,16 @@ class ProjectsController < ApplicationController
   LAUNCH_PROJECT_KINDS = %w[personal_project client_project coop_project].freeze
   before_action :authenticate_user!, except: [ :client_view, :client_signup ]
   before_action :set_project, only: [ :show, :edit, :update, :destroy, :send_to_client ]
-  before_action :set_shared_project, only: [ :client_view, :client_signup ]
+  before_action :load_project_workspace, only: :show
+  before_action :set_shared_project, only: :client_view
+  before_action :set_shared_project_for_signup, only: :client_signup
 
   def show
   end
 
   def friendly
     creator = User.find_by!("lower(username) = ?", params[:username].to_s.downcase)
-    @project = current_user.accessible_projects.with_attached_resources.includes({ project_memberships: :user }, { project_activities: :user }, { project_notes: :user }, milestones: [ :milestone_items, :screenshots_attachments, { milestone_comments: :user } ]).find_by!(creator: creator, slug: params[:project_slug])
+    @project = project_workspace_scope(current_user.accessible_projects).find_by!(creator: creator, slug: params[:project_slug])
     render :show
   end
 
@@ -41,13 +43,15 @@ class ProjectsController < ApplicationController
       redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "Uploads are disabled in the demo."
       return
     end
-    updated = @project.update(attributes)
-    updated &&= @project.resources.attach(resources).present? if resources.present?
+    @project.assign_attributes(attributes)
+    @project.resources.attach(resources) if resources.present?
+    updated = @project.save
 
     if updated
       @project.record_activity(current_user, "updated", updated_project_area(attributes, resources), @project.name)
       redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Project updated successfully."
     else
+      reload_project_workspace_with_resource_errors if resources.present?
       render resources.present? ? :show : :edit, status: :unprocessable_content
     end
   end
@@ -98,7 +102,9 @@ class ProjectsController < ApplicationController
       session[:user_return_to] = request.fullpath
       render :private_access, status: :unauthorized
     else
-      @project.update_column(:client_last_viewed_at, Time.current) if current_user != @project.creator
+      if current_user != @project.creator && (@project.client_last_viewed_at.nil? || @project.client_last_viewed_at < 15.minutes.ago)
+        @project.update_column(:client_last_viewed_at, Time.current)
+      end
       render :client_view
     end
   end
@@ -144,22 +150,42 @@ class ProjectsController < ApplicationController
   private
 
   def set_project
-    @project = current_user.projects.with_attached_resources.includes({ project_memberships: :user }, { project_activities: :user }, { project_notes: :user }, milestones: [ :milestone_items, :screenshots_attachments, { milestone_comments: :user } ]).find(params[:id])
+    @project = current_user.projects.find(params[:id])
+  end
+
+  def load_project_workspace
+    @project = project_workspace_scope(current_user.projects).find(@project.id)
+  end
+
+  def reload_project_workspace_with_resource_errors
+    resource_errors = @project.errors[:resources].dup
+    load_project_workspace
+    resource_errors.each { |message| @project.errors.add(:resources, message) }
   end
 
   def set_shared_project
-    @project = Project.with_attached_resources.includes({ project_memberships: :user }, { project_activities: :user }, milestones: [ :milestone_items, :screenshots_attachments, { milestone_comments: :user } ]).find_by!(share_token: params[:share_token])
+    @project = project_workspace_scope(Project.all, include_notes: false).find_by!(share_token: params[:share_token])
+  end
+
+  def set_shared_project_for_signup
+    @project = Project.includes(:creator, project_memberships: :user).find_by!(share_token: params[:share_token])
+  end
+
+  def project_workspace_scope(scope, include_notes: true)
+    workspace = scope.with_attached_resources.includes(:creator, { project_memberships: :user }, { project_activities: :user }, milestones: [ :milestone_items, { screenshots_attachments: :blob }, { milestone_comments: :user } ])
+    include_notes ? workspace.includes(project_notes: :user) : workspace
   end
 
   def project_params
     params.require(:project).permit(
       :name, :client_name, :source_type, :gig_platform, :role_type, :other_role,
-      :deadline, :project_kind, :client_access, resources: []
+      :deadline, :project_kind, :client_access, :resource_url, resources: []
     )
   end
 
   def updated_project_area(attributes, resources)
     return "project resources" if resources.present?
+    return "project link" if attributes.key?("resource_url")
     return "client access" if attributes.key?("client_access")
     return "project settings" if (attributes.keys & %w[project_kind client_name role_type deadline]).any?
 
