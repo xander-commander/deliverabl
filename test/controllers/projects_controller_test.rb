@@ -45,6 +45,14 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[data-turbo-frame='project-workspace'] textarea[name='project_note[body]']"
   end
 
+  test "co-op project choice has its own green icon" do
+    sign_in users(:one)
+    get new_project_url
+
+    assert_response :success
+    assert_select "a[href='#{new_project_path(project_kind: :coop_project)}'] span.bg-lime-200", text: "⇄"
+  end
+
   test "creator can save and see multiple project notes" do
     sign_in users(:one)
     project = projects(:public_website)
@@ -60,6 +68,9 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "[data-testid='saved-project-note']", count: 2
     assert_select "[data-testid='saved-project-notes']", text: /Call the client after QA\..*Confirm the launch checklist\.|Confirm the launch checklist\..*Call the client after QA\./m
+    assert_select "[data-testid='saved-project-note'] dialog", count: 2
+    assert_select "[data-testid='saved-project-note'] [data-action='dialog#open']", text: "Delete", count: 2
+    assert_select "[data-testid='saved-project-note'] [data-turbo-confirm]", count: 0
     assert_operator response.body.index("project_note_body"), :<, response.body.index("saved-project-notes")
   end
 

@@ -11,6 +11,8 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{admin_users_path}']", text: /Total users.*View users/m
     assert_select "h2", "Feedback and suggestions"
     assert_select "body", text: /milestone-specific updates/
+    assert_select "textarea[name='feedback[admin_response]']", minimum: 1
+    assert_select "select[name='feedback[status]'] option", text: "Resolved", minimum: 1
   end
 
   test "creator cannot access admin dashboard" do
@@ -55,5 +57,20 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to admin_root_url
+  end
+
+
+  test "admin can update feedback status and respond to the user" do
+    sign_in users(:admin)
+    feedback = feedbacks(:feature_request)
+
+    patch admin_feedback_url(feedback), params: {
+      feedback: { status: "feedback_appreciated", admin_response: "Thanks—this would make the workflow better." }
+    }
+
+    assert_redirected_to admin_root_url
+    feedback.reload
+    assert feedback.feedback_appreciated?
+    assert_equal "Thanks—this would make the workflow better.", feedback.admin_response
   end
 end

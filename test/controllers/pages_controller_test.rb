@@ -36,6 +36,9 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='people-heading']", text: /Designers and creatives/
     assert_select "section[aria-labelledby='no-bloat-heading']", text: /No bloat.*No nonsense.*Just get it done/m
     assert_select "section[aria-labelledby='pricing-heading']", text: /One price.*No pricing games/m
+    assert_select "section[aria-labelledby='built-to-finish-heading']", text: /Built to finish.*not to manage/m
+    assert_select "section[aria-labelledby='built-to-finish-heading']", text: /A \$10,000 client project doesn’t need a free project manager/
+    assert_operator response.body.index("Built to finish"), :<, response.body.index("Simple pricing")
     assert_select "section[aria-labelledby='pricing-heading'] article", count: 1
     assert_select "section[aria-labelledby='pricing-heading']", text: /\$100.*per month/m
     assert_select "section[aria-labelledby='pricing-heading']", text: /per project/, count: 0
@@ -66,9 +69,19 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Xander/
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Xander M\..*Builder of deliverabl/m
     assert_select "section[aria-labelledby='not-convinced-heading']", count: 0
-    assert_select "section[aria-labelledby='support-heading']", text: /Contact me directly within the app/
+    assert_select "section[aria-labelledby='support-heading']", text: /Contact Xander directly/
+    assert_select "section[aria-labelledby='support-heading']", text: /Want to leave feedback, get support, or tell me what would make your work easier\?/
+    assert_select "section[aria-labelledby='support-heading'] img[alt='Xander, the creator of deliverabl']", count: 1
+    assert_select "section[aria-labelledby='support-heading'] a", text: /Get in touch with Xander/
     assert_select "[data-testid='how-it-works']", text: /personal, co-op, or client.*co-op projects let collaborators/m
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Elena M\./
     assert_select "body", text: /Collab/, count: 0
+  end
+
+
+  test "Chrome DevTools probe receives an empty successful response" do
+    get "/.well-known/appspecific/com.chrome.devtools.json"
+
+    assert_response :no_content
   end
 end

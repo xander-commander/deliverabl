@@ -12,9 +12,11 @@
       <% else %>
         <details class="relative">
           <summary class="app-header-link app-header-secondary cursor-pointer list-none px-3 py-2 text-sm font-black text-stone-700">Contact</summary>
-          <div class="absolute right-0 top-11 z-50 grid w-48 gap-1 border-2 border-stone-950 bg-white p-2 shadow-xl">
+          <div class="absolute right-0 top-11 z-50 grid w-52 gap-1 border-2 border-stone-950 bg-white p-2 shadow-xl">
             <%= link_to "Add feedback", new_feedback_path(category: :feedback), class: "px-3 py-2 text-sm font-bold hover:bg-stone-100" %>
+            <%= link_to "Request a feature", new_feedback_path(category: :suggestion), class: "px-3 py-2 text-sm font-bold hover:bg-stone-100" %>
             <%= link_to "Request support", new_feedback_path(category: :support), class: "px-3 py-2 text-sm font-bold hover:bg-stone-100" %>
+            <%= link_to "View my requests", feedbacks_path, class: "border-t border-stone-200 px-3 py-2 text-sm font-bold hover:bg-stone-100" %>
           </div>
         </details>
       <% end %>

@@ -20,7 +20,7 @@ Rails.application.routes.draw do
   get "p/:share_token", to: "projects#client_view", as: :client_project
   post "p/:share_token/join", to: "projects#client_signup", as: :client_project_signup
   post "p/:share_token/subscribe", to: "project_subscriptions#create", as: :client_project_subscriptions
-  resources :feedbacks, only: [ :new, :create ]
+  resources :feedbacks, only: [ :index, :new, :create ]
   namespace :admin do
     root "dashboard#index"
     resources :feedbacks, only: [ :update, :destroy ]
@@ -32,6 +32,10 @@ Rails.application.routes.draw do
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
+
+  # Chrome DevTools probes this path while inspecting local pages. A no-content
+  # response keeps the expected request out of the Rails error log.
+  get "/.well-known/appspecific/com.chrome.devtools.json", to: proc { [ 204, {}, [] ] }
 
   # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
   # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
