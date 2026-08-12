@@ -1,6 +1,7 @@
 <% requested_milestone = params[:selected_milestone].to_i %>
 <% initial_milestone = @project.milestones.index { |milestone| milestone.id == requested_milestone } || @project.milestones.index(&:current?) || @project.milestones.index(&:upcoming?) || [@project.milestones.length - 1, 0].max %>
 <% top_margin = local_assigns.fetch(:top_margin, "mt-10") %>
+<% public_read_only = local_assigns.fetch(:public_read_only, false) %>
 
 <% if @project.milestones.any? %>
   <section class="internal-tracker <%= top_margin %> overflow-hidden border-2 border-stone-950 bg-[#18212B] text-white"
@@ -8,9 +9,26 @@
            data-controller="milestone-tracker"
            data-milestone-tracker-index-value="<%= initial_milestone %>">
     <header class="flex flex-col gap-4 border-b border-slate-700 bg-[#202B38] px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-      <div><p class="text-sm font-black uppercase tracking-[0.16em] text-orange-300">Live project tracker</p><h2 class="mt-2 text-2xl font-black leading-tight"><%= @project.tracker_team_name %> <%= @project.project_team.one? ? "is" : "are" %> moving <%= @project.name %> forward.</h2><p class="mt-3 text-base font-semibold leading-6 text-slate-300">Select a milestone to view its details, deliverables, and images<%= @project.view_and_comment? ? ", then join the conversation" : "" %>.</p></div>
+      <div><p class="text-sm font-black uppercase tracking-[0.16em] text-orange-300"><%= @project.complete? ? "Completed project tracker" : "Live project tracker" %></p><h2 class="mt-2 text-2xl font-black leading-tight"><%= @project.complete? ? "#{@project.tracker_team_name} completed #{@project.name}." : "#{@project.tracker_team_name} #{@project.project_team.one? ? "is" : "are"} moving #{@project.name} forward." %></h2><p class="mt-3 text-base font-semibold leading-6 text-slate-300">Select a milestone to view its details, deliverables, images, and videos<%= @project.view_and_comment? && !public_read_only ? ", then join the conversation" : "" %>.</p></div>
       <div class="shrink-0 rounded-xl border border-slate-600 bg-slate-950/30 px-4 py-3 sm:text-right"><p class="text-sm font-black uppercase tracking-[0.12em] text-orange-300">Project target</p><p class="mt-1 text-lg font-black text-white"><%= @project.deadline&.to_fs(:long) || "To be confirmed" %></p><p class="mt-2 text-sm font-medium text-slate-300">Updated <%= time_ago_in_words(@project.updated_at) %> ago</p></div>
     </header>
+
+    <% tracker_media = @project.resources.select { |resource| resource.persisted? && (resource.image? || Project::MATERIAL_VIDEO_TYPES.include?(resource.content_type)) } %>
+    <% if tracker_media.any? %>
+      <section class="border-b border-slate-700 bg-[#18212B] px-6 py-6 sm:px-8" aria-labelledby="tracker-media-heading">
+        <p class="text-xs font-black uppercase tracking-[0.15em] text-orange-300">Project media</p>
+        <h3 id="tracker-media-heading" class="mt-2 text-xl font-black text-white">Pictures and videos from the project</h3>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          <% tracker_media.each do |media| %>
+            <figure class="overflow-hidden rounded-xl border border-slate-600 bg-slate-950">
+              <% if media.image? %><%= image_tag media, class: "aspect-video w-full object-cover", alt: media.filename.to_s %>
+              <% else %><%= video_tag rails_blob_path(media, disposition: "inline"), controls: true, preload: "metadata", class: "aspect-video w-full bg-black object-contain" %><% end %>
+              <figcaption class="truncate px-4 py-3 text-xs font-bold text-slate-300"><%= media.filename %></figcaption>
+            </figure>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
 
     <div class="overflow-x-auto border-b border-slate-700 bg-[#131B24] p-4 sm:p-5">
       <div class="grid min-w-[44rem] gap-2" role="tablist" aria-label="Select a milestone" style="grid-template-columns: repeat(<%= @project.milestones.length %>, minmax(8rem, 1fr));">
@@ -42,7 +60,7 @@
 
           <% if milestone.screenshots.attached? %><div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2"><% milestone.screenshots.each do |media| %><%= image_tag media, class: "aspect-video w-full rounded-xl object-cover", alt: "#{milestone.name} update" %><% end %></div><% end %>
 
-          <% if @project.comments_enabled? %>
+          <% if @project.comments_enabled? && !public_read_only %>
             <section id="milestone-comments-<%= milestone.id %>" class="mt-8 border-t border-slate-200 pt-7" aria-labelledby="milestone-comments-heading-<%= milestone.id %>">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div><p class="text-sm font-black uppercase tracking-[0.12em] text-slate-500">Conversation</p><h4 id="milestone-comments-heading-<%= milestone.id %>" class="mt-1 text-xl font-black">Milestone comments</h4></div>

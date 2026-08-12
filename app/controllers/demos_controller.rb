@@ -190,14 +190,16 @@ class DemosController < ApplicationController
 
   def demo_project_specs(users)
     shared_source = COOP_PROJECT.deep_merge("project_name" => "Community marketplace", "context_name" => "Shared with you")
+    client_shared_source = CLIENT_PROJECT.deep_merge("project_name" => "Boutique brand launch", "context_name" => "Maya Chen Studio")
     [
-      [ :personal, :owner, PERSONAL_PROJECT, :personal_project, nil ],
-      [ :coop, :owner, COOP_PROJECT, :coop_project, :collaborator ],
-      [ :client, :owner, CLIENT_PROJECT, :client_project, nil ],
-      [ :completed, :owner, COMPLETED_PROJECT, :personal_project, nil ],
-      [ :shared, :collaborator, shared_source, :coop_project, :owner ]
-    ].map do |key, owner_key, source, kind, collaborator_key|
-      { key: key, owner: users.fetch(owner_key), source: source, kind: kind, collaborator: users[collaborator_key] }
+      [ :personal, :owner, PERSONAL_PROJECT, :personal_project, nil, nil ],
+      [ :coop, :owner, COOP_PROJECT, :coop_project, :collaborator, :collaborator ],
+      [ :client, :owner, CLIENT_PROJECT, :client_project, nil, nil ],
+      [ :completed, :owner, COMPLETED_PROJECT, :personal_project, nil, nil ],
+      [ :shared, :collaborator, shared_source, :coop_project, :owner, :collaborator ],
+      [ :client_shared, :collaborator, client_shared_source, :client_project, :owner, :commenter ]
+    ].map do |key, owner_key, source, kind, member_key, member_role|
+      { key: key, owner: users.fetch(owner_key), source: source, kind: kind, collaborator: users[member_key], member_role: member_role }
     end
   end
 
@@ -215,7 +217,7 @@ class DemosController < ApplicationController
         visibility: Project.visibilities.fetch("private_project"),
         share_token: SecureRandom.urlsafe_base64(18),
         project_kind: Project.project_kinds.fetch(kind.to_s),
-        client_access: Project.client_accesses.fetch("view_only"),
+        client_access: Project.client_accesses.fetch(spec[:member_role] == :commenter ? "view_and_comment" : "view_only"),
         slug: source.fetch("project_name").parameterize,
         created_at: now,
         updated_at: now
@@ -236,7 +238,7 @@ class DemosController < ApplicationController
         project_id: projects.dig(spec.fetch(:key), "id"),
         user_id: spec.dig(:collaborator, "id"),
         email: spec.dig(:collaborator, "email"),
-        role: ProjectMembership.roles.fetch("collaborator"),
+        role: ProjectMembership.roles.fetch(spec.fetch(:member_role).to_s),
         created_at: now,
         updated_at: now
       }
@@ -303,7 +305,7 @@ class DemosController < ApplicationController
     milestone_rows = milestone_metadata.map do |entry|
       spec = entry.fetch(:spec)
       data = entry.fetch(:data)
-      collaborator = spec[:collaborator]
+      collaborator = spec[:member_role] == :collaborator ? spec[:collaborator] : nil
       actor = collaborator && entry.fetch(:position).even? ? collaborator : spec.fetch(:owner)
       milestone = milestones.fetch([ entry.fetch(:project_id), entry.fetch(:position) ])
       activity_row(entry.fetch(:project_id), actor.fetch("id"), data.fetch("status") == "completed" ? "completed" : "created", "milestone", data.fetch("name"), now,
@@ -313,7 +315,7 @@ class DemosController < ApplicationController
       milestone_entry = entry.fetch(:milestone_entry)
       spec = milestone_entry.fetch(:spec)
       data = entry.fetch(:data)
-      collaborator = spec[:collaborator]
+      collaborator = spec[:member_role] == :collaborator ? spec[:collaborator] : nil
       actor = collaborator && (milestone_entry.fetch(:position) + entry.fetch(:position)).odd? ? collaborator : spec.fetch(:owner)
       item = items.fetch([ entry.fetch(:milestone_id), entry.fetch(:position) ])
       activity_row(milestone_entry.fetch(:project_id), actor.fetch("id"), data.fetch("completed") ? "completed" : "created", "item", data.fetch("name"), now,

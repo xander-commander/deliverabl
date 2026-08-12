@@ -6,14 +6,16 @@ class FeedbacksController < ApplicationController
   end
 
   def new
-    @feedback = current_user.feedbacks.new(category: params[:category] || :feedback)
+    @category = params[:category] if Feedback.categories.key?(params[:category])
+    @feedback = current_user.feedbacks.new(category: @category || :feedback)
   end
 
   def create
     @feedback = current_user.feedbacks.new(feedback_params)
     if @feedback.save
-      redirect_to feedbacks_path, notice: "Thanks—your #{@feedback.category_label.downcase} was sent."
+      redirect_to requests_path, notice: "Thanks—your #{@feedback.category_label.downcase} was sent."
     else
+      @category = @feedback.category
       render :new, status: :unprocessable_content
     end
   end

@@ -73,9 +73,37 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='support-heading']", text: /Want to leave feedback, get support, or tell me what would make your work easier\?/
     assert_select "section[aria-labelledby='support-heading'] img[alt='Xander, the creator of deliverabl']", count: 1
     assert_select "section[aria-labelledby='support-heading'] a", text: /Get in touch with Xander/
+    assert_select "section[aria-labelledby='support-heading'] a[href='#{new_user_registration_path(return_to: requests_path)}']"
+    assert_select "a[href='#{hire_path}']", text: /Hire me/
+    assert_select "body", text: /workflow I wanted as someone who actually makes things/
     assert_select "[data-testid='how-it-works']", text: /personal, co-op, or client.*co-op projects let collaborators/m
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Elena M\./
     assert_select "body", text: /Collab/, count: 0
+  end
+
+  test "hire page describes the kinds of projects Xander builds" do
+    get hire_url
+
+    assert_response :success
+    assert_select "h1", text: /I’ll build the product/
+    assert_select "h2", text: "SaaS products"
+    assert_select "h2", text: "Client portals"
+    assert_select "h2", text: "Internal tools"
+  end
+
+  test "public portfolio only shows completed projects selected by their creator" do
+    project = projects(:public_website)
+    project.milestones.update_all(status: Milestone.statuses.fetch("completed"), completed_at: Time.current)
+    project.milestones.each { |milestone| milestone.milestone_items.update_all(completed: true) }
+    project.update!(show_on_portfolio: true)
+
+    get portfolio_url(project.creator.username)
+
+    assert_response :success
+    assert_select "h1", project.creator.display_name
+    assert_select "h2", project.name
+    assert_select "section[aria-label='Milestone progress tracker']"
+    assert_select "form", count: 0
   end
 
 

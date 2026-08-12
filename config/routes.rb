@@ -20,13 +20,16 @@ Rails.application.routes.draw do
   get "p/:share_token", to: "projects#client_view", as: :client_project
   post "p/:share_token/join", to: "projects#client_signup", as: :client_project_signup
   post "p/:share_token/subscribe", to: "project_subscriptions#create", as: :client_project_subscriptions
-  resources :feedbacks, only: [ :index, :new, :create ]
+  resources :requests, controller: "feedbacks", only: [ :index, :new, :create ]
+  get "/feedbacks", to: redirect("/requests")
   namespace :admin do
     root "dashboard#index"
     resources :feedbacks, only: [ :update, :destroy ]
     resources :users, only: :index
   end
+  get "/hire", to: "pages#hire", as: :hire
   get "/:username/:project_slug", to: "projects#friendly", as: :friendly_project
+  get "/:username", to: "pages#portfolio", as: :portfolio
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.

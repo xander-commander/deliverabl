@@ -38,4 +38,23 @@ class ProjectResourcesControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to friendly_project_url(project.creator.username, project.slug)
   end
+
+  test "project videos can be previewed and appear on the client tracker" do
+    project = projects(:public_website)
+    project.resources.attach(
+      io: File.open(Rails.root.join("test/fixtures/files/project-resource.txt")),
+      filename: "walkthrough.mp4",
+      content_type: "video/mp4"
+    )
+    attachment = project.resources.attachments.last
+    sign_in users(:one)
+
+    get project_project_resource_url(project, attachment)
+    assert_response :success
+    assert_select "video[controls]"
+
+    get client_project_url(project.share_token)
+    assert_response :success
+    assert_select "section[aria-labelledby='tracker-media-heading'] video[controls]"
+  end
 end

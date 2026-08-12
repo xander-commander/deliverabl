@@ -45,6 +45,23 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[data-turbo-frame='project-workspace'] textarea[name='project_note[body]']"
   end
 
+  test "creator can publish a completed project tracker to their portfolio" do
+    project = projects(:public_website)
+    project.milestones.update_all(status: Milestone.statuses.fetch("completed"), completed_at: Time.current)
+    project.milestones.each { |milestone| milestone.milestone_items.update_all(completed: true) }
+    sign_in users(:one)
+
+    get project_url(project)
+    assert_select "section[aria-labelledby='portfolio-publishing-heading']", text: /Add it to your portfolio/
+
+    patch project_url(project), params: { project: { show_on_portfolio: true } }
+
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+    assert project.reload.show_on_portfolio?
+    get portfolio_url(project.creator.username)
+    assert_select "section[aria-label='Milestone progress tracker']"
+  end
+
   test "co-op project choice has its own green icon" do
     sign_in users(:one)
     get new_project_url

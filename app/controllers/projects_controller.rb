@@ -179,7 +179,7 @@ class ProjectsController < ApplicationController
   def project_params
     params.require(:project).permit(
       :name, :client_name, :source_type, :gig_platform, :role_type, :other_role,
-      :deadline, :project_kind, :client_access, :resource_url, resources: []
+      :deadline, :project_kind, :client_access, :resource_url, :show_on_portfolio, resources: []
     )
   end
 

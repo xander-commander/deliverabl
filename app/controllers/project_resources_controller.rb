@@ -29,6 +29,7 @@ class ProjectResourcesController < ApplicationController
 
   def preview_kind
     return :image if @resource.image?
+    return :video if Project::MATERIAL_VIDEO_TYPES.include?(@resource.content_type)
     return :pdf if @resource.content_type == "application/pdf"
 
     :unavailable

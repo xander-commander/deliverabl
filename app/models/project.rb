@@ -2,9 +2,12 @@ class Project < ApplicationRecord
   GIG_PLATFORMS = [ "Upwork", "Fiverr", "Toptal", "Freelancer.com", "Contra", "Other" ].freeze
   MATERIAL_IMAGE_TYPES = %w[image/jpeg image/png image/webp].freeze
   MATERIAL_PDF_TYPE = "application/pdf"
+  MATERIAL_VIDEO_TYPES = %w[video/mp4 video/webm video/quicktime].freeze
   MATERIAL_MAX_SIZE = 10.megabytes
+  MATERIAL_VIDEO_MAX_SIZE = 100.megabytes
   MATERIAL_MAX_IMAGES = 5
   MATERIAL_MAX_PDFS = 1
+  MATERIAL_MAX_VIDEOS = 3
 
   belongs_to :creator, class_name: "User", inverse_of: :projects
   has_many :milestones, -> { order(:position, :created_at) }, dependent: :destroy, inverse_of: :project
@@ -32,6 +35,7 @@ class Project < ApplicationRecord
   validate :resource_url_is_http
   validate :resources_are_supported
   validate :project_name_available
+  validate :portfolio_requires_completed_project
 
   before_validation :ensure_share_token
   before_validation :set_slug_from_name, if: -> { name_changed? || slug.blank? }
@@ -129,6 +133,10 @@ class Project < ApplicationRecord
     milestones.any? && progress_percentage == 100
   end
 
+  def portfolio_eligible?
+    complete?
+  end
+
   def daily_recap_recipients
     emails = [ creator.email ]
     emails.concat(project_memberships.loaded? ? project_memberships.map(&:email) : project_memberships.pluck(:email))
@@ -177,18 +185,24 @@ class Project < ApplicationRecord
   def resources_are_supported
     images = resources.count { |resource| MATERIAL_IMAGE_TYPES.include?(resource.content_type) }
     pdfs = resources.count { |resource| resource.content_type == MATERIAL_PDF_TYPE }
+    videos = resources.count { |resource| MATERIAL_VIDEO_TYPES.include?(resource.content_type) }
 
     resources.each do |resource|
-      unless MATERIAL_IMAGE_TYPES.include?(resource.content_type) || resource.content_type == MATERIAL_PDF_TYPE
+      unless MATERIAL_IMAGE_TYPES.include?(resource.content_type) || MATERIAL_VIDEO_TYPES.include?(resource.content_type) || resource.content_type == MATERIAL_PDF_TYPE
         message = resource.filename.extension_without_delimiter.to_s.casecmp?("docx") ?
           "must be a PDF. Convert your Word document to PDF, then try again." :
-          "must be a JPEG, PNG, WebP, or PDF"
+          "must be a JPEG, PNG, WebP, MP4, WebM, MOV, or PDF"
         errors.add(:resources, message)
       end
-      errors.add(:resources, "must be 10 MB or smaller") if resource.byte_size > MATERIAL_MAX_SIZE
+      maximum_size = MATERIAL_VIDEO_TYPES.include?(resource.content_type) ? MATERIAL_VIDEO_MAX_SIZE : MATERIAL_MAX_SIZE
+      errors.add(:resources, "must be #{maximum_size / 1.megabyte} MB or smaller") if resource.byte_size > maximum_size
     end
 
     errors.add(:resources, "can include at most 5 images per project") if images > MATERIAL_MAX_IMAGES
     errors.add(:resources, "can include at most 1 PDF per project") if pdfs > MATERIAL_MAX_PDFS
+    errors.add(:resources, "can include at most 3 videos per project") if videos > MATERIAL_MAX_VIDEOS
+  end
+  def portfolio_requires_completed_project
+    errors.add(:show_on_portfolio, "is only available for completed projects") if show_on_portfolio? && !complete?
   end
 end

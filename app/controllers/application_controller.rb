@@ -24,7 +24,7 @@ class ApplicationController < ActionController::Base
   end
 
   def after_sign_up_path_for(_resource)
-    dashboard_path
+    session.delete(:after_sign_up_path) || dashboard_path
   end
 
   def after_sign_out_path_for(_resource_or_scope)

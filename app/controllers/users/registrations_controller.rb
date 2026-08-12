@@ -16,6 +16,11 @@ module Users
     before_action :reject_honeypot, only: :create
     before_action :protect_demo_account, only: [ :edit, :update, :destroy ]
 
+    def new
+      session[:after_sign_up_path] = requests_path if params[:return_to] == requests_path
+      super
+    end
+
     def destroy
       unless params.dig(:user, :delete_confirmation) == "DELETE"
         redirect_to edit_user_registration_path, alert: "Type DELETE to confirm account deletion."
@@ -23,6 +28,12 @@ module Users
       end
 
       super
+    end
+
+    protected
+
+    def after_sign_up_path_for(_resource)
+      session.delete(:after_sign_up_path) || dashboard_path
     end
 
     private

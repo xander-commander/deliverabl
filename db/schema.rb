@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_09_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_11_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -155,12 +155,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_09_000002) do
     t.string "resource_url", limit: 2048
     t.integer "role_type", default: 0, null: false
     t.string "share_token", null: false
+    t.boolean "show_on_portfolio", default: false, null: false
     t.string "slug", null: false
     t.integer "source_type", default: 0, null: false
     t.datetime "updated_at", null: false
     t.integer "visibility", default: 1, null: false
     t.index "lower((client_email)::text)", name: "index_projects_on_lower_client_email"
     t.index ["client_access"], name: "index_projects_on_client_access"
+    t.index ["creator_id", "show_on_portfolio"], name: "index_projects_on_creator_id_and_show_on_portfolio"
     t.index ["creator_id", "slug"], name: "index_projects_on_creator_id_and_slug", unique: true
     t.index ["creator_id"], name: "index_projects_on_creator_id"
     t.index ["project_kind"], name: "index_projects_on_project_kind"

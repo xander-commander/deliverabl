@@ -10,7 +10,7 @@
         <h1 class="mt-3 text-4xl font-black tracking-tight sm:text-5xl">Your requests</h1>
         <p class="mt-3 max-w-2xl leading-7 text-stone-600">See the feedback, feature requests, and support questions you’ve submitted, along with their current status and response.</p>
       </div>
-      <%= link_to "+ New message", new_feedback_path, class: "internal-primary-action shrink-0 px-6 py-3 text-center font-black text-white" %>
+      <%= link_to "+ New request", new_request_path, class: "internal-primary-action shrink-0 px-6 py-3 text-center font-black text-white" %>
     </div>
 
     <% if @feedbacks.any? %>
@@ -40,7 +40,7 @@
       <div class="internal-empty mt-10 border-2 border-dashed border-stone-950 bg-white px-6 py-12 text-center">
         <h2 class="text-xl font-black">Nothing submitted yet</h2>
         <p class="mt-2 text-stone-600">Feedback, support questions, and feature requests will appear here.</p>
-        <%= link_to "Send your first message", new_feedback_path, class: "internal-primary-action mt-6 inline-flex px-6 py-3 font-black text-white" %>
+        <%= link_to "Send your first request", new_request_path, class: "internal-primary-action mt-6 inline-flex px-6 py-3 font-black text-white" %>
       </div>
     <% end %>
   </main>

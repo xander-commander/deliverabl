@@ -144,6 +144,19 @@
       </div>
 
       <aside class="space-y-5">
+        <% if @project.complete? %>
+          <section class="internal-side-panel border-2 border-emerald-700 bg-emerald-50 p-5" aria-labelledby="portfolio-publishing-heading">
+            <p class="text-xs font-bold uppercase tracking-[0.15em] text-emerald-700">Completed project</p>
+            <h2 id="portfolio-publishing-heading" class="mt-1 text-lg font-black"><%= @project.show_on_portfolio? ? "Published on your portfolio" : "Add it to your portfolio" %></h2>
+            <p class="mt-2 text-sm leading-6 text-stone-600">Share a public, read-only version of this completed project and its tracker.</p>
+            <% if @project.show_on_portfolio? %>
+              <%= link_to "View portfolio ↗", portfolio_path(@project.creator.username, anchor: @project.slug), target: "_blank", rel: "noopener", class: "mt-4 block text-sm font-black text-emerald-800 hover:underline" %>
+              <%= button_to "Remove from portfolio", project_path(@project), method: :patch, params: { project: { show_on_portfolio: false } }, class: "mt-3 text-sm font-bold text-red-600 hover:underline" %>
+            <% else %>
+              <%= button_to "Publish to portfolio", project_path(@project), method: :patch, params: { project: { show_on_portfolio: true } }, class: "mt-4 w-full rounded-full bg-emerald-700 px-4 py-2.5 text-sm font-black text-white hover:bg-emerald-800" %>
+            <% end %>
+          </section>
+        <% end %>
         <% if @project.coop_project? && @project.project_team.many? %>
           <section class="internal-side-panel border-2 border-blue-600 bg-blue-100 p-5" aria-labelledby="project-team-heading">
             <p class="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Co-op project</p>
@@ -167,9 +180,9 @@
             </div>
           <% end %>
           <% if current_user.demo_account? %><p class="mt-3 rounded-xl bg-stone-100 p-3 text-center text-xs font-bold text-stone-500">Uploads are disabled in the demo.</p><% else %><%= form_with model: @project, class: "mt-4", data: { turbo_frame: "project-workspace" } do |form| %>
-            <%= form.file_field :resources, multiple: true, accept: ".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf", class: "sr-only", onchange: "if (this.files.length) this.form.requestSubmit()" %>
+            <%= form.file_field :resources, multiple: true, accept: ".jpg,.jpeg,.png,.webp,.mp4,.webm,.mov,.pdf,image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,application/pdf", class: "sr-only", onchange: "if (this.files.length) this.form.requestSubmit()" %>
             <%= form.label :resources, "Upload project resources", class: "block cursor-pointer rounded-full bg-stone-950 px-4 py-2.5 text-center text-sm font-bold text-white hover:bg-orange-600" %>
-            <p class="mt-2 text-center text-xs leading-5 text-stone-500">JPEG, PNG, or WebP images and PDF documents only. Up to 5 images, 1 PDF, and 10 MB per file.</p>
+            <p class="mt-2 text-center text-xs leading-5 text-stone-500">Images, MP4/WebM/MOV videos, and PDFs. Up to 5 images, 3 videos, and 1 PDF. Videos can be up to 100 MB; other files up to 10 MB.</p>
           <% end %><% end %>
         </section>
 

@@ -17,7 +17,7 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
 
   test "demo creates an isolated temporary account and opens the real dashboard" do
     assert_difference("User.where(demo_account: true).count", 2) do
-      assert_difference("Project.count", 5) do
+      assert_difference("Project.count", 6) do
         get demo_dashboard_url
       end
     end
@@ -27,15 +27,30 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     assert demo_user.demo_expires_at.future?
     assert_in_delta 1.hour.from_now, demo_user.demo_expires_at, 10.seconds
     assert_equal 4, demo_user.projects.count
-    assert_equal 1, demo_user.shared_projects.count
+    assert_equal 2, demo_user.shared_projects.count
     assert_equal 3, demo_user.projects.reject(&:complete?).count
     assert_equal 1, demo_user.projects.count(&:complete?)
 
     follow_redirect!
     assert_response :success
     assert_select "h1", "Projects"
-    assert_select "article", count: 5
+    assert_select "article", count: 6
     assert_select "a[href='#{new_project_path}']", text: /New project/
+  end
+
+  test "demo includes a client-side shared project with commenting access" do
+    get demo_dashboard_url
+    demo_user = User.where(demo_account: true, full_name: "Demo Builder").order(:created_at).last
+    project = demo_user.shared_projects.client_project.find_by!(name: "Boutique brand launch")
+
+    assert project.view_and_comment?
+    assert project.membership_for(demo_user).commenter?
+
+    get client_project_url(project.share_token)
+    assert_response :success
+    assert_select "body", text: /View and comment/
+    assert_select "textarea[name='milestone_comment[body]']", minimum: 1
+    assert_select "input[type='submit'][value='Post comment']", minimum: 1
   end
 
   test "demo project pages use the real UI while invitations and uploads are disabled" do

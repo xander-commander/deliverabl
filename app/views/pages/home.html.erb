@@ -412,7 +412,7 @@
       <p class="mt-3 max-w-2xl leading-7 text-stone-500">Now I am opening that workflow to independent developers, designers, founders, and creatives who want to make real things without corporate project-management bloat.</p>
     </div>
     <blockquote class="rounded-[2rem] bg-stone-950 p-7 text-2xl font-black leading-tight text-white shadow-2xl shadow-stone-950/15 sm:p-9 sm:text-3xl">
-      “I did not build another system for managing managers; I built the place where people who make things get them done.”
+      “I did not build another system for managing managers; I built the workflow I wanted as someone who actually makes things.”
       <footer class="mt-7 border-t border-stone-800 pt-5 text-sm font-semibold text-orange-300">— Why deliverabl exists</footer>
     </blockquote>
   </section>
@@ -427,7 +427,7 @@
         <h2 id="support-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Contact Xander directly.</h2>
         <p class="mt-5 text-lg leading-8 text-stone-600">Want to leave feedback, get support, or tell me what would make your work easier? I want to make this the premier place people turn ideas into real products. Let me know what I can do.</p>
       </div>
-      <%= link_to "Get in touch with Xander →", new_user_registration_path, class: "studio-support-link rounded-full bg-orange-600 px-7 py-4 text-center font-black text-white hover:bg-orange-700 md:col-start-2 lg:col-start-auto" %>
+      <%= link_to "Get in touch with Xander →", user_signed_in? ? requests_path : new_user_registration_path(return_to: requests_path), class: "studio-support-link rounded-full bg-orange-600 px-7 py-4 text-center font-black text-white hover:bg-orange-700 md:col-start-2 lg:col-start-auto" %>
     </div>
   </section>
 
@@ -437,7 +437,7 @@
       <h2 class="mx-auto mt-4 max-w-4xl text-4xl font-black tracking-[-0.045em] sm:text-6xl">The cleanest way to get the damn thing done.</h2>
       <p class="mx-auto mt-5 max-w-xl text-lg leading-8 text-stone-300">One project, clear milestones, obvious next steps, and absolutely nothing you do not need.</p>
       <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row"><%= link_to "Start a project", new_user_registration_path, class: "inline-flex justify-center rounded-full bg-orange-600 px-7 py-4 font-bold text-white transition hover:-translate-y-0.5 hover:bg-orange-700" %><%= link_to "Try the demo", demo_dashboard_path, class: "inline-flex justify-center rounded-full border border-stone-700 px-7 py-4 font-bold text-white transition hover:border-orange-300 hover:text-orange-300" %></div>
-      <p class="mt-8 text-sm text-stone-300">Rather have someone build your project so you can focus on something more pressing? <a href="https://created.software" class="font-bold text-orange-300 hover:underline">Hire me →</a></p>
+      <p class="mt-8 text-sm text-stone-300">Rather have someone build your project so you can focus on something more pressing? <%= link_to "Hire me →", hire_path, class: "font-bold text-orange-300 hover:underline" %></p>
     </div>
   </section>
 

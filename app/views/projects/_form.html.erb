@@ -20,6 +20,13 @@
     <div class="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3"><p class="text-sm font-bold">Private by default</p><p class="mt-1 text-xs leading-5 text-stone-500"><%= project.personal_project? ? "Only you can access this project." : "Only you and the client you invite can access this project." %></p></div>
   </div>
 
+  <% if project.persisted? && (project.portfolio_eligible? || project.show_on_portfolio?) %>
+    <label class="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-stone-950 bg-lime-100 p-5">
+      <%= form.check_box :show_on_portfolio, class: "mt-1 size-5 shrink-0" %>
+      <span><span class="block font-black">Show this completed project on my portfolio</span><span class="mt-1 block text-sm leading-6 text-stone-600">Publishes a read-only version of its tracker at <%= portfolio_path(project.creator.username) %>.</span></span>
+    </label>
+  <% end %>
+
   <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
     <%= link_to "Cancel", project.persisted? ? friendly_project_path(project.creator.username, project.slug) : dashboard_path, class: "internal-secondary-action border-2 border-stone-950 bg-white px-6 py-3 text-center font-black" %>
     <%= form.submit project.persisted? ? "Save changes" : "Create project", class: "internal-primary-action cursor-pointer px-6 py-3 font-black text-white" %>

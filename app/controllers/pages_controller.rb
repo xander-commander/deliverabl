@@ -3,6 +3,18 @@ class PagesController < ApplicationController
     @project = landing_preview_project
   end
 
+  def hire
+  end
+
+  def portfolio
+    @portfolio_user = User.find_by!("lower(username) = ?", params[:username].to_s.downcase)
+    @projects = @portfolio_user.projects.where(show_on_portfolio: true)
+      .with_attached_resources
+      .includes(:creator, { project_memberships: :user }, { project_activities: :user }, milestones: [ :milestone_items, { screenshots_attachments: :blob } ])
+      .order(updated_at: :desc)
+      .select(&:complete?)
+  end
+
   private
 
   def landing_preview_project

@@ -56,6 +56,26 @@ class AuthenticationFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to dashboard_url
   end
 
+  test "contact signup returns the new user to their requests" do
+    get new_user_registration_url(return_to: requests_path)
+
+    assert_difference("User.count", 1) do
+      post user_registration_url, params: {
+        user: {
+          full_name: "Contact User",
+          username: "contact_user",
+          time_zone: "Pacific Time (US & Canada)",
+          email: "contact-user@example.com",
+          password: "securepassword123",
+          password_confirmation: "securepassword123",
+          terms_accepted: "1"
+        }
+      }
+    end
+
+    assert_redirected_to requests_url
+  end
+
   test "signup reports when a username is unavailable" do
     assert_no_difference("User.count") do
       post user_registration_url, params: { user: { full_name: "Taken Name", username: "alex", time_zone: "Pacific Time (US & Canada)", email: "taken-name@example.com", password: "securepassword123", password_confirmation: "securepassword123", terms_accepted: "1" } }
