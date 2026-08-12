@@ -106,6 +106,15 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "form", count: 0
   end
 
+  test "unknown and private profiles use the standard not found page" do
+    get portfolio_url("nobody_here")
+    assert_response :not_found
+
+    users(:one).update!(profile_private: true)
+    get portfolio_url(users(:one).username)
+    assert_response :not_found
+  end
+
 
   test "Chrome DevTools probe receives an empty successful response" do
     get "/.well-known/appspecific/com.chrome.devtools.json"

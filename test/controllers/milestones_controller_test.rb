@@ -55,6 +55,18 @@ class MilestonesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Create polished landing page", item.reload.name
   end
 
+  test "creator can check and uncheck all milestone items" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    milestone = milestones(:authentication)
+
+    patch bulk_update_project_milestone_milestone_items_url(project, milestone), params: { completed: true }
+    assert milestone.milestone_items.reload.all?(&:completed?)
+
+    patch bulk_update_project_milestone_milestone_items_url(project, milestone), params: { completed: false }
+    assert milestone.milestone_items.reload.none?(&:completed?)
+  end
+
   test "finishing the last milestone redirects to the dollar celebration" do
     sign_in users(:one)
     project = projects(:public_website)

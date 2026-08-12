@@ -10,7 +10,9 @@ Rails.application.routes.draw do
       post :send_to_client
     end
     resources :milestones, only: [ :create, :update, :destroy ] do
-      resources :milestone_items, only: [ :create, :update, :destroy ]
+      resources :milestone_items, only: [ :create, :update, :destroy ] do
+        collection { patch :bulk_update }
+      end
       resources :milestone_comments, only: [ :create, :update, :destroy ]
     end
     resources :project_memberships, only: [ :create, :update, :destroy ]
@@ -19,6 +21,7 @@ Rails.application.routes.draw do
   end
   get "p/:share_token", to: "projects#client_view", as: :client_project
   post "p/:share_token/join", to: "projects#client_signup", as: :client_project_signup
+  post "p/:share_token/apply", to: "project_applications#create", as: :project_applications
   post "p/:share_token/subscribe", to: "project_subscriptions#create", as: :client_project_subscriptions
   resources :requests, controller: "feedbacks", only: [ :index, :new, :create ]
   get "/feedbacks", to: redirect("/requests")
@@ -28,6 +31,7 @@ Rails.application.routes.draw do
     resources :users, only: :index
   end
   get "/hire", to: "pages#hire", as: :hire
+  get "/hire/projects/:id", to: "pages#hire_project", as: :hire_project
   get "/:username/:project_slug", to: "projects#friendly", as: :friendly_project
   get "/:username", to: "pages#portfolio", as: :portfolio
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html

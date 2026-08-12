@@ -1,5 +1,5 @@
 class ProjectsController < ApplicationController
-  LAUNCH_PROJECT_KINDS = %w[personal_project client_project coop_project].freeze
+  LAUNCH_PROJECT_KINDS = %w[personal_project client_project coop_project take_home_project education_project job_posting].freeze
   before_action :authenticate_user!, except: [ :client_view, :client_signup ]
   before_action :set_project, only: [ :show, :edit, :update, :destroy, :send_to_client ]
   before_action :load_project_workspace, only: :show
@@ -58,7 +58,8 @@ class ProjectsController < ApplicationController
 
   def destroy
     unless params[:delete_confirmation] == "DELETE"
-      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "Type DELETE to confirm project deletion."
+      flash.now[:alert] = "Type DELETE in uppercase to confirm project deletion."
+      render :edit, status: :unprocessable_content
       return
     end
 
@@ -95,7 +96,10 @@ class ProjectsController < ApplicationController
   end
 
   def client_view
-    if @project.personal_project? && current_user != @project.creator
+    if @project.opportunity?
+      @existing_application = @project.project_applications.includes(:participant_project).find_by(user: current_user) if user_signed_in?
+      render :opportunity
+    elsif @project.personal_project? && current_user != @project.creator
       session[:user_return_to] = request.fullpath unless user_signed_in?
       redirect_to(user_signed_in? ? dashboard_path : new_user_session_path, alert: "This personal project is private to its creator.")
     elsif !@project.client_authorized?(current_user)
@@ -150,11 +154,11 @@ class ProjectsController < ApplicationController
   private
 
   def set_project
-    @project = current_user.projects.find(params[:id])
+    @project = (current_user.admin? ? Project.all : current_user.projects).find(params[:id])
   end
 
   def load_project_workspace
-    @project = project_workspace_scope(current_user.projects).find(@project.id)
+    @project = project_workspace_scope(current_user.admin? ? Project.all : current_user.projects).find(@project.id)
   end
 
   def reload_project_workspace_with_resource_errors
@@ -179,8 +183,11 @@ class ProjectsController < ApplicationController
   def project_params
     params.require(:project).permit(
       :name, :client_name, :source_type, :gig_platform, :role_type, :other_role,
-      :deadline, :project_kind, :client_access, :resource_url, :show_on_portfolio, resources: []
+      :deadline, :project_kind, :client_access, :resource_url, :show_on_portfolio,
+      :description, :company_name, :participant_limit, :enrollment_deadline, :project_details_mode,
+      :featured_on_hire, resources: []
     )
+      .tap { |permitted| permitted.delete(:featured_on_hire) unless current_user.admin? }
   end
 
   def updated_project_area(attributes, resources)

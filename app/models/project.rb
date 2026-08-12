@@ -15,34 +15,48 @@ class Project < ApplicationRecord
   has_many :project_memberships, dependent: :destroy
   has_many :project_activities, -> { order(occurred_at: :desc) }, dependent: :destroy
   has_many :project_notes, -> { order(created_at: :desc) }, dependent: :destroy
+  has_many :project_applications, foreign_key: :opportunity_id, dependent: :destroy, inverse_of: :opportunity
+  has_one :source_application, class_name: "ProjectApplication", foreign_key: :participant_project_id, dependent: :destroy, inverse_of: :participant_project
+  belongs_to :source_opportunity, class_name: "Project", optional: true
+  has_many :participant_projects, class_name: "Project", foreign_key: :source_opportunity_id, dependent: :nullify, inverse_of: :source_opportunity
   has_many_attached :resources
 
   enum :source_type, { organic: 0, gig_platform: 1 }, default: :organic
   enum :role_type, { developer: 0, designer: 1, other: 2 }, default: :developer
   enum :visibility, { public_link: 0, private_project: 1 }, default: :private_project
-  enum :project_kind, { client_project: 0, personal_project: 1, education_project: 2, coop_project: 3 }, default: :client_project
+  enum :project_kind, { client_project: 0, personal_project: 1, education_project: 2, coop_project: 3, take_home_project: 4, job_posting: 5 }, default: :client_project
+  attribute :project_details_mode, :integer, default: 0
+  enum :project_details_mode, { prefilled_details: 0, participant_defined_details: 1 }, default: :prefilled_details
   enum :client_access, { view_only: 0, view_and_comment: 1 }, default: :view_only
 
   validates :name, presence: true, length: { maximum: 120 }
   validates :slug, presence: true
-  validates :client_name, presence: true, length: { maximum: 120 }, unless: :personal_project?
+  validates :client_name, presence: true, length: { maximum: 120 }, unless: -> { personal_project? || opportunity? }
   validates :gig_platform, inclusion: { in: GIG_PLATFORMS }, allow_blank: true
   validates :gig_platform, presence: true, if: :gig_platform?
   validates :other_role, presence: true, if: :other?
   validates :client_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :resource_url, length: { maximum: 2_048 }, allow_blank: true
+  validates :description, length: { maximum: 10_000 }, allow_blank: true
+  validates :company_name, length: { maximum: 120 }, allow_blank: true
+  validates :participant_limit, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 10_000 }, allow_nil: true
+  validates :company_name, presence: true, if: :job_posting?
   validates :share_token, presence: true, uniqueness: true
   validate :resource_url_is_http
   validate :resources_are_supported
   validate :project_name_available
   validate :portfolio_requires_completed_project
+  validate :hire_feature_requires_admin
 
   before_validation :ensure_share_token
   before_validation :set_slug_from_name, if: -> { name_changed? || slug.blank? }
   before_validation :enforce_private_visibility
   before_validation :set_personal_defaults, if: :personal_project?
+  before_validation :set_opportunity_defaults, if: :opportunity?
 
   def project_kind_label
+    return "Job posting" if job_posting?
+    return "Take-home project" if take_home_project?
     return "Personal project" if personal_project?
     return "Co-op project" if coop_project?
     return "Teacher / student project" if education_project?
@@ -50,8 +64,30 @@ class Project < ApplicationRecord
     "Client project"
   end
 
+  def opportunity?
+    job_posting? || take_home_project? || education_project?
+  end
+
+  def accepting_participants?
+    return false unless opportunity?
+    return false if enrollment_deadline.present? && enrollment_deadline < Date.current
+    return false if participant_limit.present? && project_applications.where.not(status: :withdrawn).count >= participant_limit
+
+    true
+  end
+
+  def enrollment_status_label
+    return "Closed" unless accepting_participants?
+    return "Closes #{enrollment_deadline.to_fs(:long)}" if enrollment_deadline.present?
+
+    "Open"
+  end
+
   def context_name
-    personal_project? ? "My project" : client_name
+    return "My project" if personal_project?
+    return company_name.presence || "Opportunity" if opportunity?
+
+    client_name
   end
 
   def shareable?
@@ -145,7 +181,42 @@ class Project < ApplicationRecord
     emails.compact_blank.map(&:downcase).uniq
   end
 
+  def clone_for_participant!(user)
+    transaction do
+      participant_project = user.projects.create!(
+        name: unique_participant_project_name(user),
+        client_name: context_name,
+        company_name: company_name,
+        description: description,
+        project_kind: :personal_project,
+        role_type: role_type,
+        deadline: deadline,
+        resource_url: resource_url,
+        source_opportunity: self
+      )
+      if prefilled_details?
+        milestones.includes(:milestone_items).each do |milestone|
+          copy = participant_project.milestones.create!(name: milestone.name, due_date: milestone.due_date, position: milestone.position, status: :upcoming)
+          milestone.milestone_items.each { |item| copy.milestone_items.create!(name: item.name, position: item.position) }
+        end
+      end
+      participant_project.project_memberships.create!(email: creator.email, user: creator, role: :collaborator)
+      participant_project
+    end
+  end
+
   private
+
+  def unique_participant_project_name(user)
+    base = opportunity? ? name : "#{name} submission"
+    candidate = base
+    suffix = 2
+    while user.projects.where(slug: candidate.parameterize).exists?
+      candidate = "#{base} #{suffix}"
+      suffix += 1
+    end
+    candidate
+  end
 
   def set_slug_from_name
     self.slug = name.to_s.parameterize
@@ -169,6 +240,12 @@ class Project < ApplicationRecord
 
   def set_personal_defaults
     self.client_name = "My project"
+    self.source_type = :organic
+    self.gig_platform = nil
+  end
+
+  def set_opportunity_defaults
+    self.client_name = company_name.presence || "Opportunity"
     self.source_type = :organic
     self.gig_platform = nil
   end
@@ -204,5 +281,9 @@ class Project < ApplicationRecord
   end
   def portfolio_requires_completed_project
     errors.add(:show_on_portfolio, "is only available for completed projects") if show_on_portfolio? && !complete?
+  end
+
+  def hire_feature_requires_admin
+    errors.add(:featured_on_hire, "can only be managed by an administrator") if featured_on_hire? && creator.present? && !creator.admin?
   end
 end

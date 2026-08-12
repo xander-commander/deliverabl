@@ -18,6 +18,7 @@ class MilestoneItemsController < ApplicationController
     was_complete = @project.complete?
     if @item.update(item_params)
       @project.record_activity(current_user, @item.completed? ? "completed" : "updated", "item", @item.name, trackable: @item)
+      @project.source_application&.sync_completion!
       redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "Milestone item updated."
     else
       redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: @item.errors.full_messages.to_sentence
@@ -28,6 +29,16 @@ class MilestoneItemsController < ApplicationController
     @item.destroy!
     @project.record_activity(current_user, "removed", "item", @item.name)
     redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Milestone item deleted."
+  end
+
+  def bulk_update
+    completed = ActiveModel::Type::Boolean.new.cast(params[:completed])
+    items = @milestone.milestone_items
+    was_complete = @project.complete?
+    items.update_all(completed: completed, updated_at: Time.current)
+    @project.record_activity(current_user, completed ? "completed" : "reopened", "items", "#{items.count} items")
+    @project.source_application&.sync_completion!
+    redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "All milestone items marked #{completed ? 'complete' : 'incomplete'}."
   end
 
   private

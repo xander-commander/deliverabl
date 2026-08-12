@@ -334,7 +334,9 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_no_difference("Project.count") do
       delete project_url(project), params: { delete_confirmation: "delete" }
     end
-    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+    assert_response :unprocessable_content
+    assert_select "input[name='delete_confirmation']"
+    assert_select "body", text: /Type DELETE in uppercase/
 
     assert_difference("Project.count", -1) do
       delete project_url(project), params: { delete_confirmation: "DELETE" }
@@ -396,7 +398,8 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h2", text: "Personal project"
     assert_select "h2", text: "Client project"
-    assert_select "h2", text: "Teacher / student", count: 0
+    assert_select "h2", text: "Class project"
+    assert_select "h2", text: "Job + project assessment"
 
     get new_project_url(project_kind: "personal_project")
     assert_response :success
@@ -405,7 +408,25 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
     get new_project_url(project_kind: "education_project")
     assert_response :success
-    assert_select "input[name='project[project_kind]'][value='education_project']", count: 0
+    assert_select "input[name='project[project_kind]'][value='education_project']"
+    assert_select "select[name='project[project_details_mode]']"
+  end
+
+  test "applicant joins a job assessment with cloned milestones" do
+    job = users(:one).projects.create!(name: "Software Engineer", company_name: "Servant", project_kind: :job_posting, participant_limit: 1, enrollment_deadline: 1.week.from_now)
+    milestone = job.milestones.create!(name: "Build prototype", status: :current)
+    milestone.milestone_items.create!(name: "Ship the core flow")
+    sign_in users(:two)
+
+    assert_difference([ "ProjectApplication.count", "users(:two).projects.count" ], 1) do
+      post project_applications_url(job.share_token)
+    end
+
+    application = job.project_applications.last
+    assert_redirected_to friendly_project_url(users(:two).username, application.participant_project.slug)
+    assert_equal [ "Build prototype" ], application.participant_project.milestones.pluck(:name)
+    assert application.participant_project.collaborator?(users(:one))
+    assert_not job.reload.accepting_participants?
   end
 
   test "creator can create a private personal project without client details" do

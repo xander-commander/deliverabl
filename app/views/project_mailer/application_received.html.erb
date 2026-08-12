@@ -1,0 +1,3 @@
+<h1>New participant for <%= @project.name %></h1>
+<p><%= @application.user.full_name %> has joined and started their project.</p>
+<p><%= link_to "View participant progress", friendly_project_url(@application.participant_project.creator.username, @application.participant_project.slug) %></p>

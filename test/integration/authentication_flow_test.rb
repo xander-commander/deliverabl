@@ -155,6 +155,9 @@ class AuthenticationFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[name='user[full_name]']"
     assert_select "input[name='user[username]']"
     assert_select "select[name='user[time_zone]']"
+    assert_select "input[name='user[business_name]']"
+    assert_select "input[name='user[website_url]']"
+    assert_select "input[name='user[profile_private]']"
 
     assert_no_difference("User.count") do
       delete user_registration_url, params: { user: { delete_confirmation: "delete" } }

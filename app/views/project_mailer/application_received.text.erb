@@ -1,0 +1,4 @@
+New participant for <%= @project.name %>
+
+<%= @application.user.full_name %> has joined and started their project.
+<%= friendly_project_url(@application.participant_project.creator.username, @application.participant_project.slug) %>

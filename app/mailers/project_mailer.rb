@@ -16,4 +16,16 @@ class ProjectMailer < ApplicationMailer
     @comment = params[:comment]
     mail(to: params[:email], subject: "New comment on #{@comment.milestone.name}")
   end
+
+  def application_received
+    @application = params[:application]
+    @project = @application.opportunity
+    mail(to: @project.creator.email, subject: "#{@application.user.display_name} joined #{@project.name}")
+  end
+
+  def application_completed
+    @application = params[:application]
+    @project = @application.opportunity
+    mail(to: @project.creator.email, subject: "#{@application.user.display_name} completed #{@project.name}")
+  end
 end

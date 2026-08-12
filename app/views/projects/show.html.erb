@@ -95,6 +95,8 @@
                 <span class="rounded-full bg-stone-100 px-3 py-1.5 text-xs font-bold text-stone-500"><%= milestone.milestone_items.count(&:completed?) %>/<%= milestone.milestone_items.size %> done</span>
               </div>
 
+              <% if milestone.milestone_items.any? %><div class="mt-3 flex flex-wrap gap-2"><%= button_to "Check all", bulk_update_project_milestone_milestone_items_path(@project, milestone), method: :patch, params: { completed: true }, class: "rounded-full border border-emerald-700 bg-white px-3 py-1.5 text-xs font-black text-emerald-700" %><%= button_to "Uncheck all", bulk_update_project_milestone_milestone_items_path(@project, milestone), method: :patch, params: { completed: false }, class: "rounded-full border border-stone-400 bg-white px-3 py-1.5 text-xs font-black text-stone-600" %></div><% end %>
+
               <div class="mt-4 space-y-2">
                 <% milestone.milestone_items.each do |item| %>
                   <div class="rounded-xl border <%= item.completed? ? "border-emerald-200 bg-emerald-100" : "border-stone-200 bg-white" %>">
@@ -117,7 +119,7 @@
 
             <% if milestone.screenshots.attached? %><section class="border-t border-black/5 bg-white p-6"><p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Images</p><div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"><% milestone.screenshots.each do |media| %><%= image_tag media, class: "aspect-video w-full rounded-xl object-cover", alt: "#{milestone.name} update" %><% end %></div></section><% end %>
 
-            <details class="group border-t-2 border-orange-200 bg-orange-50">
+            <details class="group border-t-2 border-orange-200 bg-orange-50" data-controller="dialog">
               <summary class="flex cursor-pointer list-none items-center justify-between px-6 py-4 font-black text-orange-800 hover:bg-orange-100"><span>✎ Edit milestone details, dates, and uploads</span><span class="text-orange-600 transition group-open:rotate-180">⌄</span></summary>
               <div class="border-t border-stone-200 p-6">
                 <%= form_with model: [@project, milestone], class: "grid gap-4 sm:grid-cols-2" do |form| %>
@@ -125,8 +127,9 @@
                   <label class="text-xs font-bold text-stone-500">Due date<%= form.date_field :due_date, class: "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm" %></label>
                   <label class="text-xs font-bold text-stone-500 sm:col-span-2">Milestone title<%= form.text_field :name, required: true, class: "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm" %></label>
                   <% if current_user.demo_account? %><div class="rounded-xl bg-stone-100 p-3 text-xs font-bold text-stone-500 sm:col-span-2">Uploads are disabled in the demo.</div><% else %><label class="text-xs font-bold text-stone-500 sm:col-span-2">Add images <%= form.file_field :screenshots, multiple: true, accept: ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp", class: "mt-1 block w-full text-xs" %><span class="mt-1 block font-normal">JPEG, PNG, or WebP only. Maximum 10 MB each. Video uploads are not supported.</span></label><% end %>
-                  <div class="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between"><%= link_to "Delete milestone", project_milestone_path(@project, milestone), data: { turbo_method: :delete, turbo_confirm: "Delete this milestone and its deliverables?" }, class: "text-sm font-bold text-red-600 hover:underline" %><%= form.submit "Save milestone details", class: "cursor-pointer rounded-full bg-orange-600 px-5 py-2.5 text-sm font-bold text-white" %></div>
+                  <div class="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between"><button type="button" data-action="dialog#open" class="text-left text-sm font-bold text-red-600 hover:underline">Delete milestone</button><%= form.submit "Save milestone details", class: "cursor-pointer rounded-full bg-orange-600 px-5 py-2.5 text-sm font-bold text-white" %></div>
                 <% end %>
+                <dialog class="m-auto w-[min(28rem,calc(100%-2rem))] border-2 border-stone-950 bg-white p-0 shadow-[10px_10px_0_#1c1917] backdrop:bg-stone-950/60" data-dialog-target="dialog" data-action="click->dialog#closeOnBackdrop"><div class="p-6"><p class="text-xs font-black uppercase tracking-wider text-red-700">Delete milestone</p><h3 class="mt-2 text-2xl font-black">Delete <%= milestone.name %>?</h3><p class="mt-3 text-sm text-stone-600">This permanently removes the milestone and every deliverable inside it.</p><div class="mt-6 flex justify-end gap-3"><button type="button" class="border-2 border-stone-950 bg-white px-5 py-2.5 text-sm font-black" data-action="dialog#close">Keep milestone</button><%= button_to "Confirm delete", project_milestone_path(@project, milestone), method: :delete, class: "border-2 border-red-950 bg-red-700 px-5 py-2.5 text-sm font-black text-white" %></div></div></dialog>
               </div>
             </details>
             </div>
@@ -144,6 +147,9 @@
       </div>
 
       <aside class="space-y-5">
+        <% if @project.opportunity? %>
+          <section class="internal-side-panel border-2 border-orange-600 bg-orange-50 p-5" aria-labelledby="participants-heading"><p class="text-xs font-black uppercase tracking-wider text-orange-700"><%= @project.job_posting? ? "Applicants" : "Participants" %></p><h2 id="participants-heading" class="mt-1 text-lg font-black"><%= pluralize(@project.project_applications.size, @project.job_posting? ? "applicant" : "participant") %></h2><%= link_to "Open participant link ↗", client_project_path(@project.share_token), target: "_blank", rel: "noopener", class: "mt-3 block break-all text-sm font-black text-orange-700 hover:underline" %><p class="mt-2 text-xs text-stone-500">Share this link on LinkedIn, X, an LMS, or a job board.</p><% if @project.project_applications.any? %><div class="mt-4 grid gap-3"><% @project.project_applications.includes(:user, :participant_project).each do |application| %><article class="border border-orange-200 bg-white p-3"><div class="flex items-start justify-between gap-2"><div><p class="font-black"><%= application.user.full_name %></p><p class="text-xs text-stone-500"><%= application.user.email %></p></div><span class="rounded-full <%= application.completed? ? "bg-emerald-100 text-emerald-800" : "bg-stone-100 text-stone-600" %> px-2 py-1 text-[0.65rem] font-black uppercase"><%= application.status.humanize %></span></div><p class="mt-3 text-sm font-bold"><%= application.participant_project.progress_percentage %>% complete</p><div class="mt-1 h-1.5 overflow-hidden rounded-full bg-stone-100"><div class="h-full bg-orange-600" style="width: <%= application.participant_project.progress_percentage %>%"></div></div><div class="mt-3 flex gap-3"><%= link_to "View project", friendly_project_path(application.user.username, application.participant_project.slug), class: "text-xs font-black text-orange-700 hover:underline" %><% if application.resume.attached? %><%= link_to "Resume ↗", rails_blob_path(application.resume, disposition: "attachment"), class: "text-xs font-black text-stone-600 hover:underline" %><% end %></div></article><% end %></div><% end %></section>
+        <% end %>
         <% if @project.complete? %>
           <section class="internal-side-panel border-2 border-emerald-700 bg-emerald-50 p-5" aria-labelledby="portfolio-publishing-heading">
             <p class="text-xs font-bold uppercase tracking-[0.15em] text-emerald-700">Completed project</p>
@@ -168,7 +174,7 @@
           <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Project resources</p>
           <% if @project.errors[:resources].any? %><div class="mt-3 border-2 border-red-800 bg-red-100 p-3 text-xs font-bold text-red-900" role="alert"><%= @project.errors[:resources].to_sentence %></div><% end %>
           <% if @project.resource_url.present? %><%= link_to @project.resource_url, @project.resource_url, target: "_blank", rel: "noopener noreferrer", class: "mt-4 flex items-center justify-between gap-2 border-2 border-stone-950 bg-lime-100 px-4 py-3 text-sm font-black" do %><span class="truncate">Project link</span><span class="shrink-0">Open ↗</span><% end %><% end %>
-          <% if @project.resources.attached? %>
+          <% if @project.resources_attachments.any? %>
             <div class="mt-4 grid gap-2">
               <% @project.resources.select(&:persisted?).each do |resource| %>
                 <div class="flex min-w-0 items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm font-bold text-stone-700">
@@ -193,7 +199,7 @@
           </dl>
         </section>
 
-        <% if @project.shareable? %>
+        <% if @project.shareable? && !@project.opportunity? %>
         <% unless current_user.demo_account? %>
         <section class="internal-side-panel border-2 border-stone-950 bg-white p-5" aria-labelledby="invite-project-heading">
           <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500"><%= @project.coop_project? ? "Invite your team" : "Invite your client" %></p>
@@ -218,5 +224,6 @@
       </aside>
     </div>
     </turbo-frame>
+    <aside class="mt-8 rounded-xl border border-orange-200 bg-orange-50 px-5 py-4 text-center text-sm text-stone-700"><span class="font-black">Need help finishing this project?</span> <%= link_to "Have deliverabl get it done →", hire_path, class: "font-black text-orange-700 hover:underline", data: { turbo_frame: "_top" } %></aside>
   </main>
 </section>

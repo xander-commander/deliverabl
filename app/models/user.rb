@@ -17,12 +17,17 @@ class User < ApplicationRecord
   has_many :project_memberships, dependent: :nullify
   has_many :project_notes, dependent: :destroy
   has_many :project_activities, dependent: :nullify
+  has_many :project_applications, dependent: :destroy
+  has_one_attached :avatar
 
   validates :full_name, presence: true, length: { maximum: 100 }
   validates :username, presence: true, length: { in: 3..30 },
     format: { with: /\A[a-z0-9_]+\z/, message: "can only use lowercase letters, numbers, and underscores" },
     uniqueness: { case_sensitive: false }, exclusion: { in: RESERVED_USERNAMES }
   validates :time_zone, inclusion: { in: ActiveSupport::TimeZone.all.map(&:name) }
+  validates :business_name, length: { maximum: 120 }, allow_blank: true
+  validates :website_url, length: { maximum: 2_048 }, allow_blank: true
+  validate :website_url_is_http
   validates :terms_accepted, acceptance: { accept: "1", allow_nil: false }, on: :create
   validates :terms_accepted_at, :terms_version, presence: true, on: :create
 
@@ -49,7 +54,20 @@ class User < ApplicationRecord
     Project.where.not(creator_id: id).where("lower(client_email) = ? OR projects.id IN (?)", email.downcase, invited_ids)
   end
 
+  def public_profile?
+    !profile_private?
+  end
+
   private
+
+  def website_url_is_http
+    return if website_url.blank?
+
+    uri = URI.parse(website_url)
+    errors.add(:website_url, "must start with http:// or https://") unless uri.is_a?(URI::HTTP) && uri.host.present?
+  rescue URI::InvalidURIError
+    errors.add(:website_url, "must be a valid web address")
+  end
 
   def normalize_username
     self.username = username.to_s.strip.downcase

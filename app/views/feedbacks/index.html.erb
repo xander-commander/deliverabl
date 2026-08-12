@@ -10,7 +10,7 @@
         <h1 class="mt-3 text-4xl font-black tracking-tight sm:text-5xl">Your requests</h1>
         <p class="mt-3 max-w-2xl leading-7 text-stone-600">See the feedback, feature requests, and support questions you’ve submitted, along with their current status and response.</p>
       </div>
-      <%= link_to "+ New request", new_request_path, class: "internal-primary-action shrink-0 px-6 py-3 text-center font-black text-white" %>
+      <% if @feedbacks.any? %><%= link_to "+ New request", new_request_path, class: "internal-primary-action shrink-0 px-6 py-3 text-center font-black text-white" %><% end %>
     </div>
 
     <% if @feedbacks.any? %>

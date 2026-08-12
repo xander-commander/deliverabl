@@ -10,6 +10,8 @@ module Admin
         projects_sent: Project.where.not(creator_id: User.where(demo_account: true).select(:id)).where.not(last_shared_at: nil).count
       }
       @feedbacks = Feedback.includes(:user).order(created_at: :desc)
+      @projects = Project.includes(:creator, milestones: :milestone_items).order(updated_at: :desc)
+      @project_progress = @projects.to_h { |project| [ project.id, project.progress_percentage ] }
     end
   end
 end

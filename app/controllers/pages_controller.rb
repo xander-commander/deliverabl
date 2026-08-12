@@ -4,10 +4,19 @@ class PagesController < ApplicationController
   end
 
   def hire
+    @featured_projects = Project.where(featured_on_hire: true).includes(:creator, milestones: :milestone_items).order(updated_at: :desc).limit(4)
+  end
+
+  def hire_project
+    @project = Project.where(featured_on_hire: true).with_attached_resources.includes(:creator, { project_activities: :user }, milestones: [ :milestone_items, { screenshots_attachments: :blob } ]).find(params[:id])
   end
 
   def portfolio
     @portfolio_user = User.find_by!("lower(username) = ?", params[:username].to_s.downcase)
+    if @portfolio_user.profile_private? && current_user != @portfolio_user
+      render_not_found
+      return
+    end
     @projects = @portfolio_user.projects.where(show_on_portfolio: true)
       .with_attached_resources
       .includes(:creator, { project_memberships: :user }, { project_activities: :user }, milestones: [ :milestone_items, { screenshots_attachments: :blob } ])
