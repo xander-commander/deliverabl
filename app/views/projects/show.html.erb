@@ -174,9 +174,10 @@
           <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Project resources</p>
           <% if @project.errors[:resources].any? %><div class="mt-3 border-2 border-red-800 bg-red-100 p-3 text-xs font-bold text-red-900" role="alert"><%= @project.errors[:resources].to_sentence %></div><% end %>
           <% if @project.resource_url.present? %><%= link_to @project.resource_url, @project.resource_url, target: "_blank", rel: "noopener noreferrer", class: "mt-4 flex items-center justify-between gap-2 border-2 border-stone-950 bg-lime-100 px-4 py-3 text-sm font-black" do %><span class="truncate">Project link</span><span class="shrink-0">Open ↗</span><% end %><% end %>
-          <% if @project.resources_attachments.any? %>
+          <% if @project.demo_url.present? %><%= link_to @project.demo_url, target: "_blank", rel: "noopener noreferrer", class: "mt-3 flex items-center justify-between gap-2 border-2 border-blue-700 bg-blue-100 px-4 py-3 text-sm font-black text-blue-900" do %><span class="truncate">View live demo</span><span class="shrink-0">Open ↗</span><% end %><% end %>
+          <% if @project.persisted_resource_attachments.any? %>
             <div class="mt-4 grid gap-2">
-              <% @project.resources.select(&:persisted?).each do |resource| %>
+              <% @project.persisted_resource_attachments.each do |resource| %>
                 <div class="flex min-w-0 items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm font-bold text-stone-700">
                   <span class="min-w-0 flex-1 truncate"><%= resource.filename %></span>
                   <%= link_to "View ↗", project_project_resource_path(@project, resource), target: "_blank", rel: "noopener", class: "shrink-0 text-orange-700 hover:underline" %>
@@ -224,6 +225,6 @@
       </aside>
     </div>
     </turbo-frame>
-    <aside class="mt-8 rounded-xl border border-orange-200 bg-orange-50 px-5 py-4 text-center text-sm text-stone-700"><span class="font-black">Need help finishing this project?</span> <%= link_to "Have deliverabl get it done →", hire_path, class: "font-black text-orange-700 hover:underline", data: { turbo_frame: "_top" } %></aside>
+    <%= render "shared/hire_cta" %>
   </main>
 </section>

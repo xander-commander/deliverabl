@@ -43,20 +43,35 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "#shared-with-you a[href='#{client_project_path(projects(:public_website).share_token)}']", text: "View updates"
   end
 
-  test "shows current job postings in the applicant projects section" do
+  test "shows only creator-owned take-home and student project sections when present" do
     sign_in users(:one)
-    job = users(:one).projects.create!(
-      name: "Mid-level software engineer",
-      company_name: "Acme Studio",
-      project_kind: :job_posting,
+    assessment = users(:one).projects.create!(
+      name: "Engineering assessment",
+      project_kind: :take_home_project,
       enrollment_deadline: Date.new(2026, 10, 2)
     )
+    assignment = users(:one).projects.create!(name: "Final project", project_kind: :education_project)
 
     get dashboard_url
 
     assert_response :success
     assert_select "a[href='#applicant-projects']", text: /Current applicant projects.*1/m
-    assert_select "#applicant-projects", text: /Acme Studio.*Mid-level software engineer.*0 applicants.*October 02, 2026/m
-    assert_select "#applicant-projects a[href='#{friendly_project_path(job.creator.username, job.slug)}']", text: /Review applicants/
+    assert_select "#applicant-projects", text: /Engineering assessment.*0 applicants.*October 02, 2026/m
+    assert_select "#applicant-projects a[href='#{friendly_project_path(assessment.creator.username, assessment.slug)}']", text: /Review applicants/
+    assert_select "a[href='#student-projects']", text: /Current student projects.*1/m
+    assert_select "#student-projects", text: /Final project.*0 students/m
+    assert_select "#student-projects a[href='#{friendly_project_path(assignment.creator.username, assignment.slug)}']", text: /Review students/
+  end
+
+  test "hides applicant and student sections when the user did not create any" do
+    sign_in users(:two)
+
+    get dashboard_url
+
+    assert_response :success
+    assert_select "#applicant-projects", count: 0
+    assert_select "#student-projects", count: 0
+    assert_select "a[href='#applicant-projects']", count: 0
+    assert_select "a[href='#student-projects']", count: 0
   end
 end

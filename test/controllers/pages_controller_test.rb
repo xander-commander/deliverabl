@@ -29,7 +29,8 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".studio-mode-grid article[data-project-kind='personal']", count: 1
     assert_select ".studio-mode-grid article[data-project-kind='coop']", count: 1
     assert_select ".studio-mode-grid article[data-project-kind='client']", count: 1
-    assert_select "body", text: /Teacher \/ student projects/, count: 0
+    assert_select "section[aria-labelledby='take-home-projects-heading']", text: /Create.*Send.*Track/m
+    assert_select "section[aria-labelledby='student-projects-heading']", text: /Prepared assignment.*Student-defined project/m
     assert_select "section[aria-labelledby='people-heading'] article", count: 6
     assert_select "section[aria-labelledby='people-heading']", text: /SaaS owners/
     assert_select "section[aria-labelledby='people-heading']", text: /Independent developers/
@@ -74,7 +75,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='support-heading'] img[alt='Xander, the creator of deliverabl']", count: 1
     assert_select "section[aria-labelledby='support-heading'] a", text: /Get in touch with Xander/
     assert_select "section[aria-labelledby='support-heading'] a[href='#{new_user_registration_path(return_to: requests_path)}']"
-    assert_select "a[href='#{hire_path}']", text: /Hire me/
+    assert_select "a[href='#{hire_path}']", text: /Hire us/, minimum: 1
     assert_select "body", text: /workflow I wanted as someone who actually makes things/
     assert_select "[data-testid='how-it-works']", text: /personal, co-op, or client.*co-op projects let collaborators/m
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Elena M\./
@@ -86,9 +87,10 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1", text: /I’ll build the product/
-    assert_select "h2", text: "SaaS products"
-    assert_select "h2", text: "Client portals"
-    assert_select "h2", text: "Internal tools"
+    assert_select "h2", text: "AI-integrated applications"
+    assert_select "h2", text: "API-connected products"
+    assert_select "h2", text: "Workflow automation"
+    assert_select "body", text: /Typical projects/, count: 0
   end
 
   test "hire page shows exactly four admin-managed featured project trackers" do

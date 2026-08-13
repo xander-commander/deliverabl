@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_12_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_12_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -163,6 +163,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_12_000002) do
     t.datetime "created_at", null: false
     t.bigint "creator_id", null: false
     t.date "deadline"
+    t.string "demo_url", limit: 2048
     t.text "description"
     t.date "enrollment_deadline"
     t.boolean "featured_on_hire", default: false, null: false

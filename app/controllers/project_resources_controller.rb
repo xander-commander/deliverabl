@@ -4,14 +4,14 @@ class ProjectResourcesController < ApplicationController
   before_action :require_creator!, only: :destroy
 
   def show
-    @resource = @project.resources.attachments.find(params[:id])
+    @resource = @project.persisted_resource_attachments.find(params[:id])
     @preview_kind = preview_kind
   rescue ActiveRecord::RecordNotFound
     head :not_found
   end
 
   def destroy
-    resource = @project.resources.attachments.find(params[:id])
+    resource = @project.persisted_resource_attachments.find(params[:id])
     resource.purge_later
     redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Project resource deleted."
   end
@@ -19,7 +19,7 @@ class ProjectResourcesController < ApplicationController
   private
 
   def set_project
-    @project = Project.with_attached_resources.find(params[:project_id])
+    @project = Project.find(params[:project_id])
     raise ActiveRecord::RecordNotFound unless @project.creator == current_user || @project.client_authorized?(current_user)
   end
 

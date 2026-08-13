@@ -1,5 +1,5 @@
 class ProjectsController < ApplicationController
-  LAUNCH_PROJECT_KINDS = %w[personal_project client_project coop_project take_home_project education_project job_posting].freeze
+  LAUNCH_PROJECT_KINDS = %w[personal_project coop_project client_project take_home_project education_project].freeze
   before_action :authenticate_user!, except: [ :client_view, :client_signup ]
   before_action :set_project, only: [ :show, :edit, :update, :destroy, :send_to_client ]
   before_action :load_project_workspace, only: :show
@@ -11,7 +11,8 @@ class ProjectsController < ApplicationController
 
   def friendly
     creator = User.find_by!("lower(username) = ?", params[:username].to_s.downcase)
-    @project = project_workspace_scope(current_user.accessible_projects).find_by!(creator: creator, slug: params[:project_slug])
+    scope = current_user.admin? ? current_user.projects : current_user.accessible_projects
+    @project = project_workspace_scope(scope).find_by!(creator: creator, slug: params[:project_slug])
     render :show
   end
 
@@ -58,13 +59,17 @@ class ProjectsController < ApplicationController
 
   def destroy
     unless params[:delete_confirmation] == "DELETE"
+      if current_user.admin? && @project.creator != current_user
+        redirect_to admin_root_path, alert: "Type DELETE in uppercase to confirm project deletion."
+        return
+      end
       flash.now[:alert] = "Type DELETE in uppercase to confirm project deletion."
       render :edit, status: :unprocessable_content
       return
     end
 
     @project.destroy!
-    redirect_to dashboard_path, notice: "Project deleted."
+    redirect_to(current_user.admin? ? admin_root_path : dashboard_path, notice: "Project deleted.")
   end
 
   def send_to_client
@@ -154,7 +159,8 @@ class ProjectsController < ApplicationController
   private
 
   def set_project
-    @project = (current_user.admin? ? Project.all : current_user.projects).find(params[:id])
+    scope = current_user.admin? && action_name == "destroy" ? Project.all : current_user.projects
+    @project = scope.find(params[:id])
   end
 
   def load_project_workspace
@@ -184,6 +190,7 @@ class ProjectsController < ApplicationController
     params.require(:project).permit(
       :name, :client_name, :source_type, :gig_platform, :role_type, :other_role,
       :deadline, :project_kind, :client_access, :resource_url, :show_on_portfolio,
+      :demo_url,
       :description, :company_name, :participant_limit, :enrollment_deadline, :project_details_mode,
       :opportunity_poster, :featured_on_hire, resources: []
     )

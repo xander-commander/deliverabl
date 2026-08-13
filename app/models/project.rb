@@ -27,6 +27,7 @@ class Project < ApplicationRecord
   enum :project_kind, { client_project: 0, personal_project: 1, education_project: 2, coop_project: 3, take_home_project: 4, job_posting: 5 }, default: :client_project
   attribute :opportunity_poster, :integer, default: 0
   enum :opportunity_poster, { company_poster: 0, individual_poster: 1 }, default: :company_poster
+  attribute :demo_url, :string
   attribute :project_details_mode, :integer, default: 0
   enum :project_details_mode, { prefilled_details: 0, participant_defined_details: 1 }, default: :prefilled_details
   enum :client_access, { view_only: 0, view_and_comment: 1 }, default: :view_only
@@ -39,12 +40,14 @@ class Project < ApplicationRecord
   validates :other_role, presence: true, if: :other?
   validates :client_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :resource_url, length: { maximum: 2_048 }, allow_blank: true
+  validates :demo_url, length: { maximum: 2_048 }, allow_blank: true
   validates :description, length: { maximum: 10_000 }, allow_blank: true
   validates :company_name, length: { maximum: 120 }, allow_blank: true
   validates :participant_limit, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 10_000 }, allow_nil: true
   validates :company_name, presence: true, if: -> { job_posting? && company_poster? }
   validates :share_token, presence: true, uniqueness: true
   validate :resource_url_is_http
+  validate :demo_url_is_http
   validate :resources_are_supported
   validate :project_name_available
   validate :portfolio_requires_completed_project
@@ -94,6 +97,12 @@ class Project < ApplicationRecord
 
   def shareable?
     !personal_project?
+  end
+
+  def persisted_resource_attachments
+    return ActiveStorage::Attachment.none unless persisted?
+
+    ActiveStorage::Attachment.where(record_type: self.class.base_class.name, record_id: id, name: "resources").includes(:blob)
   end
 
   def client_authorized?(user)
@@ -260,12 +269,21 @@ class Project < ApplicationRecord
   end
 
   def resource_url_is_http
-    return if resource_url.blank?
+    validate_http_url(:resource_url)
+  end
 
-    uri = URI.parse(resource_url)
-    errors.add(:resource_url, "must start with http:// or https://") unless uri.is_a?(URI::HTTP) && uri.host.present?
+  def demo_url_is_http
+    validate_http_url(:demo_url)
+  end
+
+  def validate_http_url(attribute)
+    value = public_send(attribute)
+    return if value.blank?
+
+    uri = URI.parse(value)
+    errors.add(attribute, "must start with http:// or https://") unless uri.is_a?(URI::HTTP) && uri.host.present?
   rescue URI::InvalidURIError
-    errors.add(:resource_url, "must be a valid web address")
+    errors.add(attribute, "must be a valid web address")
   end
 
   def resources_are_supported

@@ -18,4 +18,15 @@ class CleanupExpiredDemoAccountsJobTest < ActiveJob::TestCase
       assert_difference("Project.count", -1) { CleanupExpiredDemoAccountsJob.perform_now }
     end
   end
+
+  test "deletes legacy demo users without an expiration" do
+    user = User.create!(
+      full_name: "Legacy Demo", username: "legacy_demo", email: "legacy-demo@example.test",
+      password: "password123456789", time_zone: "Pacific Time (US & Canada)",
+      terms_accepted: "1", demo_account: true, demo_expires_at: nil
+    )
+
+    assert_difference("User.count", -1) { CleanupExpiredDemoAccountsJob.perform_now }
+    assert_not User.exists?(user.id)
+  end
 end

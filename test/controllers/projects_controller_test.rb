@@ -398,9 +398,15 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[href='#{dashboard_path}']", text: "← Dashboard"
     assert_select "h2", text: "Personal project"
+    assert_select "h2", text: "Co-op project"
     assert_select "h2", text: "Client project"
+    assert_select "h2", text: "Take-home project"
     assert_select "h2", text: "Class project"
-    assert_select "h2", text: "Job + project assessment"
+    assert_select "h2", text: "Job + project assessment", count: 0
+    assert_operator response.body.index("Personal project"), :<, response.body.index("Co-op project")
+    assert_operator response.body.index("Co-op project"), :<, response.body.index("Client project")
+    assert_operator response.body.index("Client project"), :<, response.body.index("Take-home project")
+    assert_operator response.body.index("Take-home project"), :<, response.body.index("Class project")
 
     get new_project_url(project_kind: "personal_project")
     assert_response :success
@@ -412,10 +418,20 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name='project[project_kind]'][value='education_project']"
     assert_select "select[name='project[project_details_mode]']"
 
-    get new_project_url(project_kind: "job_posting")
-    assert_select "select[name='project[opportunity_poster]']"
-    assert_select "input[name='project[company_name]'][placeholder='Acme Studio']"
+    get new_project_url(project_kind: "take_home_project")
+    assert_select "input[name='project[project_kind]'][value='take_home_project']"
     assert_select "input[placeholder='Servant']", count: 0
+  end
+
+  test "project tracker shows a live demo link" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    project.update!(demo_url: "https://demo.example.com")
+
+    get client_project_url(project.share_token)
+
+    assert_response :success
+    assert_select "a[href='https://demo.example.com'][target='_blank']", text: /View live demo/
   end
 
   test "individual can post a job without a company name" do

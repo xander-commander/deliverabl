@@ -13,6 +13,7 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /milestone-specific updates/
     assert_select "textarea[name='feedback[admin_response]']", minimum: 1
     assert_select "select[name='feedback[status]'] option", text: "Resolved", minimum: 1
+    assert_select "a[href='#{hire_path}']", text: "Hire us", minimum: 1
   end
 
   test "creator cannot access admin dashboard" do
@@ -57,6 +58,54 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to admin_root_url
+  end
+
+  test "admin can manage and feature only admin-owned projects" do
+    admin_project = users(:admin).projects.create!(name: "Admin prototype", client_name: "Prototype")
+    user_project = projects(:public_website)
+    sign_in users(:admin)
+
+    get admin_root_url
+
+    assert_response :success
+    assert_select "article", text: /Admin prototype/ do
+      assert_select "a[href='#{edit_project_path(admin_project)}']", text: "Edit"
+      assert_select "form[action='#{project_path(admin_project)}'] button", text: "Feature on /hire"
+    end
+    assert_select "article", text: /Website Refresh/ do
+      assert_select "a[href='#{edit_project_path(user_project)}']", count: 0
+      assert_select "a[href='#{friendly_project_path(user_project.creator.username, user_project.slug)}']", count: 0
+      assert_select "button", text: /Feature on \/hire/, count: 0
+      assert_select "form[action='#{project_path(user_project)}'] button", text: "Delete"
+    end
+
+    get edit_project_url(user_project)
+    assert_response :not_found
+  end
+
+  test "admin can delete a user project" do
+    sign_in users(:admin)
+    project = projects(:public_website)
+
+    assert_difference("Project.count", -1) do
+      delete project_url(project), params: { delete_confirmation: "DELETE" }
+    end
+    assert_redirected_to admin_root_url
+  end
+
+  test "admin dashboard excludes temporary demo projects" do
+    demo_user = User.create!(
+      full_name: "Active Demo", username: "active_demo", email: "active-demo@example.test",
+      password: "password123456789", time_zone: "Pacific Time (US & Canada)",
+      terms_accepted: "1", demo_account: true, demo_expires_at: 30.minutes.from_now
+    )
+    demo_user.projects.create!(name: "Temporary demo project", project_kind: :personal_project)
+    sign_in users(:admin)
+
+    get admin_root_url
+
+    assert_response :success
+    assert_select "body", text: /Temporary demo project/, count: 0
   end
 
 
