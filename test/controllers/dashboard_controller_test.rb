@@ -42,4 +42,21 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "#shared-with-you", text: /Website Refresh.*Secret App/m
     assert_select "#shared-with-you a[href='#{client_project_path(projects(:public_website).share_token)}']", text: "View updates"
   end
+
+  test "shows current job postings in the applicant projects section" do
+    sign_in users(:one)
+    job = users(:one).projects.create!(
+      name: "Mid-level software engineer",
+      company_name: "Acme Studio",
+      project_kind: :job_posting,
+      enrollment_deadline: Date.new(2026, 10, 2)
+    )
+
+    get dashboard_url
+
+    assert_response :success
+    assert_select "a[href='#applicant-projects']", text: /Current applicant projects.*1/m
+    assert_select "#applicant-projects", text: /Acme Studio.*Mid-level software engineer.*0 applicants.*October 02, 2026/m
+    assert_select "#applicant-projects a[href='#{friendly_project_path(job.creator.username, job.slug)}']", text: /Review applicants/
+  end
 end

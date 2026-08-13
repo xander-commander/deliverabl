@@ -91,6 +91,20 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: "Internal tools"
   end
 
+  test "hire page shows exactly four admin-managed featured project trackers" do
+    projects = 4.times.map do |index|
+      project = users(:admin).projects.create!(name: "Featured prototype #{index + 1}", client_name: "Prototype client", featured_on_hire: true)
+      project.milestones.create!(name: "Prototype milestone", status: :current)
+      project
+    end
+
+    get hire_url
+
+    assert_response :success
+    assert_select "section[aria-labelledby='featured-work-heading'] article", count: 4
+    projects.each { |project| assert_select "a[href='#{hire_project_path(project)}']", text: /View prototype tracker/ }
+  end
+
   test "public portfolio only shows completed projects selected by their creator" do
     project = projects(:public_website)
     project.milestones.update_all(status: Milestone.statuses.fetch("completed"), completed_at: Time.current)

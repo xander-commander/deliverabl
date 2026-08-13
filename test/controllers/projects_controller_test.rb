@@ -396,6 +396,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     sign_in users(:one)
     get new_project_url
     assert_response :success
+    assert_select "a[href='#{dashboard_path}']", text: "← Dashboard"
     assert_select "h2", text: "Personal project"
     assert_select "h2", text: "Client project"
     assert_select "h2", text: "Class project"
@@ -410,6 +411,24 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "input[name='project[project_kind]'][value='education_project']"
     assert_select "select[name='project[project_details_mode]']"
+
+    get new_project_url(project_kind: "job_posting")
+    assert_select "select[name='project[opportunity_poster]']"
+    assert_select "input[name='project[company_name]'][placeholder='Acme Studio']"
+    assert_select "input[placeholder='Servant']", count: 0
+  end
+
+  test "individual can post a job without a company name" do
+    sign_in users(:one)
+
+    assert_difference("Project.job_posting.count", 1) do
+      post projects_url, params: { project: { name: "Product designer", project_kind: "job_posting", opportunity_poster: "individual_poster", role_type: "designer" } }
+    end
+
+    project = Project.order(:created_at).last
+    assert project.individual_poster?
+    assert_nil project.company_name
+    assert_equal users(:one).display_name, project.context_name
   end
 
   test "applicant joins a job assessment with cloned milestones" do

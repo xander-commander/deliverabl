@@ -1,4 +1,8 @@
+require "base64"
+require "digest"
+
 class DemosController < ApplicationController
+  DEMO_VIDEO = Base64.decode64("AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQAAAAhtZGF0AAAA1m1vb3YAAABsbXZoZAAAAAAAAAAAAAAAAAAAA+gAAAAAAAEAAAEAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAABidWR0YQAAAFptZXRhAAAAAAAAACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAAC1pbHN0AAAAJal0b28AAAAdZGF0YQAAAAEAAAAATGF2ZjU3LjQxLjEwMA==").freeze
   PERSONAL_PROJECT = {
     "project_name" => "Launch my SaaS",
     "context_name" => "Personal project",
@@ -161,6 +165,7 @@ class DemosController < ApplicationController
     milestones, milestone_metadata = insert_demo_milestones(project_specs, projects, now)
     items, item_metadata = insert_demo_items(milestone_metadata, milestones, now)
     insert_demo_activities(project_specs, projects, milestone_metadata, milestones, item_metadata, items, now)
+    attach_demo_resources(projects, now)
 
     User.find(users.fetch(:owner).fetch("id"))
   end
@@ -341,6 +346,59 @@ class DemosController < ApplicationController
       created_at: now,
       updated_at: now
     }
+  end
+
+  def attach_demo_resources(projects, now)
+    preview_image = Rails.root.join("public/icon.png").binread
+    resource_specs = projects.values.flat_map do |project|
+      project_id = project.fetch("id")
+      specs = [
+        { project_id: project_id, filename: "project-preview.png", content_type: "image/png", content: preview_image },
+        { project_id: project_id, filename: "project-requirements.pdf", content_type: "application/pdf", content: demo_requirements_pdf(project.fetch("slug").humanize) }
+      ]
+      specs << { project_id: project_id, filename: "project-walkthrough.mp4", content_type: "video/mp4", content: DEMO_VIDEO } if project_id == projects.dig(:client, "id")
+      specs
+    end
+
+    service = ActiveStorage::Blob.service
+    blob_rows = resource_specs.map do |spec|
+      spec.merge(key: SecureRandom.base58(28), checksum: Digest::MD5.base64digest(spec.fetch(:content)))
+    end
+    blob_rows.each { |row| service.upload(row.fetch(:key), StringIO.new(row.fetch(:content)), checksum: row.fetch(:checksum)) }
+    inserted = ActiveStorage::Blob.insert_all!(blob_rows.map do |row|
+      {
+        key: row.fetch(:key), filename: row.fetch(:filename), content_type: row.fetch(:content_type),
+        metadata: {}, service_name: service.name, byte_size: row.fetch(:content).bytesize,
+        checksum: row.fetch(:checksum), created_at: now
+      }
+    end, returning: %w[id key])
+    blob_ids = inserted.to_a.index_by { |blob| blob.fetch("key") }
+    ActiveStorage::Attachment.insert_all!(blob_rows.map do |row|
+      {
+        name: "resources", record_type: "Project", record_id: row.fetch(:project_id),
+        blob_id: blob_ids.fetch(row.fetch(:key)).fetch("id"), created_at: now
+      }
+    end)
+  end
+
+  def demo_requirements_pdf(project_name)
+    safe_name = project_name.gsub(/[()\\]/) { |character| "\\#{character}" }
+    stream = "BT /F1 20 Tf 72 720 Td (#{safe_name} Requirements) Tj 0 -36 Td /F1 12 Tf (Review milestones, complete deliverables, and share progress in deliverabl.) Tj ET"
+    objects = [
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+      "<< /Length #{stream.bytesize} >>\nstream\n#{stream}\nendstream",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+    ]
+    document = +"%PDF-1.4\n"
+    offsets = objects.map.with_index(1) do |object, number|
+      document.bytesize.tap { document << "#{number} 0 obj\n#{object}\nendobj\n" }
+    end
+    xref_offset = document.bytesize
+    document << "xref\n0 #{objects.size + 1}\n0000000000 65535 f \n"
+    offsets.each { |offset| document << format("%010d 00000 n \n", offset) }
+    document << "trailer\n<< /Size #{objects.size + 1} /Root 1 0 R >>\nstartxref\n#{xref_offset}\n%%EOF\n"
   end
 
   def realistic_demo_items(kind, index, completed: false)

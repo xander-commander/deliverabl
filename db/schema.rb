@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_12_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_12_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -169,6 +169,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_12_000001) do
     t.string "gig_platform"
     t.datetime "last_shared_at"
     t.string "name", null: false
+    t.integer "opportunity_poster", default: 0, null: false
     t.string "other_role"
     t.integer "participant_limit"
     t.integer "project_details_mode", default: 0, null: false
@@ -188,6 +189,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_12_000001) do
     t.index ["creator_id", "slug"], name: "index_projects_on_creator_id_and_slug", unique: true
     t.index ["creator_id"], name: "index_projects_on_creator_id"
     t.index ["featured_on_hire"], name: "index_projects_on_featured_on_hire"
+    t.index ["opportunity_poster"], name: "index_projects_on_opportunity_poster"
     t.index ["project_kind"], name: "index_projects_on_project_kind"
     t.index ["share_token"], name: "index_projects_on_share_token", unique: true
     t.index ["source_opportunity_id"], name: "index_projects_on_source_opportunity_id"

@@ -25,6 +25,8 @@ class Project < ApplicationRecord
   enum :role_type, { developer: 0, designer: 1, other: 2 }, default: :developer
   enum :visibility, { public_link: 0, private_project: 1 }, default: :private_project
   enum :project_kind, { client_project: 0, personal_project: 1, education_project: 2, coop_project: 3, take_home_project: 4, job_posting: 5 }, default: :client_project
+  attribute :opportunity_poster, :integer, default: 0
+  enum :opportunity_poster, { company_poster: 0, individual_poster: 1 }, default: :company_poster
   attribute :project_details_mode, :integer, default: 0
   enum :project_details_mode, { prefilled_details: 0, participant_defined_details: 1 }, default: :prefilled_details
   enum :client_access, { view_only: 0, view_and_comment: 1 }, default: :view_only
@@ -40,7 +42,7 @@ class Project < ApplicationRecord
   validates :description, length: { maximum: 10_000 }, allow_blank: true
   validates :company_name, length: { maximum: 120 }, allow_blank: true
   validates :participant_limit, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 10_000 }, allow_nil: true
-  validates :company_name, presence: true, if: :job_posting?
+  validates :company_name, presence: true, if: -> { job_posting? && company_poster? }
   validates :share_token, presence: true, uniqueness: true
   validate :resource_url_is_http
   validate :resources_are_supported
@@ -85,7 +87,7 @@ class Project < ApplicationRecord
 
   def context_name
     return "My project" if personal_project?
-    return company_name.presence || "Opportunity" if opportunity?
+    return opportunity_owner_name if opportunity?
 
     client_name
   end
@@ -245,9 +247,16 @@ class Project < ApplicationRecord
   end
 
   def set_opportunity_defaults
-    self.client_name = company_name.presence || "Opportunity"
+    self.company_name = nil if individual_poster?
+    self.client_name = opportunity_owner_name
     self.source_type = :organic
     self.gig_platform = nil
+  end
+
+  def opportunity_owner_name
+    return creator.business_name.presence || creator.display_name if individual_poster? && creator.present?
+
+    company_name.presence || "Opportunity"
   end
 
   def resource_url_is_http

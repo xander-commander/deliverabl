@@ -11,8 +11,8 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
       get demo_dashboard_url
     end
 
-    assert_operator queries.count, :<=, 15
-    assert_operator queries.grep(/INSERT INTO/).count, :<=, 7
+    assert_operator queries.count, :<=, 17
+    assert_operator queries.grep(/INSERT INTO/).count, :<=, 9
   end
 
   test "demo creates an isolated temporary account and opens the real dashboard" do
@@ -67,6 +67,24 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /Uploads are disabled in the demo/
     assert_select "body", text: /Invite your client/, count: 0
     assert_select "textarea[name='project_note[body]']"
+  end
+
+  test "every demo project has requirements and the tracker demonstrates image and video resources" do
+    get demo_dashboard_url
+    demo_user = User.where(demo_account: true, full_name: "Demo Builder").order(:created_at).last
+
+    demo_user.accessible_projects.find_each do |project|
+      assert project.resources.any? { |resource| resource.filename.to_s == "project-requirements.pdf" }
+      assert project.resources.any?(&:image?)
+    end
+
+    project = demo_user.projects.client_project.first
+    assert project.resources.any? { |resource| resource.content_type == "video/mp4" }
+    get client_project_url(project.share_token)
+    assert_response :success
+    assert_select "#tracker-media-heading", text: "Pictures and videos from the project"
+    assert_select "img[alt='project-preview.png']"
+    assert_select "video[controls]", count: 1
   end
 
   test "demo changes are private to each temporary user" do

@@ -185,7 +185,7 @@ class ProjectsController < ApplicationController
       :name, :client_name, :source_type, :gig_platform, :role_type, :other_role,
       :deadline, :project_kind, :client_access, :resource_url, :show_on_portfolio,
       :description, :company_name, :participant_limit, :enrollment_deadline, :project_details_mode,
-      :featured_on_hire, resources: []
+      :opportunity_poster, :featured_on_hire, resources: []
     )
       .tap { |permitted| permitted.delete(:featured_on_hire) unless current_user.admin? }
   end
