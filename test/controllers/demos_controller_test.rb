@@ -83,6 +83,7 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     get client_project_url(project.share_token)
     assert_response :success
     assert_select "#tracker-media-heading", text: "Pictures and videos from the project"
+    assert_select "body", text: /Project media/, count: 0
     assert_select "img[alt='project-preview.png']"
     assert_select "video[controls]", count: 1
   end

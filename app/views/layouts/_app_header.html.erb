@@ -7,8 +7,8 @@
     <% end %>
 
     <div class="flex items-center gap-2 sm:gap-4">
-      <%= link_to "Hire us", hire_path, class: "app-header-link px-3 py-2 text-sm font-black text-orange-700" %>
       <% if current_user.admin? %>
+        <%= link_to "Hire Us page", hire_path, class: "app-header-link px-3 py-2 text-sm font-black text-orange-700" %>
         <%= link_to "Admin", admin_root_path, class: "app-header-link px-3 py-2 text-sm font-black" %>
       <% else %>
         <details class="relative">

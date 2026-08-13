@@ -16,8 +16,7 @@
     <% tracker_media = @project.persisted_resource_attachments.select { |resource| resource.image? || Project::MATERIAL_VIDEO_TYPES.include?(resource.content_type) } %>
     <% if tracker_media.any? %>
       <section class="border-b border-slate-700 bg-[#18212B] px-6 py-6 sm:px-8" aria-labelledby="tracker-media-heading">
-        <p class="text-xs font-black uppercase tracking-[0.15em] text-orange-300">Project media</p>
-        <h3 id="tracker-media-heading" class="mt-2 text-xl font-black text-white">Pictures and videos from the project</h3>
+        <h3 id="tracker-media-heading" class="text-xl font-black text-white">Pictures and videos from the project</h3>
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
           <% tracker_media.each do |media| %>
             <figure class="overflow-hidden rounded-xl border border-slate-600 bg-slate-950">

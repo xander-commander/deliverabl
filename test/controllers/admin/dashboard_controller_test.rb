@@ -13,7 +13,8 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /milestone-specific updates/
     assert_select "textarea[name='feedback[admin_response]']", minimum: 1
     assert_select "select[name='feedback[status]'] option", text: "Resolved", minimum: 1
-    assert_select "a[href='#{hire_path}']", text: "Hire us", minimum: 1
+    assert_select "a[href='#{hire_path}']", text: "Hire Us page", minimum: 1
+    assert_select "section[aria-label='Admin metrics']", text: /User-created projects/
   end
 
   test "creator cannot access admin dashboard" do
@@ -60,7 +61,7 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_root_url
   end
 
-  test "admin can manage and feature only admin-owned projects" do
+  test "admin only sees and manages admin-owned Hire Us projects" do
     admin_project = users(:admin).projects.create!(name: "Admin prototype", client_name: "Prototype")
     user_project = projects(:public_website)
     sign_in users(:admin)
@@ -72,15 +73,22 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
       assert_select "a[href='#{edit_project_path(admin_project)}']", text: "Edit"
       assert_select "form[action='#{project_path(admin_project)}'] button", text: "Feature on /hire"
     end
-    assert_select "article", text: /Website Refresh/ do
-      assert_select "a[href='#{edit_project_path(user_project)}']", count: 0
-      assert_select "a[href='#{friendly_project_path(user_project.creator.username, user_project.slug)}']", count: 0
-      assert_select "button", text: /Feature on \/hire/, count: 0
-      assert_select "form[action='#{project_path(user_project)}'] button", text: "Delete"
-    end
+    assert_select "article", text: /Website Refresh/, count: 0
 
     get edit_project_url(user_project)
     assert_response :not_found
+  end
+
+  test "user-created project metric excludes admin and demo projects" do
+    users(:admin).projects.create!(name: "Admin-only prototype", client_name: "Prototype")
+    demo = User.create!(full_name: "Demo", username: "metric_demo", email: "metric-demo@example.test", password: "password123456789", time_zone: "Pacific Time (US & Canada)", terms_accepted: "1", demo_account: true)
+    demo.projects.create!(name: "Demo project", project_kind: :personal_project)
+    sign_in users(:admin)
+
+    get admin_root_url
+
+    user_project_count = Project.joins(:creator).where(users: { role: :member, demo_account: false }).count
+    assert_select "section[aria-label='Admin metrics'] article", text: /User-created projects.*#{user_project_count}/m
   end
 
   test "admin can delete a user project" do

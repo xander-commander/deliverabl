@@ -9,7 +9,6 @@
     <% end %>
 
     <div class="flex items-center gap-2 sm:gap-3">
-      <%= link_to "Hire us", hire_path, class: "rounded-full px-4 py-2.5 text-sm font-black text-orange-700 transition hover:bg-orange-50 sm:px-5" %>
       <%= link_to "Sign in", new_user_session_path,
         class: "rounded-full px-4 py-2.5 text-sm font-bold text-stone-700 transition hover:bg-white hover:text-stone-950 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200 sm:px-5" %>
       <%= link_to "Sign up", new_user_registration_path,
@@ -60,29 +59,45 @@
         <p class="mt-6 max-w-2xl text-lg leading-8 text-stone-600">Start with the kind of project you are managing, then deliverabl shapes the workspace and sharing options around it.</p>
       </div>
 
-      <div class="studio-mode-grid mt-12 grid gap-5 lg:grid-cols-3">
+      <div class="studio-mode-grid mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-5">
         <article data-project-kind="personal" class="flex min-h-80 flex-col rounded-[2rem] bg-stone-950 p-7 text-white shadow-xl shadow-stone-950/10 sm:p-9">
           <span class="grid size-12 place-items-center rounded-2xl bg-orange-600 text-2xl text-white" aria-hidden="true">↗</span>
-          <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-orange-300">For founders and builders</p>
-          <h3 class="mt-3 text-3xl font-black">Personal projects</h3>
-          <p class="mt-4 text-lg leading-8 text-stone-300">Turn business ideas into private milestones and actionable items.</p>
+          <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-orange-300">For MVPs and side projects</p>
+          <h3 class="mt-3 text-3xl font-black">Build an idea</h3>
+          <p class="mt-4 text-lg leading-8 text-stone-300">Turn a rough SaaS idea, prototype, or weekend build into the next few things you can actually finish.</p>
           <p class="mt-auto pt-8 text-sm font-bold text-orange-300">Private by default · Built for focused progress</p>
         </article>
 
         <article data-project-kind="coop" class="flex min-h-80 flex-col rounded-[2rem] border border-sky-200 bg-sky-50 p-7 text-stone-950 shadow-xl shadow-sky-900/5 sm:p-9">
           <span class="grid size-12 place-items-center rounded-2xl bg-sky-700 text-2xl text-white" aria-hidden="true">↔</span>
-          <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-sky-800">For teams building together</p>
-          <h3 class="mt-3 text-3xl font-black">Co-op projects</h3>
-          <p class="mt-4 text-lg leading-8 text-stone-700">Give collaborators one shared workspace for milestones, deliverables, and a clear record of what changed.</p>
+          <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-sky-800">For small teams and co-builders</p>
+          <h3 class="mt-3 text-3xl font-black">Build together</h3>
+          <p class="mt-4 text-lg leading-8 text-stone-700">Keep a tiny product team, cofounder, or collaborator pointed at the same next milestone.</p>
           <p class="mt-auto pt-8 text-sm font-bold text-sky-800">Collaborate in context · Keep the work visible</p>
         </article>
 
         <article data-project-kind="client" class="flex min-h-80 flex-col rounded-[2rem] border border-orange-200 bg-orange-100 p-7 text-stone-950 shadow-xl shadow-orange-900/5 sm:p-9">
           <span class="grid size-12 place-items-center rounded-2xl bg-orange-600 text-2xl text-white" aria-hidden="true">◎</span>
-          <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-orange-800">For independent professionals</p>
-          <h3 class="mt-3 text-3xl font-black">Client projects</h3>
-          <p class="mt-4 text-lg leading-8 text-stone-700">Manage the work and share a calm client status page, with commenting when you want it.</p>
+          <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-orange-800">For freelancers and studios</p>
+          <h3 class="mt-3 text-3xl font-black">Ship client work</h3>
+          <p class="mt-4 text-lg leading-8 text-stone-700">Build the thing and share a calm client status page, with commenting when you want it—without another meeting.</p>
           <p class="mt-auto pt-8 text-sm font-bold text-orange-800">Sign-in protected · Email updates included</p>
+        </article>
+
+        <article data-project-kind="education" class="flex min-h-80 flex-col rounded-[2rem] border border-violet-200 bg-violet-50 p-7 text-stone-950 shadow-xl shadow-violet-900/5 sm:p-9">
+          <span class="grid size-12 place-items-center rounded-2xl bg-violet-700 text-2xl text-white" aria-hidden="true">✎</span>
+          <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-violet-800">For teachers and students</p>
+          <h3 class="mt-3 text-3xl font-black">Run an assignment</h3>
+          <p class="mt-4 text-lg leading-8 text-stone-700">Share one class project and see each student turn the brief into visible progress.</p>
+          <p class="mt-auto pt-8 text-sm font-bold text-violet-800">One class link · Individual project copies</p>
+        </article>
+
+        <article data-project-kind="take-home" class="flex min-h-80 flex-col rounded-[2rem] border border-lime-300 bg-lime-100 p-7 text-stone-950 shadow-xl shadow-lime-900/5 sm:p-9">
+          <span class="grid size-12 place-items-center rounded-2xl bg-stone-950 text-2xl text-lime-300" aria-hidden="true">✓</span>
+          <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-stone-700">For hiring teams</p>
+          <h3 class="mt-3 text-3xl font-black">Send a take-home</h3>
+          <p class="mt-4 text-lg leading-8 text-stone-700">Create the assessment once, send one link, and follow how every applicant approaches the work.</p>
+          <p class="mt-auto pt-8 text-sm font-bold text-stone-700">Private applicant copies · Progress you can review</p>
         </article>
 
       </div>
@@ -268,17 +283,17 @@
         <article class="border-t-2 border-white/50 pt-6">
           <p class="font-brand text-5xl text-orange-100/60">01</p>
           <h3 class="mt-5 text-2xl font-black">Create the project</h3>
-          <p class="mt-3 leading-7 text-orange-100">Choose personal, co-op, or client, then add milestones, items, and a target date.</p>
+          <p class="mt-3 leading-7 text-orange-100">Choose an idea, co-op, client, class assignment, or take-home project, then add the milestones that define done.</p>
         </article>
         <article class="border-t-2 border-white/50 pt-6">
           <p class="font-brand text-5xl text-orange-100/60">02</p>
           <h3 class="mt-5 text-2xl font-black">Keep private or invite</h3>
-          <p class="mt-3 leading-7 text-orange-100">Personal projects stay creator-only; co-op projects let collaborators work together; client projects give invited clients a focused view.</p>
+          <p class="mt-3 leading-7 text-orange-100">Keep your build private, invite collaborators or clients, or send one reusable link to a class or applicant pool.</p>
         </article>
         <article class="border-t-2 border-white/50 pt-6">
           <p class="font-brand text-5xl text-orange-100/60">03</p>
           <h3 class="mt-5 text-2xl font-black">Update as you go</h3>
-          <p class="mt-3 leading-7 text-orange-100">The shared tracker stays current, and collaborators and clients receive one daily activity recap.</p>
+          <p class="mt-3 leading-7 text-orange-100">The tracker stays current while collaborators, clients, teachers, and hiring teams can follow the work without chasing updates.</p>
         </article>
       </div>
     </div>
