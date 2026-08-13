@@ -36,6 +36,8 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Projects"
     assert_select "article", count: 6
     assert_select "a[href='#{new_project_path}']", text: /New project/
+    assert_select "[data-demo-countdown-target='time'][role='timer']", text: /\A\d+:\d{2}\z/
+    assert_select "body", text: /Expires in about 1 hour/, count: 0
   end
 
   test "demo includes a client-side shared project with commenting access" do

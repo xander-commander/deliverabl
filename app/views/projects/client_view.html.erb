@@ -45,6 +45,6 @@
 
     <%= render "tracker" %>
     </turbo-frame>
-    <%= render "shared/hire_cta" %>
+    <%= render "shared/hire_cta" unless @project.opportunity? || @project.source_application.present? %>
   </main>
 </section>

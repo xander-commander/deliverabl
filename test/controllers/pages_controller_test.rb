@@ -25,6 +25,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='who-its-for-heading'] h3", text: "Build together"
     assert_select "section[aria-labelledby='who-its-for-heading'] h3", text: "Ship client work"
     assert_select "section[aria-labelledby='who-its-for-heading'] h3", text: "Send a take-home"
+    assert_select "section[aria-labelledby='who-its-for-heading'] article > span[aria-hidden='true']", count: 0
     assert_select ".studio-mode-grid article[data-project-kind='personal']", count: 1
     assert_select ".studio-mode-grid article[data-project-kind='coop']", count: 1
     assert_select ".studio-mode-grid article[data-project-kind='client']", count: 1
@@ -40,8 +41,14 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_operator response.body.index("client-projects-heading"), :<, response.body.index("take-home-projects-heading")
     assert_select "section[aria-labelledby='people-heading']", count: 0
     assert_select "section[aria-labelledby='no-bloat-heading']", text: /project tracking software—not project management software/i
+    assert_select "section[aria-labelledby='no-bloat-heading']", text: /Keep the finish line clear/
+    assert_select "section[aria-labelledby='no-bloat-heading']", text: /Skip the management system/, count: 0
     assert_select "section[aria-labelledby='pricing-heading']", text: /One price.*No pricing games/m
     assert_select "section[aria-labelledby='tracking-not-management-heading']", text: /Project tracking.*not project management.*Milestones.*Update once/m
+    assert_select "section[aria-labelledby='tracking-not-management-heading'] article", match: :first do
+      assert_select "h3.text-stone-950", text: "Manage the organization around the work."
+      assert_select "ul.text-lg", text: /Backlogs, sprints, capacity, dependencies/
+    end
     assert_select "section[aria-labelledby='built-to-finish-heading']", count: 0
     assert_select "section[aria-labelledby='pricing-heading'] article", count: 1
     assert_select "section[aria-labelledby='pricing-heading']", text: /\$100.*per project, once/m
@@ -62,7 +69,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-label='Milestone progress tracker']", text: /Live project tracker.*Core workflow.*Client tracker/m
     assert_select "section[aria-label='Milestone progress tracker'] li span.rounded-md.border-2", minimum: 2
     assert_select "section[aria-labelledby='status-tax-heading']", count: 0
-    assert_select "section[aria-labelledby='testimonials-heading'] figure", count: 5
+    assert_select "section[aria-labelledby='testimonials-heading'] figure", count: 6
     assert_select "section[aria-labelledby='email-updates-heading']", text: /Meaningful progress, when it matters/
     assert_select "section[aria-labelledby='email-updates-heading']", text: /deliverable checkboxes stay out of the inbox/i
     assert_select "[aria-label='Example project update email']", text: /Current milestone.*42% complete.*What changed/m
@@ -72,6 +79,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Teacher", count: 0
     assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Hiring manager", count: 1
     assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Applicant", count: 1
+    assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Co-builder", count: 1
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Xander/
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Xander M\..*Builder of deliverabl/m
     assert_select "section[aria-labelledby='not-convinced-heading']", count: 0
@@ -86,6 +94,9 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='keep-tools-heading']", text: /Keep the tools you already use.*Jira.*Linear.*GitHub.*No migration/m
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Elena M\./
     assert_select "body", text: /Collab/, count: 0
+    assert_select "a[href='#{hire_path}']", text: "Explore Built by deliverabl →"
+    assert_select "body", text: /Need software built, too\?.*I build focused prototypes and MVPs for founders and teams\./m
+    assert_select "body", text: /Rather have someone build your project/, count: 0
   end
 
   test "hire page describes the kinds of projects Xander builds" do

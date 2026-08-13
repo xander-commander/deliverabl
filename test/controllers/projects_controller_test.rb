@@ -460,6 +460,15 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "Build prototype" ], application.participant_project.milestones.pluck(:name)
     assert application.participant_project.collaborator?(users(:one))
     assert_not job.reload.accepting_participants?
+
+    follow_redirect!
+    assert_select "body", text: /Need help finishing this project\?/, count: 0
+
+    sign_out users(:two)
+    sign_in users(:one)
+    get project_url(job)
+    assert_response :success
+    assert_select "body", text: /Need help finishing this project\?/, count: 0
   end
 
   test "creator can create a private personal project without client details" do

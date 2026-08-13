@@ -413,17 +413,6 @@ textarea,
   border-bottom: 2px solid var(--studio-ink);
 }
 
-.studio-section::before {
-  position: absolute;
-  right: max(1.25rem, calc((100vw - 80rem) / 2));
-  top: 2rem;
-  color: rgb(11 11 10 / 0.12);
-  font-family: "Archivo Black", sans-serif;
-  font-size: clamp(3.5rem, 8vw, 7rem);
-  line-height: 1;
-  letter-spacing: -0.08em;
-}
-
 .studio-section h2,
 .studio-manifesto h2,
 .studio-testimonials h2,
@@ -435,14 +424,6 @@ textarea,
 .studio-modes {
   background: var(--studio-lime);
 }
-
-.studio-modes::before { content: "02"; }
-.studio-people::before { content: "03"; }
-.studio-status::before { content: "05"; }
-.studio-access::before { content: "06"; }
-.studio-email::before { content: "07"; }
-.studio-finish::before { content: "09"; }
-.studio-pricing::before { content: "10"; }
 
 .studio-mode-grid {
   gap: 0;
@@ -459,12 +440,6 @@ textarea,
 
 .studio-mode-grid article + article {
   border-left: 2px solid var(--studio-ink);
-}
-
-.studio-mode-grid article > span:first-child {
-  border: 2px solid currentColor;
-  border-radius: 0;
-  background: transparent;
 }
 
 .studio-mode-grid article[data-project-kind="personal"] {
@@ -922,7 +897,6 @@ textarea,
     box-shadow: 0.06em 0.06em 0 var(--studio-ink);
   }
   .studio-product-frame { box-shadow: 9px 9px 0 var(--studio-blue); }
-  .studio-section::before { display: none; }
   .studio-mode-grid { box-shadow: 8px 8px 0 var(--studio-blue); }
   .studio-mode-grid article + article { border-left: 0; border-top: 2px solid var(--studio-ink); }
   .studio-access-grid article + article { border-left: 0; border-top: 2px solid var(--studio-ink); }
