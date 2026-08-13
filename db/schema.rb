@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_13_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_13_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -55,6 +55,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_13_000000) do
     t.index ["user_id"], name: "index_feedbacks_on_user_id"
   end
 
+  create_table "hire_inquiries", force: :cascade do |t|
+    t.string "budget"
+    t.string "company"
+    t.datetime "created_at", null: false
+    t.string "email", null: false
+    t.string "name", null: false
+    t.string "timeline"
+    t.datetime "updated_at", null: false
+    t.text "work_needed", null: false
+  end
+
   create_table "milestone_comments", force: :cascade do |t|
     t.text "body", null: false
     t.datetime "created_at", null: false
@@ -86,8 +97,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_13_000000) do
     t.bigint "project_id", null: false
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
+    t.string "video_url"
     t.index ["project_id", "position"], name: "index_milestones_on_project_id_and_position"
     t.index ["project_id"], name: "index_milestones_on_project_id"
+  end
+
+  create_table "notifications", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "project_activity_id"
+    t.bigint "project_id", null: false
+    t.datetime "read_at"
+    t.string "title", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["project_activity_id"], name: "index_notifications_on_project_activity_id"
+    t.index ["project_id"], name: "index_notifications_on_project_id"
+    t.index ["user_id", "read_at", "created_at"], name: "index_notifications_on_user_id_and_read_at_and_created_at"
+    t.index ["user_id"], name: "index_notifications_on_user_id"
   end
 
   create_table "project_activities", force: :cascade do |t|
@@ -235,6 +261,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_13_000000) do
   add_foreign_key "milestone_comments", "users"
   add_foreign_key "milestone_items", "milestones"
   add_foreign_key "milestones", "projects"
+  add_foreign_key "notifications", "project_activities"
+  add_foreign_key "notifications", "projects"
+  add_foreign_key "notifications", "users"
   add_foreign_key "project_activities", "projects"
   add_foreign_key "project_activities", "users"
   add_foreign_key "project_applications", "projects", column: "opportunity_id"

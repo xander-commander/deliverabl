@@ -4,6 +4,7 @@ class ProjectActivity < ApplicationRecord
   belongs_to :trackable, polymorphic: true, optional: true
 
   validates :action, :subject, :occurred_at, presence: true
+  after_create_commit :create_notifications
 
   def sentence
     case [ action, subject ]
@@ -28,12 +29,23 @@ class ProjectActivity < ApplicationRecord
     when [ "invited", "viewer" ], [ "invited", "commenter" ], [ "invited", "collaborator" ] then "invited #{detail} as a #{subject}"
     when [ "changed access for", "viewer" ], [ "changed access for", "commenter" ], [ "changed access for", "collaborator" ] then "changed #{detail}’s access to #{subject}"
     when [ "removed", "member" ] then "revoked #{detail}’s access"
+    when [ "viewed", "project" ] then "viewed the project tracker"
+    when [ "completed", "project" ] then "completed the project #{quoted_detail}"
     else
       [ action, subject, detail.presence ].compact.join(" ")
     end
   end
 
   private
+
+  def create_notifications
+    return if project.personal_project?
+
+    recipients = [ project.creator, *project.project_memberships.includes(:user).filter_map(&:user) ].uniq
+    recipients.reject { |recipient| recipient == user || recipient.demo_account? }.each do |recipient|
+      recipient.notifications.create!(project: project, project_activity: self, title: "#{user&.display_name || "Someone"} #{sentence}")
+    end
+  end
 
   def quoted_detail
     detail.present? ? "“#{detail}”" : ""

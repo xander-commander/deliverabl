@@ -20,7 +20,7 @@
     <div class="relative z-10">
       <p class="studio-kicker inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-3.5 py-2 text-xs font-bold uppercase tracking-[0.16em] text-orange-700 shadow-sm">
         <span class="size-2 rounded-full bg-lime-500"></span>
-        Build simply. Share progress clearly.
+        The project tracker for people who actually make things.
       </p>
       <h1 class="studio-hero-title mt-7 max-w-2xl text-[clamp(3.25rem,7vw,6.5rem)] font-black leading-[0.92] tracking-[-0.065em] text-stone-950">
         From idea to done.<br><span class="text-orange-500">Nothing in the way.</span>
@@ -59,7 +59,7 @@
         <p class="mt-6 max-w-2xl text-lg leading-8 text-stone-600">Start with the kind of project you are tracking, then deliverabl shapes the workspace and sharing options around it.</p>
       </div>
 
-      <div class="studio-mode-grid mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-5">
+      <div class="studio-mode-grid mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         <article data-project-kind="personal" class="flex min-h-80 flex-col rounded-[2rem] bg-stone-950 p-7 text-white shadow-xl shadow-stone-950/10 sm:p-9">
           <span class="grid size-12 place-items-center rounded-2xl bg-orange-600 text-2xl text-white" aria-hidden="true">↗</span>
           <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-orange-300">For MVPs and side projects</p>
@@ -82,14 +82,6 @@
           <h3 class="mt-3 text-3xl font-black">Ship client work</h3>
           <p class="mt-4 text-lg leading-8 text-stone-700">Build the thing and share a calm client status page, with commenting when you want it—without another meeting.</p>
           <p class="mt-auto pt-8 text-sm font-bold text-orange-800">Sign-in protected · Email updates included</p>
-        </article>
-
-        <article data-project-kind="education" class="flex min-h-80 flex-col rounded-[2rem] border border-violet-200 bg-violet-50 p-7 text-stone-950 shadow-xl shadow-violet-900/5 sm:p-9">
-          <span class="grid size-12 place-items-center rounded-2xl bg-violet-700 text-2xl text-white" aria-hidden="true">✎</span>
-          <p class="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-violet-800">For teachers and students</p>
-          <h3 class="mt-3 text-3xl font-black">Run an assignment</h3>
-          <p class="mt-4 text-lg leading-8 text-stone-700">Share one class project and see each student turn the brief into visible progress.</p>
-          <p class="mt-auto pt-8 text-sm font-bold text-violet-800">One class link · Individual project copies</p>
         </article>
 
         <article data-project-kind="take-home" class="flex min-h-80 flex-col rounded-[2rem] border border-lime-300 bg-lime-100 p-7 text-stone-950 shadow-xl shadow-lime-900/5 sm:p-9">
@@ -161,13 +153,6 @@
     </div>
   </section>
 
-  <section class="studio-section border-b border-stone-200 bg-sky-50 px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="student-projects-heading">
-    <div class="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
-      <div class="grid gap-4 sm:grid-cols-2"><article class="border-2 border-sky-700 bg-white p-7"><p class="text-xs font-black uppercase tracking-wider text-sky-700">Prepared assignment</p><h3 class="mt-3 text-2xl font-black">You define the project.</h3><p class="mt-3 leading-7 text-stone-600">Prefill milestones and requirements so every student works through the same assignment.</p></article><article class="border-2 border-stone-950 bg-white p-7"><p class="text-xs font-black uppercase tracking-wider text-orange-700">Student-defined project</p><h3 class="mt-3 text-2xl font-black">They define the details.</h3><p class="mt-3 leading-7 text-stone-600">Name the assignment, then let each student build out their own project plan and milestones.</p></article></div>
-      <div><p class="text-xs font-black uppercase tracking-[0.18em] text-sky-700">Assignment projects for educators</p><h2 id="student-projects-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">One class link.<br><span class="text-stone-400">Every student’s progress.</span></h2><p class="mt-6 text-lg leading-8 text-stone-600">Send an assignment, see who has started, follow completion, and give useful feedback inside the work—not in a scattered email thread.</p><%= link_to "Create a class project →", new_user_registration_path, class: "mt-8 inline-flex rounded-full bg-sky-700 px-7 py-4 font-black text-white hover:bg-sky-800" %></div>
-    </div>
-  </section>
-
   <section class="studio-manifesto bg-orange-700 px-5 py-20 text-white sm:px-8 sm:py-28" aria-labelledby="no-bloat-heading">
     <div class="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
       <div>
@@ -200,7 +185,7 @@
           <span class="rounded-full border border-stone-700 px-3 py-1 text-xs text-stone-400">Private</span>
         </div>
         <h3 class="mt-8 text-3xl font-black tracking-tight">Move the project.</h3>
-        <p class="mt-3 max-w-lg leading-7 text-stone-300">Builders, collaborators, students, and applicants get the working space for milestones, deliverables, notes, files, and updates.</p>
+        <p class="mt-3 max-w-lg leading-7 text-stone-300">Builders, collaborators, and applicants get a focused workspace for milestones, deliverables, evidence, and updates. Keep implementation tasks in the tools where your work already lives.</p>
         <ul class="mt-8 grid gap-3 text-sm font-semibold sm:grid-cols-2">
           <li class="rounded-xl bg-stone-800 px-4 py-3"><span class="mr-2 text-orange-400">✓</span>Manage milestones</li>
           <li class="rounded-xl bg-stone-800 px-4 py-3"><span class="mr-2 text-orange-400">✓</span>Post progress updates</li>
@@ -215,7 +200,7 @@
           <span class="rounded-full bg-white/70 px-3 py-1 text-xs font-bold text-orange-900">Login required</span>
         </div>
         <h3 class="mt-8 text-3xl font-black tracking-tight">Follow the project.</h3>
-        <p class="mt-3 max-w-lg leading-7 text-stone-700">Clients, collaborators, teachers, and hiring teams get a focused tracker for status, evidence, feedback, and what comes next.</p>
+        <p class="mt-3 max-w-lg leading-7 text-stone-700">Clients, collaborators, and hiring teams get a focused tracker for status, evidence, feedback, and what comes next.</p>
         <ul class="mt-8 grid gap-3 text-sm font-semibold sm:grid-cols-2">
           <li class="rounded-xl bg-white/70 px-4 py-3"><span class="mr-2 text-orange-600">✓</span>View current status</li>
           <li class="rounded-xl bg-white/70 px-4 py-3"><span class="mr-2 text-orange-600">✓</span>See what comes next</li>
@@ -229,7 +214,7 @@
 
   <section class="studio-section studio-email border-t border-stone-200 bg-[#F8FAFC] px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="email-updates-heading">
     <div class="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
-      <div><p class="text-xs font-black uppercase tracking-[0.18em] text-orange-700">Updates meet people where they are</p><h2 id="email-updates-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Progress everyone can read in their inbox.</h2><p class="mt-6 text-lg leading-8 text-stone-600">Collaborators, clients, teachers, students, hiring teams, and applicants can receive the updates that matter to them—invites, comments, completions, and a daily recap of project activity.</p><p class="mt-5 font-black text-stone-900">Update deliverabl once; the right people stay informed without another meeting or check-in.</p></div>
+      <div><p class="text-xs font-black uppercase tracking-[0.18em] text-orange-700">Updates without activity noise</p><h2 id="email-updates-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Meaningful progress, when it matters.</h2><p class="mt-6 text-lg leading-8 text-stone-600">Collaborators, clients, hiring teams, and applicants can receive invitations, comments, milestone completions, and project completions. Individual deliverable checkboxes stay out of the inbox.</p><p class="mt-5 font-black text-stone-900">deliverabl communicates meaningful progress—not activity noise.</p></div>
       <div class="studio-email-card overflow-hidden rounded-[2rem] border border-stone-200 bg-white shadow-2xl shadow-stone-950/10" aria-label="Example project update email">
         <div class="border-b border-stone-200 bg-stone-100 px-6 py-4"><p class="text-xs font-bold uppercase tracking-[0.14em] text-stone-500">Inbox · Project update</p><p class="mt-2 font-black">Acme website refresh has a new update</p></div>
         <div class="p-6 sm:p-8"><div class="flex items-center justify-between gap-4"><div><p class="text-sm font-black text-stone-900">Design and build</p><p class="mt-1 text-sm text-stone-500">Current milestone</p></div><span class="rounded-full bg-emerald-100 px-4 py-2 text-sm font-black text-emerald-800">42% complete</span></div><div class="mt-6 rounded-2xl bg-orange-700 p-5 text-white"><p class="text-xs font-black uppercase tracking-[0.14em] text-orange-100">What changed</p><p class="mt-3 text-lg font-black">The key pages are designed and responsive development is underway.</p><p class="mt-3 text-sm text-orange-100">Target: September 18 · Next: Connect the contact form</p></div><div class="mt-5 rounded-full bg-stone-950 px-5 py-3 text-center text-sm font-black text-white">View private project tracker →</div></div>
@@ -244,17 +229,17 @@
         <article class="border-t-2 border-white/50 pt-6">
           <p class="font-brand text-5xl text-orange-100/60">01</p>
           <h3 class="mt-5 text-2xl font-black">Create the project</h3>
-          <p class="mt-3 leading-7 text-orange-100">Choose an idea, co-op, client, class assignment, or take-home project, then add the milestones that define done.</p>
+          <p class="mt-3 leading-7 text-orange-100">Choose an idea, co-op, client, or take-home project, then add the milestones that define done.</p>
         </article>
         <article class="border-t-2 border-white/50 pt-6">
           <p class="font-brand text-5xl text-orange-100/60">02</p>
           <h3 class="mt-5 text-2xl font-black">Keep private or invite</h3>
-          <p class="mt-3 leading-7 text-orange-100">Keep your build private, invite collaborators or clients, or send one reusable link to a class or applicant pool.</p>
+          <p class="mt-3 leading-7 text-orange-100">Keep your build private, invite collaborators or clients, or send one reusable link to an applicant pool.</p>
         </article>
         <article class="border-t-2 border-white/50 pt-6">
           <p class="font-brand text-5xl text-orange-100/60">03</p>
           <h3 class="mt-5 text-2xl font-black">Update as you go</h3>
-          <p class="mt-3 leading-7 text-orange-100">The tracker stays current while collaborators, clients, teachers, and hiring teams can follow the work without chasing updates.</p>
+          <p class="mt-3 leading-7 text-orange-100">The tracker stays current while collaborators, clients, and hiring teams can follow the work without chasing updates.</p>
         </article>
       </div>
     </div>
@@ -270,12 +255,31 @@
     </div>
   </section>
 
+  <section class="studio-section border-y border-stone-950 bg-lime-100 px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="keep-tools-heading">
+    <div class="mx-auto max-w-7xl">
+      <p class="text-xs font-black uppercase tracking-[0.18em] text-blue-800">The missing project-level view</p>
+      <h2 id="keep-tools-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Keep the tools you already use.</h2>
+      <div class="mt-7 max-w-4xl text-lg leading-8 text-stone-700"><p class="text-2xl font-black text-stone-950">Why can’t I just use what I already have?</p><p class="mt-3">You can. deliverabl doesn’t exist because Jira, Linear, ClickUp, Asana, GitHub, Notion, or Trello can’t track work. It exists because tracking the project isn’t their only job. It’s ours.</p></div>
+      <div class="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <% [
+          ["Jira", "Keep tickets, issues, sprints, and backlogs there. deliverabl shows the project’s milestones, what has been delivered, and what comes next."],
+          ["Linear", "Keep your issues and development workflow there. deliverabl keeps the project itself pointed toward done."],
+          ["ClickUp or Asana", "Manage tasks, workflows, and people there. deliverabl stays deliberately narrower: one project, its milestones, evidence, and progress."],
+          ["GitHub", "Keep code, pull requests, and issues there. deliverabl shows what all that work is adding up to at the project level."],
+          ["Notion", "Build any workflow you need there. With deliverabl, the project-level structure is already here."],
+          ["Trello", "Keep boards, lists, cards, and checklists there. deliverabl gives the project a purpose-built path to done."]
+        ].each do |tool, answer| %><article class="border-2 border-stone-950 bg-white p-6"><h3 class="text-xl font-black">Why can’t I just use <%= tool %>?</h3><p class="mt-3 leading-7 text-stone-600"><%= answer %></p></article><% end %>
+      </div>
+      <div class="mt-10 border-2 border-stone-950 bg-stone-950 p-7 text-white sm:p-9"><p class="text-3xl font-black">Keep your tools. Add the missing view.</p><p class="mt-4 max-w-4xl text-lg leading-8 text-stone-300">Use the tools that help you do the work. Use deliverabl to track the project those tools are helping you finish. No migration. No replacement. No convincing your team to switch.</p></div>
+    </div>
+  </section>
+
   <section class="studio-section studio-pricing bg-white px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="pricing-heading">
     <div class="mx-auto max-w-7xl">
       <div class="mx-auto max-w-3xl text-center">
         <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Simple pricing</p>
         <h2 id="pricing-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">One price.<br><span class="text-stone-400">No pricing games.</span></h2>
-        <p class="mx-auto mt-6 max-w-2xl text-lg leading-8 text-stone-600">One straightforward monthly plan—no confusing tiers, surprise fees, or features held back.</p>
+        <p class="mx-auto mt-6 max-w-2xl text-lg leading-8 text-stone-600">One straightforward project fee—no subscription, confusing tiers, or surprise charges.</p>
       </div>
 
       <div class="mx-auto mt-12 max-w-xl">
@@ -283,9 +287,9 @@
           <p class="text-xs font-black uppercase tracking-[0.16em] text-orange-800">One simple plan</p>
           <h3 class="mt-5 text-2xl font-black">Everything included</h3>
           <p class="mt-6 text-6xl font-black tracking-[-0.06em]">$100</p>
-          <p class="mt-2 text-sm font-semibold text-orange-900/70">per month</p>
+          <p class="mt-2 text-sm font-semibold text-orange-900/70">per project, once</p>
           <p class="mt-1 text-xs text-orange-900/60">Price subject to change in the future.</p>
-          <p class="mt-7 leading-7 text-stone-700">Create private trackers, add milestones and resources, share the right updates, and keep every active project moving in one focused place.</p>
+          <p class="mt-7 leading-7 text-stone-700">Create one private project tracker, add milestones and evidence, and share the right updates from idea to done.</p>
           <%= link_to "Start your project", new_user_registration_path, class: "mt-8 inline-flex justify-center rounded-full bg-orange-600 px-6 py-3.5 font-bold text-white transition hover:bg-orange-700" %>
         </article>
       </div>
@@ -347,17 +351,6 @@
           </figcaption>
         </figure>
 
-        <figure class="flex flex-col justify-between rounded-[2rem] bg-sky-100 p-7 text-stone-950 sm:p-9">
-          <div>
-            <span class="rounded-full bg-white/70 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-sky-800">Teacher</span>
-            <blockquote class="mt-6 text-xl font-bold leading-8 sm:text-2xl">“One assignment link gives every student a clear starting point, and I can see progress before the final deadline instead of discovering problems at the end.”</blockquote>
-          </div>
-          <figcaption class="mt-8 flex items-center gap-3 border-t border-sky-200 pt-5">
-            <span class="grid size-10 place-items-center rounded-full bg-sky-700 font-black text-white">MP</span>
-            <div><p class="font-bold">Morgan P.</p><p class="text-sm text-stone-600">Product design instructor</p></div>
-          </figcaption>
-        </figure>
-
         <figure class="flex flex-col justify-between rounded-[2rem] bg-lime-200 p-7 text-stone-950 sm:p-9">
           <div>
             <span class="rounded-full bg-white/60 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-stone-700">Hiring manager</span>
@@ -379,7 +372,7 @@
       <h2 id="independent-heading" class="mt-4 max-w-3xl text-4xl font-black tracking-[-0.045em] sm:text-6xl">Not VC-backed.<br><span class="text-stone-400">Not corporate software.</span></h2>
       <p class="mt-6 max-w-2xl text-xl font-black leading-8 text-stone-900">deliverabl is for the individual, made by an individual.</p>
       <p class="mt-4 max-w-2xl text-lg leading-8 text-stone-600">I’m an independent SaaS founder and freelancer tracking my own products and client work, and deliverabl is the simple workflow I use to move both from idea to finished.</p>
-      <p class="mt-3 max-w-2xl leading-7 text-stone-500">Now I am opening that workflow to builders, collaborators, educators, and hiring teams who want the work to stay clear without adopting a corporate management system.</p>
+      <p class="mt-3 max-w-2xl leading-7 text-stone-500">Now I am opening that workflow to builders, collaborators, clients, and hiring teams who want the work to stay clear without adopting a corporate management system.</p>
     </div>
     <blockquote class="rounded-[2rem] bg-stone-950 p-7 text-2xl font-black leading-tight text-white shadow-2xl shadow-stone-950/15 sm:p-9 sm:text-3xl">
       “I did not build another system for managing managers; I built the workflow I wanted as someone who actually makes things.”

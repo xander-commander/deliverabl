@@ -69,7 +69,7 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     assert_select "textarea[name='project_note[body]']"
   end
 
-  test "every demo project has requirements and the tracker demonstrates image and video resources" do
+  test "every demo project has requirements and the tracker demonstrates image resources" do
     get demo_dashboard_url
     demo_user = User.where(demo_account: true, full_name: "Demo Builder").order(:created_at).last
 
@@ -79,13 +79,13 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     end
 
     project = demo_user.projects.client_project.first
-    assert project.resources.any? { |resource| resource.content_type == "video/mp4" }
+    assert_not project.resources.any? { |resource| resource.content_type == "video/mp4" }
     get client_project_url(project.share_token)
     assert_response :success
-    assert_select "#tracker-media-heading", text: "Pictures and videos from the project"
+    assert_select "#tracker-media-heading", text: "Pictures from the project"
     assert_select "body", text: /Project media/, count: 0
     assert_select "img[alt='project-preview.png']"
-    assert_select "video[controls]", count: 1
+    assert_select "video[controls]", count: 0
   end
 
   test "demo changes are private to each temporary user" do

@@ -4,16 +4,15 @@ class Project < ApplicationRecord
   MATERIAL_PDF_TYPE = "application/pdf"
   MATERIAL_VIDEO_TYPES = %w[video/mp4 video/webm video/quicktime].freeze
   MATERIAL_MAX_SIZE = 10.megabytes
-  MATERIAL_VIDEO_MAX_SIZE = 100.megabytes
   MATERIAL_MAX_IMAGES = 5
   MATERIAL_MAX_PDFS = 1
-  MATERIAL_MAX_VIDEOS = 3
 
   belongs_to :creator, class_name: "User", inverse_of: :projects
   has_many :milestones, -> { order(:position, :created_at) }, dependent: :destroy, inverse_of: :project
   has_many :project_subscriptions, dependent: :destroy
   has_many :project_memberships, dependent: :destroy
   has_many :project_activities, -> { order(occurred_at: :desc) }, dependent: :destroy
+  has_many :notifications, dependent: :destroy
   has_many :project_notes, -> { order(created_at: :desc) }, dependent: :destroy
   has_many :project_applications, foreign_key: :opportunity_id, dependent: :destroy, inverse_of: :opportunity
   has_one :source_application, class_name: "ProjectApplication", foreign_key: :participant_project_id, dependent: :destroy, inverse_of: :participant_project
@@ -64,13 +63,12 @@ class Project < ApplicationRecord
     return "Take-home project" if take_home_project?
     return "Personal project" if personal_project?
     return "Co-op project" if coop_project?
-    return "Teacher / student project" if education_project?
 
     "Client project"
   end
 
   def opportunity?
-    job_posting? || take_home_project? || education_project?
+    job_posting? || take_home_project?
   end
 
   def accepting_participants?
@@ -289,22 +287,19 @@ class Project < ApplicationRecord
   def resources_are_supported
     images = resources.count { |resource| MATERIAL_IMAGE_TYPES.include?(resource.content_type) }
     pdfs = resources.count { |resource| resource.content_type == MATERIAL_PDF_TYPE }
-    videos = resources.count { |resource| MATERIAL_VIDEO_TYPES.include?(resource.content_type) }
 
     resources.each do |resource|
-      unless MATERIAL_IMAGE_TYPES.include?(resource.content_type) || MATERIAL_VIDEO_TYPES.include?(resource.content_type) || resource.content_type == MATERIAL_PDF_TYPE
+      unless MATERIAL_IMAGE_TYPES.include?(resource.content_type) || resource.content_type == MATERIAL_PDF_TYPE
         message = resource.filename.extension_without_delimiter.to_s.casecmp?("docx") ?
           "must be a PDF. Convert your Word document to PDF, then try again." :
-          "must be a JPEG, PNG, WebP, MP4, WebM, MOV, or PDF"
+          "must be a JPEG, PNG, WebP, or PDF"
         errors.add(:resources, message)
       end
-      maximum_size = MATERIAL_VIDEO_TYPES.include?(resource.content_type) ? MATERIAL_VIDEO_MAX_SIZE : MATERIAL_MAX_SIZE
-      errors.add(:resources, "must be #{maximum_size / 1.megabyte} MB or smaller") if resource.byte_size > maximum_size
+      errors.add(:resources, "must be 10 MB or smaller") if resource.byte_size > MATERIAL_MAX_SIZE
     end
 
     errors.add(:resources, "can include at most 5 images per project") if images > MATERIAL_MAX_IMAGES
     errors.add(:resources, "can include at most 1 PDF per project") if pdfs > MATERIAL_MAX_PDFS
-    errors.add(:resources, "can include at most 3 videos per project") if videos > MATERIAL_MAX_VIDEOS
   end
   def portfolio_requires_completed_project
     errors.add(:show_on_portfolio, "is only available for completed projects") if show_on_portfolio? && !complete?

@@ -3,6 +3,7 @@ Rails.application.routes.draw do
   get "demo/dashboard", to: "demos#dashboard", as: :demo_dashboard
   resource :demo, only: :show do
     get :tracker
+    get :ended
   end
   devise_for :users, controllers: { registrations: "users/registrations" }
   resources :projects do
@@ -24,6 +25,12 @@ Rails.application.routes.draw do
   post "p/:share_token/apply", to: "project_applications#create", as: :project_applications
   post "p/:share_token/subscribe", to: "project_subscriptions#create", as: :client_project_subscriptions
   resources :requests, controller: "feedbacks", only: [ :index, :new, :create ]
+  resources :notifications, only: [ :index, :update, :destroy ] do
+    collection do
+      patch :mark_all_read
+      delete :destroy_all
+    end
+  end
   get "/feedbacks", to: redirect("/requests")
   namespace :admin do
     root "dashboard#index"
@@ -31,6 +38,7 @@ Rails.application.routes.draw do
     resources :users, only: [ :index, :destroy ]
   end
   get "/hire", to: "pages#hire", as: :hire
+  resources :hire_inquiries, only: :create
   get "/hire/projects/:id", to: "pages#hire_project", as: :hire_project
   get "/:username/:project_slug", to: "projects#friendly", as: :friendly_project
   get "/:username", to: "pages#portfolio", as: :portfolio

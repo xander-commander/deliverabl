@@ -18,6 +18,7 @@ class User < ApplicationRecord
   has_many :project_notes, dependent: :destroy
   has_many :project_activities, dependent: :nullify
   has_many :project_applications, dependent: :destroy
+  has_many :notifications, dependent: :destroy
   has_one_attached :avatar
 
   validates :full_name, presence: true, length: { maximum: 100 }

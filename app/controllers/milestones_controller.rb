@@ -28,6 +28,7 @@ class MilestonesController < ApplicationController
       action = @milestone.completed? ? "completed" : "updated"
       @project.record_activity(current_user, action, "milestone", @milestone.name, trackable: @milestone)
       @project.source_application&.sync_completion!
+      @project.record_activity(current_user, "completed", "project", @project.name) if !was_complete && @project.reload.complete?
       redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "Milestone updated."
     else
       redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: @milestone.errors.full_messages.to_sentence
@@ -56,7 +57,7 @@ class MilestonesController < ApplicationController
   end
 
   def milestone_params
-    params.require(:milestone).permit(:name, :status, :due_date, screenshots: [])
+    params.require(:milestone).permit(:name, :status, :due_date, :video_url, screenshots: [])
   end
 
   def project_location(celebrate: false)

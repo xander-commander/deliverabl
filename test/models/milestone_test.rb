@@ -18,4 +18,14 @@ class MilestoneTest < ActiveSupport::TestCase
     assert_not milestone.valid?
     assert_includes milestone.errors[:screenshots], "must be a JPEG, PNG, or WebP image"
   end
+
+  test "milestone accepts a hosted video link and rejects unsafe URLs" do
+    milestone = milestones(:authentication)
+    milestone.video_url = "https://youtube.com/watch?v=demo"
+    assert milestone.valid?
+
+    milestone.video_url = "javascript:alert(1)"
+    assert_not milestone.valid?
+    assert_includes milestone.errors[:video_url], "must start with http:// or https://"
+  end
 end

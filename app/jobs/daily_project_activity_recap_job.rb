@@ -9,7 +9,10 @@ class DailyProjectActivityRecapJob < ApplicationJob
       .includes(:creator, :project_memberships, :project_subscriptions)
       .distinct
       .find_each do |project|
-        activities = project.project_activities.includes(:user).where(occurred_at: since..Time.current).reorder(occurred_at: :asc).to_a
+        activities = project.project_activities.includes(:user)
+          .where(occurred_at: since..Time.current)
+          .where("(subject IN (?, ?) AND action = ?) OR subject = ?", "milestone", "project", "completed", "comment")
+          .reorder(occurred_at: :asc).to_a
         next if activities.empty?
 
         project.daily_recap_recipients.each do |email|

@@ -16,7 +16,7 @@ class ApplicationController < ActionController::Base
     return unless current_user&.demo_account? && current_user.demo_expires_at&.past?
 
     sign_out(current_user)
-    redirect_to root_path, alert: "The one-hour demo session has ended."
+    redirect_to ended_demo_path
   end
 
   def render_not_found

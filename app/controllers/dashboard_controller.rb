@@ -12,6 +12,5 @@ class DashboardController < ApplicationController
     @project_progress = (@created_projects + @shared_projects).to_h { |project| [ project.id, project.progress_percentage ] }
     @completed_projects, @active_projects = @created_projects.partition { |project| @project_progress.fetch(project.id) == 100 }
     @applicant_projects = @created_projects.select(&:take_home_project?)
-    @student_projects = @created_projects.select(&:education_project?)
   end
 end

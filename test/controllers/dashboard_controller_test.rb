@@ -43,14 +43,13 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "#shared-with-you a[href='#{client_project_path(projects(:public_website).share_token)}']", text: "View updates"
   end
 
-  test "shows only creator-owned take-home and student project sections when present" do
+  test "shows the creator-owned take-home project section" do
     sign_in users(:one)
     assessment = users(:one).projects.create!(
       name: "Engineering assessment",
       project_kind: :take_home_project,
       enrollment_deadline: Date.new(2026, 10, 2)
     )
-    assignment = users(:one).projects.create!(name: "Final project", project_kind: :education_project)
 
     get dashboard_url
 
@@ -58,12 +57,11 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#applicant-projects']", text: /Current applicant projects.*1/m
     assert_select "#applicant-projects", text: /Engineering assessment.*0 applicants.*October 02, 2026/m
     assert_select "#applicant-projects a[href='#{friendly_project_path(assessment.creator.username, assessment.slug)}']", text: /Review applicants/
-    assert_select "a[href='#student-projects']", text: /Current student projects.*1/m
-    assert_select "#student-projects", text: /Final project.*0 students/m
-    assert_select "#student-projects a[href='#{friendly_project_path(assignment.creator.username, assignment.slug)}']", text: /Review students/
+    assert_select "a[href='#student-projects']", count: 0
+    assert_select "#student-projects", count: 0
   end
 
-  test "hides applicant and student sections when the user did not create any" do
+  test "hides applicant section when the user did not create any" do
     sign_in users(:two)
 
     get dashboard_url

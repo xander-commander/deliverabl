@@ -210,7 +210,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-label='Milestone progress tracker']", count: 1
     assert_select "[role='tablist'][aria-label='Select a milestone']"
     assert_select "button [data-milestone-tracker-target='cue']", text: /View details/, minimum: 1
-    assert_select "body", text: /Select a milestone to view its details/
+    assert_select "body", text: /Select a milestone to view its deliverables, evidence, progress, and next step/
     assert_select "section[aria-label='Milestone progress tracker']", text: /Project target.*September 18, 2026/m
     assert_select "body", text: /Milestone 1/
     assert_select "body", text: /Completed on/
@@ -401,12 +401,11 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: "Co-op project"
     assert_select "h2", text: "Client project"
     assert_select "h2", text: "Take-home project"
-    assert_select "h2", text: "Class project"
+    assert_select "h2", text: "Class project", count: 0
     assert_select "h2", text: "Job + project assessment", count: 0
     assert_operator response.body.index("Personal project"), :<, response.body.index("Co-op project")
     assert_operator response.body.index("Co-op project"), :<, response.body.index("Client project")
     assert_operator response.body.index("Client project"), :<, response.body.index("Take-home project")
-    assert_operator response.body.index("Take-home project"), :<, response.body.index("Class project")
 
     get new_project_url(project_kind: "personal_project")
     assert_response :success
@@ -415,8 +414,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
     get new_project_url(project_kind: "education_project")
     assert_response :success
-    assert_select "input[name='project[project_kind]'][value='education_project']"
-    assert_select "select[name='project[project_details_mode]']"
+    assert_select "input[name='project[project_kind]'][value='education_project']", count: 0
 
     get new_project_url(project_kind: "take_home_project")
     assert_select "input[name='project[project_kind]'][value='take_home_project']"

@@ -7,6 +7,7 @@
     <% end %>
 
     <div class="flex items-center gap-2 sm:gap-4">
+      <%= link_to notifications_path, class: "app-header-link relative px-3 py-2 text-sm font-black" do %>Notifications<% unread_count = current_user.notifications.unread.count %><% if unread_count.positive? %><span class="ml-1 rounded-full bg-orange-600 px-2 py-0.5 text-xs text-white"><%= unread_count %></span><% end %><% end %>
       <% if current_user.admin? %>
         <%= link_to "Hire Us page", hire_path, class: "app-header-link px-3 py-2 text-sm font-black text-orange-700" %>
         <%= link_to "Admin", admin_root_path, class: "app-header-link px-3 py-2 text-sm font-black" %>
@@ -31,3 +32,9 @@
     </div>
   </div>
 </header>
+<% if current_user.demo_account? && current_user.demo_expires_at.present? %>
+  <aside class="border-b-2 border-stone-950 bg-lime-200 px-5 py-3 text-center text-sm font-black" data-controller="demo-countdown" data-demo-countdown-expires-at-value="<%= current_user.demo_expires_at.iso8601 %>" data-demo-countdown-ended-url-value="<%= ended_demo_path %>">
+    Demo workspace · Expires in <span data-demo-countdown-target="time"><%= distance_of_time_in_words(Time.current, current_user.demo_expires_at) %></span>
+    <span class="ml-2" data-demo-countdown-target="notice" hidden>Your demo expires in 10 minutes. <%= link_to "Ready to start a real project? Start a project →", new_user_registration_path, class: "underline" %></span>
+  </aside>
+<% end %>

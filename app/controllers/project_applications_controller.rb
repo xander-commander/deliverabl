@@ -20,6 +20,10 @@ class ProjectApplicationsController < ApplicationController
       application = @opportunity.project_applications.create!(user: current_user, participant_project: participant_project, resume: application_params[:resume])
     end
     ProjectMailer.with(application: application).application_received.deliver_later
+    @opportunity.creator.notifications.create!(
+      project: @opportunity,
+      title: "#{current_user.display_name} joined #{@opportunity.name}"
+    )
     redirect_to friendly_project_path(current_user.username, application.participant_project.slug), notice: "You joined #{@opportunity.name}. Your project is ready."
   rescue ActiveRecord::RecordInvalid => error
     redirect_to client_project_path(@opportunity.share_token), alert: error.record.errors.full_messages.to_sentence

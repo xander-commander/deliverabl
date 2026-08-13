@@ -6,6 +6,7 @@ class PagesController < ApplicationController
   def hire
     @featured_projects = Project.where(featured_on_hire: true, creator: User.admin)
       .includes(:creator, milestones: :milestone_items).order(updated_at: :desc).limit(4)
+    @hire_inquiry = HireInquiry.new
   end
 
   def hire_project

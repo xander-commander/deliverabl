@@ -1,5 +1,5 @@
 class ProjectsController < ApplicationController
-  LAUNCH_PROJECT_KINDS = %w[personal_project coop_project client_project take_home_project education_project].freeze
+  LAUNCH_PROJECT_KINDS = %w[personal_project coop_project client_project take_home_project].freeze
   before_action :authenticate_user!, except: [ :client_view, :client_signup ]
   before_action :set_project, only: [ :show, :edit, :update, :destroy, :send_to_client ]
   before_action :load_project_workspace, only: :show
@@ -113,6 +113,7 @@ class ProjectsController < ApplicationController
     else
       if current_user != @project.creator && (@project.client_last_viewed_at.nil? || @project.client_last_viewed_at < 15.minutes.ago)
         @project.update_column(:client_last_viewed_at, Time.current)
+        @project.record_activity(current_user, "viewed", "project", @project.name)
       end
       render :client_view
     end

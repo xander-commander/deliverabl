@@ -152,6 +152,9 @@ class DemosController < ApplicationController
     redirect_to demo_dashboard_path
   end
 
+  def ended
+  end
+
   private
 
   def provision_demo_workspace
@@ -357,7 +360,6 @@ class DemosController < ApplicationController
         { project_id: project_id, filename: "project-preview.png", content_type: "image/png", content: preview_image },
         { project_id: project_id, filename: "project-requirements.pdf", content_type: "application/pdf", content: demo_requirements_pdf(project.fetch("slug").humanize) }
       ]
-      specs << { project_id: project_id, filename: "project-walkthrough.mp4", content_type: "video/mp4", content: DEMO_VIDEO } if project_id == projects.dig(:client, "id")
       specs
     end
 
