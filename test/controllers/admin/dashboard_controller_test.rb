@@ -48,6 +48,42 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Users"
     assert_select "table", text: /Alex Morgan.*Project creator/m
     assert_select "table", text: /Steve Jobs.*Client \/ commenter/m
+    assert_select "form[action='#{admin_user_path(users(:one))}'] button", text: "Delete user"
+    assert_select "form[action='#{admin_user_path(users(:admin))}']", count: 0
+  end
+
+  test "admin user directory is paginated" do
+    25.times do |index|
+      user = User.new(full_name: "Pagination User #{index}", username: "pagination_#{index}", email: "pagination-#{index}@example.test", password: "password123456789", time_zone: "Pacific Time (US & Canada)", terms_accepted: "1")
+      user.skip_confirmation!
+      user.save!
+    end
+    sign_in users(:admin)
+
+    get admin_users_url
+    assert_response :success
+    assert_select "tbody tr", count: 25
+    assert_select "nav[aria-label='User directory pagination'] a[href='#{admin_users_path(page: 2)}']", text: "Next →"
+
+    get admin_users_url(page: 2)
+    assert_response :success
+    assert_select "body", text: /Page 2 of 2/
+    assert_select "nav[aria-label='User directory pagination'] a[href='#{admin_users_path(page: 1)}']", text: "← Previous"
+  end
+
+  test "admin can delete a member but not an administrator" do
+    member = users(:two)
+    sign_in users(:admin)
+
+    assert_difference("User.count", -1) do
+      delete admin_user_url(member), params: { delete_confirmation: "DELETE" }
+    end
+    assert_redirected_to admin_users_url
+
+    assert_no_difference("User.count") do
+      delete admin_user_url(users(:admin)), params: { delete_confirmation: "DELETE" }
+    end
+    assert_redirected_to admin_users_url
   end
 
   test "admin can delete feedback" do

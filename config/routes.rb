@@ -28,7 +28,7 @@ Rails.application.routes.draw do
   namespace :admin do
     root "dashboard#index"
     resources :feedbacks, only: [ :update, :destroy ]
-    resources :users, only: :index
+    resources :users, only: [ :index, :destroy ]
   end
   get "/hire", to: "pages#hire", as: :hire
   get "/hire/projects/:id", to: "pages#hire_project", as: :hire_project

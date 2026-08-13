@@ -10,7 +10,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='interactive-demo-cta'].demo-cta-motion"
     assert_select "[data-testid='interactive-demo-cta'] .motion-safe\\:animate-ping", count: 0
     assert_select "body", text: /Build simply\. Share progress clearly\./
-    assert_select "body", text: /simplest, cleanest place on the internet/
+    assert_select "body", text: /focused project tracker.*without turning the work into a project-management job/m
     assert_select "body", text: /So simple a kid could figure it out\. Powerful enough to finish serious work\./
     assert_select "section[aria-labelledby='independent-heading']", text: /Not VC-backed.*Not corporate software/m
     assert_select "section[aria-labelledby='independent-heading']", text: /for the individual, made by an individual/
@@ -33,15 +33,17 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".studio-mode-grid article[data-project-kind='take-home']", count: 1
     assert_select "section[aria-labelledby='take-home-projects-heading']", text: /Create.*Send.*Track/m
     assert_select "section[aria-labelledby='student-projects-heading']", text: /Prepared assignment.*Student-defined project/m
-    assert_select "section[aria-labelledby='people-heading'] article", count: 6
-    assert_select "section[aria-labelledby='people-heading']", text: /SaaS owners/
-    assert_select "section[aria-labelledby='people-heading']", text: /Independent developers/
-    assert_select "section[aria-labelledby='people-heading']", text: /Designers and creatives/
-    assert_select "section[aria-labelledby='no-bloat-heading']", text: /No bloat.*No nonsense.*Just get it done/m
+    assert_select "section[aria-labelledby='idea-projects-heading']", text: /For MVPs and side projects.*Build an idea.*Shape it.*Build it.*Ship it/m
+    assert_select "section[aria-labelledby='coop-projects-heading']", text: /For small teams and co-builders.*Build together/m
+    assert_select "section[aria-labelledby='client-projects-heading']", text: /For freelancers and studios.*Ship client work/m
+    assert_operator response.body.index("idea-projects-heading"), :<, response.body.index("take-home-projects-heading")
+    assert_operator response.body.index("coop-projects-heading"), :<, response.body.index("take-home-projects-heading")
+    assert_operator response.body.index("client-projects-heading"), :<, response.body.index("take-home-projects-heading")
+    assert_select "section[aria-labelledby='people-heading']", count: 0
+    assert_select "section[aria-labelledby='no-bloat-heading']", text: /project tracking software—not project management software/i
     assert_select "section[aria-labelledby='pricing-heading']", text: /One price.*No pricing games/m
-    assert_select "section[aria-labelledby='built-to-finish-heading']", text: /Built to finish.*not to manage/m
-    assert_select "section[aria-labelledby='built-to-finish-heading']", text: /A \$10,000 client project doesn’t need a free project manager/
-    assert_operator response.body.index("Built to finish"), :<, response.body.index("Simple pricing")
+    assert_select "section[aria-labelledby='tracking-not-management-heading']", text: /Project tracking.*not project management.*Milestones.*Update once/m
+    assert_select "section[aria-labelledby='built-to-finish-heading']", count: 0
     assert_select "section[aria-labelledby='pricing-heading'] article", count: 1
     assert_select "section[aria-labelledby='pricing-heading']", text: /\$100.*per month/m
     assert_select "section[aria-labelledby='pricing-heading']", text: /per project/, count: 0
@@ -60,15 +62,17 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-label='Milestone progress tracker'] [data-milestone-tracker-target='cue'].rounded-none", count: 3
     assert_select "section[aria-label='Milestone progress tracker']", text: /Live project tracker.*Core workflow.*Client tracker/m
     assert_select "section[aria-label='Milestone progress tracker'] li span.rounded-md.border-2", minimum: 2
-    assert_select "h2", text: /Quick update.*never just a quick update/
-    assert_select "body", text: /10 hrs/
-    assert_select "body", text: /Illustrative example/
-    assert_select "section[aria-labelledby='testimonials-heading'] figure", count: 4
-    assert_select "section[aria-labelledby='email-updates-heading']", text: /Progress they can read right in their inbox/
+    assert_select "section[aria-labelledby='status-tax-heading']", count: 0
+    assert_select "section[aria-labelledby='testimonials-heading'] figure", count: 6
+    assert_select "section[aria-labelledby='email-updates-heading']", text: /Progress everyone can read in their inbox/
+    assert_select "section[aria-labelledby='email-updates-heading']", text: /teachers, students, hiring teams, and applicants/i
     assert_select "[aria-label='Example project update email']", text: /Current milestone.*42% complete.*What changed/m
-    assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Personal project", count: 2
+    assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Personal project", count: 1
     assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Designer", count: 1
     assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Client", count: 1
+    assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Teacher", count: 1
+    assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Hiring manager", count: 1
+    assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Applicant", count: 1
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Xander/
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Xander M\..*Builder of deliverabl/m
     assert_select "section[aria-labelledby='not-convinced-heading']", count: 0
