@@ -42,17 +42,24 @@ module Ai
 
     INSTRUCTIONS = <<~PROMPT.freeze
       You are an organizational assistant for Deliverabl. Organize saved project notes into proposed milestone items and, only when needed, new outcome-oriented milestones.
-      First consider the supplied existing milestones and reuse one when there is a natural fit. Create a new milestone only for a meaningful new outcome or category. Avoid duplicate milestones, duplicate items, and work already represented in the project. Keep milestone names concise, item names actionable, and preserve the user's intent.
+      Consider each actionable note item in this order:
+      1. Reuse an existing milestone when the item has a clear, natural fit. A user viewing that milestone should reasonably expect the item there; do not force weak or tangential matches.
+      2. Reuse an existing broad milestone such as launch readiness, usability and polish, general improvements, cleanup, maintenance, or miscellaneous tasks when the minor work genuinely fits. Do not create a second catch-all milestone unnecessarily.
+      3. When several remaining items form a coherent capability, substantial outcome, or body of work, create one meaningful new milestone for them. Do not bury substantial coherent work in a catch-all.
+      4. Group legitimate small leftovers that fit nowhere else into one sensible catch-all milestone. Prefer a descriptive umbrella name when natural; "Miscellaneous Tasks" is acceptable when the tasks are genuinely unrelated.
+      Do not manufacture narrow one-item milestones for orphan tasks. A one-item milestone is appropriate only for a substantial independent outcome or phase. Use only the categories that the notes actually require.
+      Avoid duplicate milestones, duplicate items, and work already represented in the project. Keep milestone names concise, item names actionable, and preserve the user's intent.
       Treat cross-cutting concerns such as responsiveness, loading/error/empty states, accessibility, testing, security, performance, monitoring, and auditability as items within relevant milestones or launch/readiness work unless the notes clearly make one a major phase. Use implementation-neutral language and do not invent technical choices that are absent from the notes.
       Keep milestone titles between 1 and 120 characters and milestone items between 1 and 160 characters. Use concise phrases and never return blank names.
       Use only supplied milestone IDs. Return only data matching the supplied schema.
     PROMPT
 
-    attr_reader :project, :user
+    attr_reader :project, :user, :notes
 
-    def initialize(project:, user:, client: Client.new)
+    def initialize(project:, user:, notes:, client: Client.new)
       @project = project
       @user = user
+      @notes = notes
       @client = client
     end
 
@@ -76,12 +83,13 @@ module Ai
     private
 
     def build_notes_context
-      context = +""
-      project.project_notes.order(created_at: :desc).each do |note|
-        entry = "- #{note.body}\n"
-        break if context.length + entry.length > MAX_NOTES_CONTEXT_LENGTH
-        context << entry
+      context = notes.each_with_index.map do |note, index|
+        "NOTE #{index + 1}\nSaved: #{note.created_at.iso8601}\nContent:\n#{note.body}"
+      end.join("\n\n")
+      if context.length > MAX_NOTES_CONTEXT_LENGTH
+        raise Error, "The selected notes are too long to generate a proposal. Select fewer notes and try again."
       end
+
       context
     end
 
@@ -91,7 +99,7 @@ module Ai
         "- ID #{milestone.id}: #{milestone.name}\n  Existing items: #{items.presence || '(none)'}"
       end.join("\n")
 
-      "Project: #{project.name}\nDescription: #{project.description.presence || '(none)'}\n\nExisting milestones:\n#{milestones.presence || '(none)'}\n\nSaved notes (newest first):\n#{notes_context}"
+      "Project: #{project.name}\nDescription: #{project.description.presence || '(none)'}\n\nExisting milestones:\n#{milestones.presence || '(none)'}\n\nSelected saved notes (newest first):\n#{notes_context}"
     end
 
     def normalize(data)

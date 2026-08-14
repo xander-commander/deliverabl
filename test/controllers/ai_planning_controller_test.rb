@@ -7,6 +7,14 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  CapturingClient = Struct.new(:payload, :input, :calls) do
+    def generate(input:, **)
+      self.input = input
+      self.calls += 1
+      Ai::Client::Result.new(data: payload, response_id: "resp_controller_selection_test")
+    end
+  end
+
   test "creator can generate an initial plan without immediately creating milestones" do
     sign_in users(:one)
     client = FakeClient.new({
@@ -136,15 +144,18 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     sign_in users(:one)
     project = projects(:public_website)
     note = project.project_notes.create!(user: users(:one), body: "Write the launch email")
-    client = FakeClient.new({
+    unselected_note = project.project_notes.create!(user: users(:one), body: "Keep this unrelated brainstorm private")
+    client = CapturingClient.new({
       "existing_milestone_suggestions" => [ { "milestone_id" => milestones(:setup).id, "items" => [ { "name" => "Write launch email" } ] } ],
       "new_milestones" => [ { "name" => "Release ready", "items" => [ { "name" => "Run launch QA" } ] } ]
-    })
+    }, nil, 0)
 
     with_ai_client(client) do
-      post project_milestone_proposal_url(project)
+      post project_milestone_proposal_url(project), params: { note_ids: [ note.id ] }
     end
     assert_response :success
+    assert_includes client.input, note.body
+    assert_not_includes client.input, unselected_note.body
     assert_select "body", text: /Existing milestone.*Project setup/m
     assert_select "input[value='Write launch email']"
 
@@ -161,7 +172,83 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
-    assert ProjectNote.exists?(note.id)
+    assert_equal "Write the launch email", note.reload.body
+    assert_equal "Keep this unrelated brainstorm private", unselected_note.reload.body
+  end
+
+  test "saved notes proposal uses only the selected project notes and counts once" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    selected_one = project.project_notes.create!(user: users(:one), body: "Selected launch email work")
+    unselected = project.project_notes.create!(user: users(:one), body: "Unselected old brainstorming")
+    selected_two = project.project_notes.create!(user: users(:one), body: "Selected customer follow-up")
+    client = CapturingClient.new({
+      "existing_milestone_suggestions" => [ { "milestone_id" => milestones(:setup).id, "items" => [ { "name" => "Write launch email" } ] } ],
+      "new_milestones" => []
+    }, nil, 0)
+
+    assert_difference("project.ai_generations.count", 1) do
+      with_ai_client(client) do
+        post project_milestone_proposal_url(project), params: { note_ids: [ selected_one.id, selected_two.id ] }
+      end
+    end
+
+    assert_response :success
+    assert_equal 1, client.calls
+    assert_includes client.input, selected_one.body
+    assert_includes client.input, selected_two.body
+    assert_not_includes client.input, unselected.body
+  end
+
+  test "saved notes proposal requires an explicit selection before provider use" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    project.project_notes.create!(user: users(:one), body: "Available but not selected")
+    client = CapturingClient.new({}, nil, 0)
+
+    assert_no_difference("project.ai_generations.count") do
+      with_ai_client(client) do
+        post project_milestone_proposal_url(project)
+      end
+    end
+
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+    assert_equal "Select at least one saved note to generate a milestone proposal.", flash[:alert]
+    assert_equal 0, client.calls
+  end
+
+  test "saved notes proposal rejects a note id from another project before provider use" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    local_note = project.project_notes.create!(user: users(:one), body: "Local work")
+    foreign_note = projects(:private_app).project_notes.create!(user: users(:one), body: "Private project work")
+    client = CapturingClient.new({}, nil, 0)
+
+    assert_no_difference("project.ai_generations.count") do
+      with_ai_client(client) do
+        post project_milestone_proposal_url(project), params: { note_ids: [ local_note.id, foreign_note.id ] }
+      end
+    end
+
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+    assert_equal "One or more selected notes are not part of this project.", flash[:alert]
+    assert_equal 0, client.calls
+  end
+
+  test "saved notes proposal rejects a malformed note id before provider use" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    client = CapturingClient.new({}, nil, 0)
+
+    assert_no_difference("project.ai_generations.count") do
+      with_ai_client(client) do
+        post project_milestone_proposal_url(project), params: { note_ids: [ "not-a-note-id" ] }
+      end
+    end
+
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+    assert_equal "One or more selected notes are not part of this project.", flash[:alert]
+    assert_equal 0, client.calls
   end
 
   test "creator can generate one additional milestone without requirements or saved notes" do

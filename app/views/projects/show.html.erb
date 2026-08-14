@@ -29,7 +29,7 @@
     <% end %>
     <div class="mt-10"><p class="text-xs font-black uppercase tracking-[0.16em] text-stone-500">Manage the work</p><h2 class="mt-2 text-3xl font-black">Project workspace</h2><p class="mt-2 text-stone-600">Update milestones, deliverables, notes, and project resources below.</p></div>
 
-    <section class="internal-panel mt-6 border-2 border-stone-950 bg-white p-6" aria-labelledby="project-notes-heading">
+    <section class="internal-panel mt-6 border-2 border-stone-950 bg-white p-6" aria-labelledby="project-notes-heading" data-controller="note-selection">
       <div><p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Project notepad</p><h2 id="project-notes-heading" class="mt-1 text-xl font-black">Notes for this project</h2></div>
       <%= form_with model: [@project, ProjectNote.new], class: "mt-4 grid gap-3", data: { turbo_frame: "project-workspace" } do |form| %>
         <%= form.label :body, "Add a note", class: "text-sm font-bold text-stone-700" %>
@@ -38,10 +38,16 @@
       <% end %>
       <% if @project.project_notes.any? %>
         <% if @project.creator == current_user || @project.collaborator?(current_user) %>
-          <div class="mt-5 flex flex-col gap-2 rounded-2xl border-2 border-orange-400 bg-orange-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div><p class="font-black">Turn these notes into project structure</p><p class="mt-1 text-xs leading-5 text-stone-600">We’ll consider the existing milestones first, then show you a proposal to review.</p></div>
-            <%= form_with url: project_milestone_proposal_path(@project), class: "shrink-0", data: { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } do |form| %>
-              <%= form.submit "Organize into milestones", class: "rounded-full bg-orange-600 px-4 py-2.5 text-sm font-black text-white disabled:cursor-wait disabled:opacity-70", data: { generation_form_target: "button" } %>
+          <div class="mt-5 flex flex-col gap-3 rounded-2xl border-2 border-orange-400 bg-orange-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div><p class="font-black">Organize selected Notes</p><p class="mt-1 text-xs leading-5 text-stone-600">Select Notes below, then review the milestone proposal before applying it.</p></div>
+            <%= form_with url: project_milestone_proposal_path(@project), id: "milestone-proposal-form", class: "flex shrink-0 flex-wrap items-center gap-3", data: { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } do |form| %>
+              <% if @project.project_notes.many? %>
+                <label class="flex cursor-pointer items-center gap-2 text-sm font-black text-orange-800">
+                  <%= check_box_tag nil, nil, false, class: "size-4 accent-orange-600", data: { note_selection_target: "all", action: "note-selection#toggleAll" } %>
+                  Select all
+                </label>
+              <% end %>
+              <%= form.submit(@project.project_notes.one? ? "Generate from 1 Note" : "Select Notes to generate", class: "rounded-full bg-orange-600 px-4 py-2.5 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50", disabled: @project.project_notes.many?, data: { generation_form_target: "button", note_selection_target: "button" }) %>
               <%= render "shared/generation_loading", title: "Organizing your project notes", message: "We’re reviewing your existing milestones and preparing suggested additions for you to approve." %>
             <% end %>
           </div>
@@ -49,7 +55,11 @@
         <div class="mt-6 grid gap-3 border-t border-stone-200 pt-6" data-testid="saved-project-notes">
           <% @project.project_notes.each do |note| %>
             <article class="rounded-2xl border border-amber-200 bg-amber-50 p-4" data-testid="saved-project-note" data-controller="dialog">
-              <div class="flex items-start justify-between gap-3"><div><p class="text-xs font-black uppercase tracking-[0.14em] text-amber-800"><%= note.user.display_name %></p><p class="mt-1 text-xs font-bold text-amber-700"><%= note.created_at.in_time_zone.strftime("%B %-d, %Y at %-I:%M %p %Z") %></p></div><button type="button" class="text-xs font-bold text-red-600 hover:underline" data-action="dialog#open">Delete</button></div>
+              <div class="flex items-start gap-3">
+                <% if @project.creator == current_user || @project.collaborator?(current_user) %>
+                  <%= check_box_tag "note_ids[]", note.id, @project.project_notes.one?, id: "proposal_note_#{note.id}", form: "milestone-proposal-form", class: "mt-0.5 size-4 shrink-0 accent-orange-600", aria: { label: "Select Note from #{note.created_at.in_time_zone.strftime('%B %-d, %Y')}" }, data: { note_selection_target: "note", action: "note-selection#update" } %>
+                <% end %>
+                <div class="min-w-0 flex-1"><div class="flex items-start justify-between gap-3"><div><p class="text-xs font-black uppercase tracking-[0.14em] text-amber-800"><%= note.user.display_name %></p><p class="mt-1 text-xs font-bold text-amber-700"><%= note.created_at.in_time_zone.strftime("%B %-d, %Y at %-I:%M %p %Z") %></p></div><button type="button" class="text-xs font-bold text-red-600 hover:underline" data-action="dialog#open">Delete</button></div>
               <details class="group mt-3" data-testid="saved-project-note-details">
                 <summary class="cursor-pointer list-none rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-amber-300">
                   <span class="line-clamp-1 whitespace-pre-wrap text-sm leading-6 text-stone-800 group-open:hidden"><%= note.body %></span>
@@ -58,6 +68,8 @@
                 </summary>
                 <div class="mt-3 whitespace-pre-wrap border-t border-amber-200 pt-3 text-sm leading-6 text-stone-800"><%= note.body %></div>
               </details>
+                </div>
+              </div>
               <dialog class="m-auto w-[min(28rem,calc(100%-2rem))] border-2 border-stone-950 bg-white p-0 shadow-[10px_10px_0_#1c1917] backdrop:bg-stone-950/60" data-dialog-target="dialog" data-action="click->dialog#closeOnBackdrop">
                 <div class="p-6 sm:p-8">
                   <p class="text-xs font-black uppercase tracking-[0.16em] text-red-700">Delete note</p>

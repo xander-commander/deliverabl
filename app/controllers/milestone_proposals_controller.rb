@@ -29,8 +29,28 @@ class MilestoneProposalsController < ApplicationController
   end
 
   def proposal_generator
-    generator = @proposal_kind == :additional_milestone ? Ai::GenerateAdditionalMilestone : Ai::GenerateMilestoneProposal
-    generator.new(project: @project, user: current_user, client: ai_client)
+    if @proposal_kind == :additional_milestone
+      Ai::GenerateAdditionalMilestone.new(project: @project, user: current_user, client: ai_client)
+    else
+      Ai::GenerateMilestoneProposal.new(project: @project, user: current_user, notes: selected_notes, client: ai_client)
+    end
+  end
+
+  def selected_notes
+    requested_values = Array(params[:note_ids]).reject(&:blank?)
+    raise Ai::Error, "Select at least one saved note to generate a milestone proposal." if requested_values.empty?
+
+    requested_ids = requested_values.map { |value| Integer(value.to_s, 10) }
+    requested_ids.uniq!
+
+    notes = @project.project_notes.where(id: requested_ids).order(created_at: :desc).to_a
+    unless notes.map(&:id).sort == requested_ids.sort
+      raise Ai::Error, "One or more selected notes are not part of this project."
+    end
+
+    notes
+  rescue ArgumentError
+    raise Ai::Error, "One or more selected notes are not part of this project."
   end
 
   def set_project

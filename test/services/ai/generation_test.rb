@@ -152,7 +152,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
 
   test "milestone proposal prompt folds cross-cutting work into relevant milestones" do
     project = projects(:public_website)
-    project.project_notes.create!(user: users(:one), body: "Add loading, empty, and error states")
+    note = project.project_notes.create!(user: users(:one), body: "Add loading, empty, and error states")
     client = CapturingClient.new({
       "existing_milestone_suggestions" => [
         { "milestone_id" => milestones(:setup).id, "items" => [ { "name" => "Add loading, empty, and error states" } ] }
@@ -160,12 +160,18 @@ class Ai::GenerationTest < ActiveSupport::TestCase
       "new_milestones" => []
     })
 
-    Ai::GenerateMilestoneProposal.new(project: project, user: users(:one), client: client).call
+    Ai::GenerateMilestoneProposal.new(project: project, user: users(:one), notes: [ note ], client: client).call
 
     assert_match(/cross-cutting concerns/, client.instructions)
     assert_match(/items within relevant milestones or launch\/readiness work/, client.instructions)
     assert_match(/implementation-neutral language/, client.instructions)
     assert_match(/do not invent technical choices/, client.instructions)
+    assert_match(/do not force weak or tangential matches/, client.instructions)
+    assert_match(/Reuse an existing broad milestone/, client.instructions)
+    assert_match(/several remaining items form a coherent capability/, client.instructions)
+    assert_match(/one sensible catch-all milestone/, client.instructions)
+    assert_match(/Do not manufacture narrow one-item milestones/, client.instructions)
+    assert_match(/work already represented in the project/, client.instructions)
     assert_match(/milestone titles between 1 and 120 characters/, client.instructions)
     assert_match(/milestone items between 1 and 160 characters/, client.instructions)
 
@@ -231,7 +237,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
 
   test "milestone proposal ignores an AI milestone id outside the project" do
     project = projects(:public_website)
-    project.project_notes.create!(user: users(:one), body: "Prepare the launch email")
+    note = project.project_notes.create!(user: users(:one), body: "Prepare the launch email")
     foreign_milestone = projects(:private_app).milestones.create!(name: "Foreign", position: 99)
     client = FakeClient.new({
       "existing_milestone_suggestions" => [
@@ -241,9 +247,47 @@ class Ai::GenerationTest < ActiveSupport::TestCase
       "new_milestones" => []
     }, 0)
 
-    proposal = Ai::GenerateMilestoneProposal.new(project: project, user: users(:one), client: client).call
+    proposal = Ai::GenerateMilestoneProposal.new(project: project, user: users(:one), notes: [ note ], client: client).call
 
     assert_equal [ milestones(:setup).id ], proposal[:existing_milestone_suggestions].pluck(:milestone_id)
+  end
+
+  test "milestone proposal keeps selected notes distinct and excludes unselected notes" do
+    project = projects(:public_website)
+    older = project.project_notes.create!(user: users(:one), body: "Include the customer interview follow-up")
+    unselected = project.project_notes.create!(user: users(:one), body: "Do not include this archived brainstorm")
+    newer = project.project_notes.create!(user: users(:one), body: "Include the launch checklist")
+    client = CapturingClient.new({
+      "existing_milestone_suggestions" => [
+        { "milestone_id" => milestones(:setup).id, "items" => [ { "name" => "Prepare launch checklist" } ] }
+      ],
+      "new_milestones" => []
+    })
+
+    Ai::GenerateMilestoneProposal.new(project: project, user: users(:one), notes: [ newer, older ], client: client).call
+
+    assert_includes client.input, "NOTE 1"
+    assert_includes client.input, "NOTE 2"
+    assert_includes client.input, newer.body
+    assert_includes client.input, older.body
+    assert_not_includes client.input, unselected.body
+    assert_operator client.input.index(newer.body), :<, client.input.index(older.body)
+  end
+
+  test "milestone proposal rejects oversized selected notes before quota or provider use" do
+    project = projects(:public_website)
+    notes = 4.times.map do |index|
+      project.project_notes.create!(user: users(:one), body: "#{index}#{'x' * 9_999}")
+    end
+    client = FakeClient.new({}, 0)
+
+    error = assert_raises(Ai::Error) do
+      Ai::GenerateMilestoneProposal.new(project: project, user: users(:one), notes: notes, client: client).call
+    end
+
+    assert_match(/selected notes are too long/i, error.message)
+    assert_equal 0, client.calls
+    assert_empty project.ai_generations
   end
 
   test "appending an AI plan preserves the existing current milestone" do

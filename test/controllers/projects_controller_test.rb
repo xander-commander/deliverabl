@@ -120,6 +120,11 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='saved-project-note'] dialog", count: 2
     assert_select "[data-testid='saved-project-note'] [data-action='dialog#open']", text: "Delete", count: 2
     assert_select "[data-testid='saved-project-note'] [data-turbo-confirm]", count: 0
+    assert_select "section[data-controller~='note-selection']" do
+      assert_select "[data-testid='saved-project-notes'] input[name='note_ids[]'][type='checkbox'][form='milestone-proposal-form']", count: 2
+      assert_select "input[data-note-selection-target='all'][type='checkbox']", count: 1
+      assert_select "input[data-note-selection-target='button'][disabled][value='Select Notes to generate']", count: 1
+    end
     assert_operator response.body.index("project_note_body"), :<, response.body.index("saved-project-notes")
   end
 
