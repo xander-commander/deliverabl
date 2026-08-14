@@ -1,8 +1,8 @@
 module Ai
   class GenerateProjectPlan < Generation
     require "base64"
-
     MAX_CONTEXT_LENGTH = 20_000
+    MAX_OUTPUT_TOKENS = 4_000
     MAX_MILESTONES = 20
     MAX_ITEMS_PER_MILESTONE = 50
     TITLE_PATTERN = "^\\S(?:.{0,118}\\S)?$".freeze
@@ -45,7 +45,7 @@ module Ai
 
       Each milestone should represent a meaningful product capability, substantial outcome, delivery checkpoint, or major phase. Group related requirements into cohesive milestones instead of mirroring every requirements section or turning every task into a milestone. Avoid narrow, arbitrary, duplicate, or generic engineering-discipline milestones.
 
-      Keep milestone items actionable and specific, but use implementation-neutral language unless the user explicitly supplied a technical choice. Do not invent frameworks, libraries, branching strategies, CI/CD environments, hosting infrastructure, database architecture, deployment topology, monitoring vendors, or other implementation details.
+      Keep milestone items actionable and specific. For a typical medium-sized project, prefer roughly 3–6 meaningful items per milestone, adapting when the source scope calls for fewer or more. Use implementation-neutral language unless the user explicitly supplied a technical choice. Do not invent frameworks, libraries, branching strategies, CI/CD environments, hosting infrastructure, database architecture, deployment topology, monitoring vendors, or other implementation details.
 
       Treat responsiveness, loading states, empty states, error states, accessibility, testing, security, performance, monitoring, and auditability as cross-cutting concerns. Usually incorporate them into the relevant capability milestones or, when appropriate, a final launch/readiness milestone. Create a standalone milestone for one of these concerns only when the supplied requirements make it a genuine major phase of work.
 
@@ -56,26 +56,35 @@ module Ai
 
     attr_reader :project, :user
 
-    def initialize(project:, user:, requirements:, document: nil, client: Client.new)
+    def initialize(project:, user:, requirements:, document: nil, client: nil)
       @project = project
       @user = user
       @requirements = requirements.to_s.strip
       @document = document
-      @client = client
+      @client = client || Client.new(model: Rails.application.config.x.ai.project_plan_model)
     end
 
     def call
       raise Error, "Add requirements or select an uploaded document before generating a plan." if @requirements.blank? && @document.blank?
       raise Error, "Requirements must be #{MAX_CONTEXT_LENGTH.to_fs(:delimited)} characters or fewer." if @requirements.length > MAX_CONTEXT_LENGTH
 
-      with_quota(:project_plan) do
+      @document_text = ExtractDocumentText.new(@document.blob).call.text if @document
+      with_quota(
+        :project_plan,
+        document_bytes: @document&.blob&.byte_size,
+        extracted_text_characters: @document_text&.length
+      ) do
         result = @client.generate(
           instructions: INSTRUCTIONS,
           input: generation_input,
           schema_name: "deliverabl_project_plan",
-          schema: SCHEMA
+          schema: SCHEMA,
+          feature: :project_plan,
+          max_output_tokens: MAX_OUTPUT_TOKENS,
+          document_bytes: @document&.blob&.byte_size,
+          extracted_text_characters: @document_text&.length
         )
-        [ normalize(result.data), result.response_id ]
+        [ normalize(result.data), result ]
       end
     end
 
@@ -85,6 +94,7 @@ module Ai
       text = "Current project name: #{project.name}"
       text += "\n\nUser context:\n#{@requirements}" if @requirements.present?
       return text unless @document
+      return "#{text}\n\nRequirements document text:\n#{@document_text}" if @document_text.present?
 
       [
         {

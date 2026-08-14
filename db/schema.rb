@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_14_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_14_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -44,12 +44,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_14_000000) do
 
   create_table "ai_generations", force: :cascade do |t|
     t.datetime "created_at", null: false
+    t.integer "document_bytes"
     t.string "error_code"
+    t.integer "extracted_text_characters"
     t.integer "feature", null: false
     t.datetime "generated_at", null: false
+    t.integer "input_tokens"
+    t.string "model"
+    t.integer "openai_elapsed_ms"
+    t.integer "output_tokens"
     t.bigint "project_id", null: false
+    t.string "provider_request_id"
     t.string "provider_response_id"
     t.integer "status", default: 0, null: false
+    t.integer "total_tokens"
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.index ["project_id", "generated_at"], name: "index_ai_generations_on_project_id_and_generated_at"

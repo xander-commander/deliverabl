@@ -1,6 +1,7 @@
 module Ai
   class GenerateMilestoneProposal < Generation
     MAX_NOTES_CONTEXT_LENGTH = 30_000
+    MAX_OUTPUT_TOKENS = 4_000
     MAX_GROUPS = 20
     MAX_ITEMS_PER_GROUP = 50
     TITLE_PATTERN = "^\\S(?:.{0,118}\\S)?$".freeze
@@ -64,9 +65,11 @@ module Ai
           instructions: INSTRUCTIONS,
           input: project_context(notes_context),
           schema_name: "deliverabl_milestone_proposal",
-          schema: SCHEMA
+          schema: SCHEMA,
+          feature: :milestone_proposal,
+          max_output_tokens: MAX_OUTPUT_TOKENS
         )
-        [ normalize(result.data), result.response_id ]
+        [ normalize(result.data), result ]
       end
     end
 

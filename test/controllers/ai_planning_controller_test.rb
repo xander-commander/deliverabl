@@ -164,6 +164,46 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert ProjectNote.exists?(note.id)
   end
 
+  test "creator can generate one additional milestone without requirements or saved notes" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    client = FakeClient.new({
+      "milestone" => {
+        "name" => "Launch feedback reviewed",
+        "items" => [ { "name" => "Collect launch feedback" }, { "name" => "Prioritize follow-up work" } ]
+      }
+    })
+
+    with_ai_client(client) do
+      post project_milestone_proposal_url(project), params: { source: "project" }
+    end
+
+    assert_response :success
+    assert_select "h1", text: "Add one new milestone"
+    assert_select "input[name='proposal[kind]'][value='additional_milestone']"
+    assert_select "input[value='Launch feedback reviewed']"
+    assert_select "input[type='submit'][value='Add milestone']"
+    assert project.ai_generations.last.additional_milestone?
+
+    assert_difference("project.milestones.count", 1) do
+      post apply_project_milestone_proposal_url(project), params: {
+        proposal: {
+          kind: "additional_milestone",
+          existing_milestone_suggestions: {},
+          new_milestones: {
+            "0" => {
+              name: "Launch feedback reviewed",
+              items: { "0" => { name: "Collect launch feedback" }, "1" => { name: "Prioritize follow-up work" } }
+            }
+          }
+        }
+      }
+    end
+
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+    assert_equal "New milestone added. You can keep editing it anytime.", flash[:notice]
+  end
+
   test "proposal apply rejects a milestone from another project without partial changes" do
     sign_in users(:one)
     project = projects(:public_website)
@@ -187,7 +227,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
   def with_ai_client(client)
     original = Rails.application.config.x.ai.client_factory
-    Rails.application.config.x.ai.client_factory = -> { client }
+    Rails.application.config.x.ai.client_factory = ->(**) { client }
     yield
   ensure
     Rails.application.config.x.ai.client_factory = original

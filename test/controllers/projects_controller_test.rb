@@ -45,13 +45,32 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "details[data-testid='creator-milestone'][open]", text: /Authentication/
     assert_select "form[data-turbo-frame='project-workspace'] textarea[name='project_note[body]']"
-    assert_select "a[href='#{new_project_project_plan_path(project)}']", text: "Generate milestones with AI"
+    assert_select "form[action='#{project_milestone_proposal_path(project)}']" do
+      assert_select "input[name='source'][value='project']"
+      assert_select "input[type='submit'][value='Generate one new milestone']"
+    end
+    assert_select "a[href='#{new_project_project_plan_path(project)}']", count: 0
     assert_select "body", text: /Generate milestones whenever you need them/
     assert_select "body", text: /Build your first milestones/, count: 0
     assert_select "[data-testid='project-main-column'] aside", text: /Optional build services/
     assert_select "[data-testid='project-main-column'] aside a[href='#{hire_path}']", text: /Explore build services/
     assert_select "[data-testid='project-activity-panel'][aria-labelledby='project-activity-heading']"
     assert_select "[data-testid='project-activity-scroll'].overflow-y-auto"
+  end
+
+  test "creator does not see additional milestone generation before creating a milestone" do
+    project = users(:one).projects.create!(name: "No milestones yet", project_kind: :personal_project)
+    sign_in users(:one)
+
+    get friendly_project_url(project.creator.username, project.slug)
+
+    assert_response :success
+    assert_select "form[action='#{project_milestone_proposal_path(project)}']", count: 0
+    assert_select "input[type='submit'][value='Generate one new milestone']", count: 0
+    assert_select "body", text: /Generate milestones whenever you need them/, count: 0
+    assert_select "body", text: /Ask AI for one new milestone based only on the project/, count: 0
+    assert_select "h2", text: "Build your first milestones"
+    assert_select "a[href='#{new_project_project_plan_path(project)}']", text: "Generate milestones with AI"
   end
 
   test "creator can publish a completed project tracker to their portfolio" do
@@ -94,6 +113,10 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "[data-testid='saved-project-note']", count: 2
     assert_select "[data-testid='saved-project-notes']", text: /Call the client after QA\..*Confirm the launch checklist\.|Confirm the launch checklist\..*Call the client after QA\./m
+    assert_select "[data-testid='saved-project-note-details']", count: 2
+    assert_select "[data-testid='saved-project-note-details']:not([open])", count: 2
+    assert_select "[data-testid='saved-project-note-details'] summary .line-clamp-1", count: 2
+    assert_select "[data-testid='saved-project-note-details'] summary", text: /Show full note/, count: 2
     assert_select "[data-testid='saved-project-note'] dialog", count: 2
     assert_select "[data-testid='saved-project-note'] [data-action='dialog#open']", text: "Delete", count: 2
     assert_select "[data-testid='saved-project-note'] [data-turbo-confirm]", count: 0

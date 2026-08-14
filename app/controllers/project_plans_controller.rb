@@ -36,6 +36,8 @@ class ProjectPlansController < ApplicationController
 
     @project.resources.attach(upload)
     if @project.save
+      document = @project.resources.attachments.last
+      Ai::ExtractDocumentText.new(document.blob).call if document&.blob&.content_type == Project::MATERIAL_PDF_TYPE
       redirect_to new_project_project_plan_path(@project), notice: "Requirements document uploaded."
     else
       redirect_to new_project_project_plan_path(@project), alert: @project.errors[:resources].to_sentence
@@ -55,7 +57,7 @@ class ProjectPlansController < ApplicationController
   private
 
   def ai_client
-    Rails.application.config.x.ai.client_factory.call
+    Rails.application.config.x.ai.client_factory.call(feature: :project_plan)
   end
 
   def set_project

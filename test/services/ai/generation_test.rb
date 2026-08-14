@@ -8,13 +8,22 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     end
   end
 
-  CapturingClient = Struct.new(:payload, :input, :instructions, :schema) do
-    def generate(input:, instructions:, schema:, **)
+  CapturingClient = Struct.new(:payload, :input, :instructions, :schema, :max_output_tokens) do
+    def generate(input:, instructions:, schema:, max_output_tokens: nil, **)
       self.input = input
       self.instructions = instructions
       self.schema = schema
+      self.max_output_tokens = max_output_tokens
       Ai::Client::Result.new(data: payload, response_id: "resp_file_test")
     end
+  end
+
+  test "all planning flows use the low-latency project planning model" do
+    assert_equal ENV.fetch("OPENAI_PROJECT_PLAN_MODEL", "gpt-4.1-mini"), Rails.application.config.x.ai.project_plan_model
+    assert_equal ENV.fetch("OPENAI_MODEL", "gpt-5-mini"), Rails.application.config.x.ai.model
+    assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:project_plan)
+    assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:milestone_proposal)
+    assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:additional_milestone)
   end
 
   test "project plan generation records a successful project-scoped use" do
@@ -58,6 +67,34 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_includes text_input.fetch(:text), project.name
   end
 
+  test "project plan reuses cached PDF text instead of encoding the file again" do
+    project = projects(:public_website)
+    project.resources.attach(
+      io: StringIO.new("placeholder pdf bytes"),
+      filename: "cached-requirements.pdf",
+      content_type: "application/pdf"
+    )
+    document = project.resources.attachments.last
+    extracted_text = "Teams can collect feedback and organize it into themes."
+    document.blob.update!(metadata: document.blob.metadata.merge(
+      Ai::ExtractDocumentText::CACHE_VERSION_KEY => Ai::ExtractDocumentText::CACHE_VERSION,
+      Ai::ExtractDocumentText::CACHE_TEXT_KEY => extracted_text
+    ))
+    client = CapturingClient.new({
+      "project_title" => nil,
+      "milestones" => [ { "name" => "Feedback organized", "items" => [] } ]
+    })
+
+    Ai::GenerateProjectPlan.new(project: project, user: users(:one), requirements: "", document: document, client: client).call
+
+    assert_kind_of String, client.input
+    assert_includes client.input, extracted_text
+    assert_not_includes client.input, "base64"
+    generation = project.ai_generations.last
+    assert_equal extracted_text.length, generation.extracted_text_characters
+    assert_equal document.blob.byte_size, generation.document_bytes
+  end
+
   test "project plan prompt favors concise outcomes without inventing implementation details" do
     project = projects(:public_website)
     client = CapturingClient.new({
@@ -68,6 +105,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     Ai::GenerateProjectPlan.new(project: project, user: users(:one), requirements: "Plan a SaaS MVP", client: client).call
 
     assert_match(/5–8 meaningful milestones/, client.instructions)
+    assert_match(/roughly 3–6 meaningful items per milestone/, client.instructions)
     assert_match(/meaningful product capability, substantial outcome, delivery checkpoint, or major phase/, client.instructions)
     assert_match(/instead of mirroring every requirements section/, client.instructions)
     assert_match(/implementation-neutral language/, client.instructions)
@@ -82,6 +120,34 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_equal Ai::GenerateProjectPlan::TITLE_PATTERN, project_title_schema.fetch(:pattern)
     assert_equal Ai::GenerateProjectPlan::TITLE_PATTERN, milestone_schema.dig(:properties, :name, :pattern)
     assert_equal Ai::GenerateProjectPlan::ITEM_PATTERN, milestone_schema.dig(:properties, :items, :items, :properties, :name, :pattern)
+    assert_equal Ai::GenerateProjectPlan::MAX_OUTPUT_TOKENS, client.max_output_tokens
+  end
+
+  test "successful generation stores provider performance and usage metrics" do
+    project = projects(:public_website)
+    payload = { "project_title" => nil, "milestones" => [ { "name" => "Launch", "items" => [] } ] }
+    client = Object.new
+    client.define_singleton_method(:generate) do |**|
+      Ai::Client::Result.new(
+        data: payload,
+        response_id: "resp_metrics",
+        request_id: "req_metrics",
+        model: "gpt-5-mini-2025-08-07",
+        usage: { "input_tokens" => 120, "output_tokens" => 80, "total_tokens" => 200 },
+        elapsed_ms: 1_234
+      )
+    end
+
+    Ai::GenerateProjectPlan.new(project: project, user: users(:one), requirements: "Launch", client: client).call
+
+    generation = project.ai_generations.last
+    assert_equal "resp_metrics", generation.provider_response_id
+    assert_equal "req_metrics", generation.provider_request_id
+    assert_equal "gpt-5-mini-2025-08-07", generation.model
+    assert_equal 1_234, generation.openai_elapsed_ms
+    assert_equal 120, generation.input_tokens
+    assert_equal 80, generation.output_tokens
+    assert_equal 200, generation.total_tokens
   end
 
   test "milestone proposal prompt folds cross-cutting work into relevant milestones" do
@@ -108,6 +174,41 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_equal Ai::GenerateMilestoneProposal::ITEM_PATTERN, existing_schema.dig(:properties, :items, :items, :properties, :name, :pattern)
     assert_equal Ai::GenerateMilestoneProposal::TITLE_PATTERN, new_schema.dig(:properties, :name, :pattern)
     assert_equal Ai::GenerateMilestoneProposal::ITEM_PATTERN, new_schema.dig(:properties, :items, :items, :properties, :name, :pattern)
+    assert_equal Ai::GenerateMilestoneProposal::MAX_OUTPUT_TOKENS, client.max_output_tokens
+  end
+
+  test "additional milestone uses only current project structure and records its own feature" do
+    project = projects(:public_website)
+    project.project_notes.create!(user: users(:one), body: "This private note must not be sent")
+    client = CapturingClient.new({
+      "milestone" => {
+        "name" => "Customer feedback validated",
+        "items" => [ { "name" => "Run feedback sessions" }, { "name" => "Prioritize findings" } ]
+      }
+    })
+
+    proposal = Ai::GenerateAdditionalMilestone.new(project: project, user: users(:one), client: client).call
+
+    assert_equal "Customer feedback validated", proposal[:new_milestones].first[:name]
+    assert_empty proposal[:existing_milestone_suggestions]
+    assert_includes client.input, project.name
+    assert_includes client.input, milestones(:setup).name
+    assert_not_includes client.input, "This private note must not be sent"
+    assert_match(/exactly one new outcome-oriented milestone/, client.instructions)
+    assert_match(/Do not assume access to an original requirements document or regenerate the project plan/, client.instructions)
+    assert_equal Ai::GenerateAdditionalMilestone::MAX_OUTPUT_TOKENS, client.max_output_tokens
+    assert project.ai_generations.last.additional_milestone?
+  end
+
+  test "additional milestone needs existing project context before contacting OpenAI" do
+    project = users(:one).projects.create!(name: "Empty project", project_kind: :personal_project)
+    client = FakeClient.new({}, 0)
+
+    assert_raises(Ai::Error) do
+      Ai::GenerateAdditionalMilestone.new(project: project, user: users(:one), client: client).call
+    end
+
+    assert_equal 0, client.calls
   end
 
   test "daily allowance is enforced before contacting the provider and remains project based" do

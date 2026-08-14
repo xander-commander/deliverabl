@@ -1,0 +1,25 @@
+- id: signalnest_reconstructed
+  note: Reconstructed because the original SignalNest sample is not present in the repository.
+  project_name: SignalNest
+  requirements: |
+    Build a SaaS product that helps product teams collect and organize customer feedback. Teams need secure workspaces, member invitations and roles, feedback capture from manual entry and CSV import, tagging, search, status tracking, and links back to the source. The product should group related feedback into themes, show supporting feedback for each theme, let teams turn themes into roadmap candidates, and provide a dashboard of trends. Include notification preferences, exports, sensible empty and error states, accessibility, and launch readiness. Do not assume a specific technical stack.
+
+- id: field_service_mobile
+  project_name: FieldFlow
+  requirements: |
+    Create a mobile-first field service tool. Dispatchers assign jobs and technicians see schedules, customer details, checklists, and safety notes. Technicians must work with intermittent connectivity, capture photos and signatures, record parts used, and submit completed jobs. Dispatchers need job status visibility, exception handling, customer notifications, and operational reports. Include role-appropriate access, accessible workflows, and a controlled pilot rollout.
+
+- id: nonprofit_website
+  project_name: Harbor Aid Website
+  requirements: |
+    Redesign a nonprofit website so visitors can understand programs, find local services, register for events, volunteer, and donate. Staff need to update program pages, publish stories, manage event capacity, and review form submissions. Preserve important legacy URLs and analytics continuity. The site must be responsive, accessible, easy to navigate, privacy-conscious, and ready for a staged content migration and launch.
+
+- id: internal_procurement
+  project_name: PurchasePath
+  requirements: |
+    Replace an email-based purchasing process with an internal request and approval workspace. Employees submit purchase requests with supporting documents, managers approve based on configurable thresholds, finance reviews budget coding, and requesters can track status. Include comments, reminders, a complete decision history, search and filters, exports for reconciliation, delegated approvals, and a phased rollout to several departments.
+
+- id: cohort_learning
+  project_name: CohortLab
+  requirements: |
+    Build a cohort-based learning experience where instructors publish weekly modules, assignments, resources, and live-session links. Learners track progress, submit work, receive feedback, discuss lessons, and get reminders. Instructors need cohort insights, late-work visibility, rubrics, announcements, and CSV exports. Support keyboard navigation, mobile use, time zones, privacy, and a small beta before general launch.

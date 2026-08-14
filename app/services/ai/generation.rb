@@ -2,10 +2,22 @@ module Ai
   class Generation
     private
 
-    def with_quota(feature)
+    def with_quota(feature, document_bytes: nil, extracted_text_characters: nil)
       generation = Quota.reserve!(project: project, user: user, feature: feature)
-      data, provider_response_id = yield
-      generation.update!(status: :succeeded, provider_response_id: provider_response_id)
+      data, result = yield
+      usage = result.usage || {}
+      generation.update!(
+        status: :succeeded,
+        provider_response_id: result.response_id,
+        provider_request_id: result.request_id,
+        model: result.model,
+        openai_elapsed_ms: result.elapsed_ms,
+        input_tokens: usage["input_tokens"],
+        output_tokens: usage["output_tokens"],
+        total_tokens: usage["total_tokens"],
+        document_bytes: document_bytes,
+        extracted_text_characters: extracted_text_characters
+      )
       data
     rescue Error => error
       generation&.update!(status: :failed, error_code: error.class.name.demodulize.underscore)
