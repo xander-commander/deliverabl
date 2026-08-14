@@ -685,6 +685,101 @@ textarea,
   box-shadow: 10px 10px 0 var(--studio-lime);
 }
 
+.studio-smart-help {
+  background: var(--studio-blue);
+  color: white;
+}
+
+.studio-smart-help h2 span,
+.studio-smart-help > div > div > div > p {
+  color: var(--studio-lime);
+}
+
+.studio-smart-help-copy {
+  color: rgb(255 255 255 / 0.82);
+}
+
+.studio-smart-help-copy p + p {
+  margin-top: 1.35rem;
+}
+
+.studio-smart-help-flow {
+  border: 2px solid var(--studio-ink);
+  background: var(--studio-paper);
+  color: var(--studio-ink);
+  box-shadow: 12px 12px 0 var(--studio-lime);
+}
+
+.studio-smart-help-flow article {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  align-items: stretch;
+  min-height: 8.5rem;
+}
+
+.studio-smart-help-flow article + article {
+  border-top: 2px solid var(--studio-ink);
+}
+
+.studio-smart-help-flow article > span {
+  display: grid;
+  place-items: center;
+  border-right: 2px solid var(--studio-ink);
+  background: var(--studio-lime);
+  font-family: "Archivo Black", sans-serif;
+  font-size: 1.5rem;
+}
+
+.studio-smart-help-flow article:nth-child(2) > span {
+  background: white;
+}
+
+.studio-smart-help-flow article:nth-child(3) > span {
+  background: var(--studio-ink);
+  color: white;
+}
+
+.studio-smart-help-flow article > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.studio-smart-help-flow p {
+  color: var(--studio-blue);
+  font-family: "DM Mono", monospace;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.studio-smart-help-flow h3 {
+  margin-top: 0.45rem;
+  font-size: 1.4rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.studio-smart-help-close {
+  border: 2px solid var(--studio-ink);
+  background: var(--studio-ink);
+  box-shadow: 10px 10px 0 var(--studio-lime);
+}
+
+.studio-smart-help-close a {
+  border: 2px solid white;
+  background: var(--studio-lime);
+  color: var(--studio-ink);
+  box-shadow: 5px 5px 0 white;
+}
+
+.studio-smart-help-close a:hover {
+  translate: 2px 2px;
+  box-shadow: 3px 3px 0 white;
+}
+
 .studio-pricing {
   background: white;
 }
@@ -896,6 +991,8 @@ textarea,
   .studio-finish-scenarios { box-shadow: 8px 8px 0 var(--studio-blue); }
   .studio-finish-scenarios article + article { border-left: 0; border-top: 2px solid var(--studio-ink); }
   .studio-finish-close { box-shadow: 7px 7px 0 var(--studio-lime); }
+  .studio-smart-help-flow { box-shadow: 8px 8px 0 var(--studio-lime); }
+  .studio-smart-help-close { box-shadow: 7px 7px 0 var(--studio-lime); }
   .studio-support-avatar { width: 8rem; box-shadow: 7px 7px 0 var(--studio-blue); }
   .studio-support-link { width: 100%; }
   .studio-role-grid article { min-height: 12rem; border-right: 0; }

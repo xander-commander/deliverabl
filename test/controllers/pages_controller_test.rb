@@ -43,6 +43,9 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='no-bloat-heading']", text: /project tracking software—not project management software/i
     assert_select "section[aria-labelledby='no-bloat-heading']", text: /Keep the finish line clear/
     assert_select "section[aria-labelledby='no-bloat-heading']", text: /Skip the management system/, count: 0
+    assert_select "section[aria-labelledby='smart-help-heading']", text: /Smart help where it matters.*None of the bloat.*Upload your requirements.*Thoughtful automation/m
+    assert_select "section[aria-labelledby='smart-help-heading'] a[href='#{new_user_registration_path}']", text: "Start your project →"
+    assert_operator response.body.index("smart-help-heading"), :<, response.body.index("pricing-heading")
     assert_select "section[aria-labelledby='pricing-heading']", text: /One price.*No pricing games/m
     assert_select "section[aria-labelledby='tracking-not-management-heading']", text: /Project tracking.*not project management.*Milestones.*Update once/m
     assert_select "section[aria-labelledby='tracking-not-management-heading'] article", match: :first do
