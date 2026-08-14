@@ -200,6 +200,32 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes client.input, unselected.body
   end
 
+  test "saved notes review surfaces work already represented by an existing milestone item" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    existing_item = milestones(:setup).milestone_items.first
+    note = project.project_notes.create!(user: users(:one), body: "Already covered: #{existing_item.name}")
+    client = CapturingClient.new({
+      "actionable_note_items" => [ { "id" => 1, "note_index" => 1, "text" => existing_item.name } ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [],
+      "already_represented" => [ {
+        "source_item_ids" => [ 1 ],
+        "milestone_id" => milestones(:setup).id,
+        "milestone_item_id" => existing_item.id
+      } ]
+    }, nil, 0)
+
+    with_ai_client(client) do
+      post project_milestone_proposal_url(project), params: { note_ids: [ note.id ] }
+    end
+
+    assert_response :success
+    assert_select "body", text: /Already on your plan.*#{Regexp.escape(existing_item.name)}.*#{Regexp.escape(milestones(:setup).name)}/m
+    assert_select "input[type='text']", count: 0
+    assert_equal "Already covered: #{existing_item.name}", note.reload.body
+  end
+
   test "saved notes proposal requires an explicit selection before provider use" do
     sign_in users(:one)
     project = projects(:public_website)

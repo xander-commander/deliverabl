@@ -8,6 +8,21 @@
     <h1 class="mt-3 text-4xl font-black tracking-tight"><%= additional_milestone ? "Add one new milestone" : "Organize your saved notes" %></h1>
     <p class="mt-3 leading-7 text-stone-600"><%= additional_milestone ? "Review and edit this suggestion before adding it. Your existing milestones and requirements stay untouched." : "Review every suggestion before applying it. Your original notes will stay exactly where they are." %></p>
 
+    <% if !additional_milestone && @proposal.fetch(:already_represented, []).any? %>
+      <section class="internal-panel mt-8 border-2 border-lime-700 bg-lime-50 p-5 sm:p-7">
+        <p class="text-xs font-black uppercase tracking-[0.14em] text-lime-800">Already on your plan</p>
+        <p class="mt-2 text-sm leading-6 text-stone-600">These selected Note items are already covered, so they will not be added again.</p>
+        <ul class="mt-4 grid gap-3">
+          <% @proposal[:already_represented].each do |mapping| %>
+            <li class="rounded-xl border border-lime-300 bg-white px-4 py-3">
+              <p class="font-bold"><%= mapping[:source_items].to_sentence %></p>
+              <p class="mt-1 text-sm text-stone-600"><%= mapping[:milestone_name] %> → <%= mapping[:milestone_item_name] %></p>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+
     <%= form_with url: apply_project_milestone_proposal_path(@project), scope: :proposal, class: "mt-8", data: { controller: "proposal-builder", proposal_builder_root_prefix_value: "proposal[new_milestones]" } do |form| %>
       <%= form.hidden_field :kind, value: @proposal_kind %>
       <% if @proposal[:existing_milestone_suggestions].any? %>

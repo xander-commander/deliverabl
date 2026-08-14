@@ -154,10 +154,12 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     project = projects(:public_website)
     note = project.project_notes.create!(user: users(:one), body: "Add loading, empty, and error states")
     client = CapturingClient.new({
+      "actionable_note_items" => [ { "id" => 1, "note_index" => 1, "text" => "Add loading, empty, and error states" } ],
       "existing_milestone_suggestions" => [
-        { "milestone_id" => milestones(:setup).id, "items" => [ { "name" => "Add loading, empty, and error states" } ] }
+        { "milestone_id" => milestones(:setup).id, "items" => [ { "name" => "Add loading, empty, and error states", "source_item_ids" => [ 1 ] } ] }
       ],
-      "new_milestones" => []
+      "new_milestones" => [],
+      "already_represented" => []
     })
 
     Ai::GenerateMilestoneProposal.new(project: project, user: users(:one), notes: [ note ], client: client).call
@@ -171,16 +173,98 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_match(/several remaining items form a coherent capability/, client.instructions)
     assert_match(/one sensible catch-all milestone/, client.instructions)
     assert_match(/Do not manufacture narrow one-item milestones/, client.instructions)
-    assert_match(/work already represented in the project/, client.instructions)
+    assert_match(/work is already represented/, client.instructions)
+    assert_match(/extract every distinct actionable item across every selected NOTE/, client.instructions)
+    assert_match(/Every extracted actionable item must be accounted for exactly once/, client.instructions)
+    assert_match(/small, tentative, technical, infrastructure-related, unrelated/, client.instructions)
+    assert_match(/Preserve uncertainty/, client.instructions)
+    assert_match(/purely conversational context or commentary/, client.instructions)
+    assert_match(/without expanding one note into invented implementation work/, client.instructions)
+    assert_match(/exact supplied milestone ID and milestone item ID/, client.instructions)
     assert_match(/milestone titles between 1 and 120 characters/, client.instructions)
     assert_match(/milestone items between 1 and 160 characters/, client.instructions)
 
     existing_schema = client.schema.dig(:properties, :existing_milestone_suggestions, :items)
     new_schema = client.schema.dig(:properties, :new_milestones, :items)
+    assert_equal %w[actionable_note_items existing_milestone_suggestions new_milestones already_represented], client.schema.fetch(:required)
+    assert_equal 1, existing_schema.dig(:properties, :items, :items, :properties, :source_item_ids, :minItems)
     assert_equal Ai::GenerateMilestoneProposal::ITEM_PATTERN, existing_schema.dig(:properties, :items, :items, :properties, :name, :pattern)
     assert_equal Ai::GenerateMilestoneProposal::TITLE_PATTERN, new_schema.dig(:properties, :name, :pattern)
     assert_equal Ai::GenerateMilestoneProposal::ITEM_PATTERN, new_schema.dig(:properties, :items, :items, :properties, :name, :pattern)
     assert_equal Ai::GenerateMilestoneProposal::MAX_OUTPUT_TOKENS, client.max_output_tokens
+  end
+
+  test "milestone proposal requires every extracted actionable item to be accounted for" do
+    project = projects(:public_website)
+    note = project.project_notes.create!(user: users(:one), body: "Set up Loops\nSet up S3 storage\nFix billing alignment\nMaybe add dark mode")
+    complete_payload = {
+      "actionable_note_items" => [
+        { "id" => 1, "note_index" => 1, "text" => "Set up Loops" },
+        { "id" => 2, "note_index" => 1, "text" => "Set up S3 storage" },
+        { "id" => 3, "note_index" => 1, "text" => "Fix billing alignment" },
+        { "id" => 4, "note_index" => 1, "text" => "Maybe add dark mode" }
+      ],
+      "existing_milestone_suggestions" => [
+        { "milestone_id" => milestones(:setup).id, "items" => [ { "name" => "Fix billing alignment", "source_item_ids" => [ 3 ] } ] }
+      ],
+      "new_milestones" => [
+        { "name" => "General Improvements", "items" => [
+          { "name" => "Set up Loops", "source_item_ids" => [ 1 ] },
+          { "name" => "Set up S3 storage", "source_item_ids" => [ 2 ] },
+          { "name" => "Consider adding dark mode later (tentative)", "source_item_ids" => [ 4 ] }
+        ] }
+      ],
+      "already_represented" => []
+    }
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project,
+      user: users(:one),
+      notes: [ note ],
+      client: FakeClient.new(complete_payload, 0)
+    ).call
+
+    assert_equal [ "Set up Loops", "Set up S3 storage", "Consider adding dark mode later (tentative)" ],
+      proposal[:new_milestones].first[:items].pluck(:name)
+
+    incomplete_payload = complete_payload.deep_dup
+    incomplete_payload["new_milestones"].first["items"].last["source_item_ids"] = []
+
+    error = assert_raises(Ai::InvalidResponseError) do
+      Ai::GenerateMilestoneProposal.new(
+        project: project,
+        user: users(:one),
+        notes: [ note ],
+        client: FakeClient.new(incomplete_payload, 0)
+      ).call
+    end
+
+    assert_equal "OpenAI returned an incomplete proposal. Please try again.", error.message
+    assert project.ai_generations.last.failed?
+  end
+
+  test "milestone proposal accounts for notes already represented by existing work without a duplicate" do
+    project = projects(:public_website)
+    existing_item = milestones(:setup).milestone_items.first
+    note = project.project_notes.create!(user: users(:one), body: existing_item.name)
+    client = FakeClient.new({
+      "actionable_note_items" => [ { "id" => 1, "note_index" => 1, "text" => existing_item.name } ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [],
+      "already_represented" => [ {
+        "source_item_ids" => [ 1 ],
+        "milestone_id" => milestones(:setup).id,
+        "milestone_item_id" => existing_item.id
+      } ]
+    }, 0)
+
+    proposal = Ai::GenerateMilestoneProposal.new(project: project, user: users(:one), notes: [ note ], client: client).call
+
+    assert_empty proposal[:existing_milestone_suggestions]
+    assert_empty proposal[:new_milestones]
+    assert_equal existing_item.name, proposal[:already_represented].first[:source_items].first
+    assert_equal milestones(:setup).name, proposal[:already_represented].first[:milestone_name]
+    assert_equal existing_item.name, proposal[:already_represented].first[:milestone_item_name]
   end
 
   test "additional milestone uses only current project structure and records its own feature" do
@@ -258,10 +342,18 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     unselected = project.project_notes.create!(user: users(:one), body: "Do not include this archived brainstorm")
     newer = project.project_notes.create!(user: users(:one), body: "Include the launch checklist")
     client = CapturingClient.new({
-      "existing_milestone_suggestions" => [
-        { "milestone_id" => milestones(:setup).id, "items" => [ { "name" => "Prepare launch checklist" } ] }
+      "actionable_note_items" => [
+        { "id" => 1, "note_index" => 1, "text" => "Include the launch checklist" },
+        { "id" => 2, "note_index" => 2, "text" => "Include the customer interview follow-up" }
       ],
-      "new_milestones" => []
+      "existing_milestone_suggestions" => [
+        { "milestone_id" => milestones(:setup).id, "items" => [
+          { "name" => "Prepare launch checklist", "source_item_ids" => [ 1 ] },
+          { "name" => "Follow up on the customer interview", "source_item_ids" => [ 2 ] }
+        ] }
+      ],
+      "new_milestones" => [],
+      "already_represented" => []
     })
 
     Ai::GenerateMilestoneProposal.new(project: project, user: users(:one), notes: [ newer, older ], client: client).call
