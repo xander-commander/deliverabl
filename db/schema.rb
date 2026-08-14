@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_13_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_14_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -40,6 +40,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_13_000002) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "ai_generations", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "error_code"
+    t.integer "feature", null: false
+    t.datetime "generated_at", null: false
+    t.bigint "project_id", null: false
+    t.string "provider_response_id"
+    t.integer "status", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["project_id", "generated_at"], name: "index_ai_generations_on_project_id_and_generated_at"
+    t.index ["project_id", "status", "generated_at"], name: "index_ai_generations_for_quota"
+    t.index ["project_id"], name: "index_ai_generations_on_project_id"
+    t.index ["user_id"], name: "index_ai_generations_on_user_id"
   end
 
   create_table "feedbacks", force: :cascade do |t|
@@ -251,6 +267,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_13_000002) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "ai_generations", "projects"
+  add_foreign_key "ai_generations", "users"
   add_foreign_key "feedbacks", "users"
   add_foreign_key "milestone_comments", "milestones"
   add_foreign_key "milestone_comments", "users"

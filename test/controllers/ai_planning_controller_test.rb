@@ -1,0 +1,193 @@
+require "test_helper"
+
+class AiPlanningControllerTest < ActionDispatch::IntegrationTest
+  FakeClient = Struct.new(:payload) do
+    def generate(**)
+      Ai::Client::Result.new(data: payload, response_id: "resp_controller_test")
+    end
+  end
+
+  test "creator can generate an initial plan without immediately creating milestones" do
+    sign_in users(:one)
+    client = FakeClient.new({
+      "project_title" => "Mobile Launch",
+      "milestones" => [ { "name" => "Prototype approved", "items" => [ { "name" => "Test the prototype" } ] } ]
+    })
+
+    assert_difference("Project.count", 1) do
+      assert_no_difference("Milestone.count") do
+        with_ai_client(client) do
+          post project_plan_generations_url, params: {
+            project: { name: "Mobile Project", project_kind: "personal_project", role_type: "developer" },
+            requirements: "Build and validate a mobile prototype"
+          }
+        end
+      end
+    end
+
+    assert_response :success
+    assert_select "h1", text: /Does this structure look roughly right/
+    assert_select "input[value='Prototype approved']"
+  end
+
+  test "requirements entry screens render the configured context limit" do
+    sign_in users(:one)
+
+    get new_project_url(project_kind: "personal_project", mode: "ai")
+    assert_response :success
+    assert_select "form[action='#{project_plan_generations_path}'][data-turbo='false'][data-controller='generation-form']"
+    assert_select "textarea[name='requirements'][maxlength='#{Ai::GenerateProjectPlan::MAX_CONTEXT_LENGTH}']"
+
+    project = projects(:public_website)
+    get new_project_project_plan_url(project)
+    assert_response :success
+    assert_select "form[action='#{project_project_plan_path(project)}'][data-turbo='false'][data-controller='generation-form']" do
+      assert_select "[data-generation-form-target='overlay'][role='status'][hidden]", text: /Generating your project plan/
+      assert_select "input[type='submit'][data-generation-form-target='button']"
+      assert_select "[data-generation-form-target='progressTrack'][role='progressbar'][aria-valuenow='8']"
+      assert_select "[data-generation-form-target='progress'][style='width: 8%']"
+    end
+    assert_select "textarea[name='requirements'][maxlength='#{Ai::GenerateProjectPlan::MAX_CONTEXT_LENGTH}']"
+    assert_select "textarea[name='requirements'][required]", count: 0
+    assert_select "body", text: /No documents uploaded\./
+    assert_select "form[data-controller='file-picker']" do
+      assert_select "input[name='requirements_document'][type='file'][accept*='application\/pdf'].sr-only"
+      assert_select "label[for='requirements_document']", text: "Select file"
+      assert_select "[data-file-picker-target='filename']", text: "No file selected"
+      assert_select "input[type='submit'][value='Upload PDF'][disabled]"
+    end
+  end
+
+  test "creator can upload project requirements and generate a plan from the PDF" do
+    sign_in users(:one)
+    project = users(:one).projects.create!(name: "Document-backed plan", project_kind: :personal_project)
+    upload = fixture_file_upload("project-requirements.pdf", "application/pdf", binary: true)
+
+    assert_difference("project.resources.count", 1) do
+      post upload_document_project_project_plan_url(project), params: { requirements_document: upload }
+    end
+    assert_redirected_to new_project_project_plan_url(project)
+
+    document = project.reload.resources.attachments.last
+    get new_project_project_plan_url(project)
+    assert_response :success
+    assert_select "input[name='requirements_document_id'][value='#{document.id}'][checked]"
+    assert_select "body", text: /project-requirements\.pdf/
+    assert_select "body", text: /1 document uploaded/
+    assert_select "body", text: /Your requirements are uploaded and ready to use/
+    assert_select "body", text: /Uploaded and ready for AI planning/
+
+    client = FakeClient.new({
+      "project_title" => nil,
+      "milestones" => [ { "name" => "Requirements approved", "items" => [] } ]
+    })
+    with_ai_client(client) do
+      post project_project_plan_url(project), params: { requirements_document_id: document.id, requirements: "" }
+    end
+
+    assert_response :success
+    assert_select "input[value='Requirements approved']"
+  end
+
+  test "project plan cannot use a document belonging to another project" do
+    sign_in users(:one)
+    project = users(:one).projects.create!(name: "Local plan", project_kind: :personal_project)
+    other_project = users(:one).projects.create!(name: "Other plan", project_kind: :personal_project)
+    other_project.resources.attach(
+      io: File.open(Rails.root.join("test/fixtures/files/project-requirements.pdf")),
+      filename: "private-requirements.pdf",
+      content_type: "application/pdf"
+    )
+
+    post project_project_plan_url(project), params: {
+      requirements_document_id: other_project.resources.attachments.last.id,
+      requirements: ""
+    }
+
+    assert_response :unprocessable_content
+    assert_select "body", text: /Choose a PDF uploaded to this project/
+  end
+
+  test "reviewed project plan is applied transactionally as normal records" do
+    sign_in users(:one)
+    project = users(:one).projects.create!(name: "Draft plan", project_kind: :personal_project)
+
+    assert_difference("Milestone.count", 2) do
+      assert_difference("MilestoneItem.count", 2) do
+        post apply_project_project_plan_url(project), params: {
+          plan: {
+            project_title: "Approved plan",
+            milestones: {
+              "0" => { name: "Design complete", items: { "0" => { name: "Approve layouts" } } },
+              "1" => { name: "Launch ready", items: { "0" => { name: "Run launch QA" } } }
+            }
+          }
+        }
+      end
+    end
+
+    assert_redirected_to friendly_project_url(project.creator.username, "approved-plan")
+    assert_equal [ 1, 2 ], project.reload.milestones.pluck(:position)
+  end
+
+  test "saved notes generate a review and remain after applying it" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    note = project.project_notes.create!(user: users(:one), body: "Write the launch email")
+    client = FakeClient.new({
+      "existing_milestone_suggestions" => [ { "milestone_id" => milestones(:setup).id, "items" => [ { "name" => "Write launch email" } ] } ],
+      "new_milestones" => [ { "name" => "Release ready", "items" => [ { "name" => "Run launch QA" } ] } ]
+    })
+
+    with_ai_client(client) do
+      post project_milestone_proposal_url(project)
+    end
+    assert_response :success
+    assert_select "body", text: /Existing milestone.*Project setup/m
+    assert_select "input[value='Write launch email']"
+
+    assert_difference("Milestone.count", 1) do
+      assert_difference("MilestoneItem.count", 2) do
+        post apply_project_milestone_proposal_url(project), params: {
+          proposal: {
+            existing_milestone_suggestions: {
+              "0" => { milestone_id: milestones(:setup).id, milestone_name: "Project setup", items: { "0" => { name: "Write launch email" } } }
+            },
+            new_milestones: { "0" => { name: "Release ready", items: { "0" => { name: "Run launch QA" } } } }
+          }
+        }
+      end
+    end
+
+    assert ProjectNote.exists?(note.id)
+  end
+
+  test "proposal apply rejects a milestone from another project without partial changes" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    foreign_milestone = projects(:private_app).milestones.first
+
+    assert_no_difference([ "Milestone.count", "MilestoneItem.count" ]) do
+      post apply_project_milestone_proposal_url(project), params: {
+        proposal: {
+          existing_milestone_suggestions: { "0" => { milestone_id: foreign_milestone.id, items: { "0" => { name: "Cross-project item" } } } },
+          new_milestones: { "0" => { name: "Should roll back", items: [] } }
+        }
+      }
+    end
+
+    assert_response :unprocessable_content
+    assert_select "body", text: /not part of this project/
+  end
+
+
+  private
+
+  def with_ai_client(client)
+    original = Rails.application.config.x.ai.client_factory
+    Rails.application.config.x.ai.client_factory = -> { client }
+    yield
+  ensure
+    Rails.application.config.x.ai.client_factory = original
+  end
+end

@@ -14,6 +14,7 @@ class Project < ApplicationRecord
   has_many :project_activities, -> { order(occurred_at: :desc) }, dependent: :destroy
   has_many :notifications, dependent: :destroy
   has_many :project_notes, -> { order(created_at: :desc) }, dependent: :destroy
+  has_many :ai_generations, dependent: :destroy
   has_many :project_applications, foreign_key: :opportunity_id, dependent: :destroy, inverse_of: :opportunity
   has_one :source_application, class_name: "ProjectApplication", foreign_key: :participant_project_id, dependent: :destroy, inverse_of: :participant_project
   belongs_to :source_opportunity, class_name: "Project", optional: true
@@ -65,6 +66,14 @@ class Project < ApplicationRecord
     return "Co-op project" if coop_project?
 
     "Client project"
+  end
+
+  def ai_allowance_tier
+    :standard
+  end
+
+  def ai_generation_limits
+    Rails.application.config.x.ai.limits.fetch(ai_allowance_tier)
   end
 
   def opportunity?

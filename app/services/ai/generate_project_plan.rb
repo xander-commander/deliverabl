@@ -1,0 +1,119 @@
+module Ai
+  class GenerateProjectPlan < Generation
+    require "base64"
+
+    MAX_CONTEXT_LENGTH = 20_000
+    MAX_MILESTONES = 20
+    MAX_ITEMS_PER_MILESTONE = 50
+    TITLE_PATTERN = "^\\S(?:.{0,118}\\S)?$".freeze
+    ITEM_PATTERN = "^\\S(?:.{0,158}\\S)?$".freeze
+
+    SCHEMA = {
+      type: "object",
+      additionalProperties: false,
+      required: %w[project_title milestones],
+      properties: {
+        project_title: {
+          anyOf: [
+            { type: "string", pattern: TITLE_PATTERN },
+            { type: "null" }
+          ]
+        },
+        milestones: {
+          type: "array", maxItems: MAX_MILESTONES,
+          items: {
+            type: "object", additionalProperties: false, required: %w[name items],
+            properties: {
+              name: { type: "string", pattern: TITLE_PATTERN },
+              items: {
+                type: "array", maxItems: MAX_ITEMS_PER_MILESTONE,
+                items: {
+                  type: "object", additionalProperties: false, required: %w[name],
+                  properties: { name: { type: "string", pattern: ITEM_PATTERN } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }.freeze
+
+    INSTRUCTIONS = <<~PROMPT.freeze
+      You are an organizational assistant for Deliverabl. Turn the user's rough requirements, brief, lists, or notes into a practical Project → Milestones → Milestone Items plan.
+
+      Create a concise, outcome-oriented plan that preserves the user's intent and supplied scope. For a typical medium-sized project, aim for 5–8 meaningful milestones, adapting the count when the actual project is materially smaller or larger. Do not pad the plan or force it into a standard template.
+
+      Each milestone should represent a meaningful product capability, substantial outcome, delivery checkpoint, or major phase. Group related requirements into cohesive milestones instead of mirroring every requirements section or turning every task into a milestone. Avoid narrow, arbitrary, duplicate, or generic engineering-discipline milestones.
+
+      Keep milestone items actionable and specific, but use implementation-neutral language unless the user explicitly supplied a technical choice. Do not invent frameworks, libraries, branching strategies, CI/CD environments, hosting infrastructure, database architecture, deployment topology, monitoring vendors, or other implementation details.
+
+      Treat responsiveness, loading states, empty states, error states, accessibility, testing, security, performance, monitoring, and auditability as cross-cutting concerns. Usually incorporate them into the relevant capability milestones or, when appropriate, a final launch/readiness milestone. Create a standalone milestone for one of these concerns only when the supplied requirements make it a genuine major phase of work.
+
+      Keep the project title and each milestone title between 1 and 120 characters. Keep each milestone item between 1 and 160 characters. Use concise phrases and never return blank names.
+
+      Return only data matching the supplied schema.
+    PROMPT
+
+    attr_reader :project, :user
+
+    def initialize(project:, user:, requirements:, document: nil, client: Client.new)
+      @project = project
+      @user = user
+      @requirements = requirements.to_s.strip
+      @document = document
+      @client = client
+    end
+
+    def call
+      raise Error, "Add requirements or select an uploaded document before generating a plan." if @requirements.blank? && @document.blank?
+      raise Error, "Requirements must be #{MAX_CONTEXT_LENGTH.to_fs(:delimited)} characters or fewer." if @requirements.length > MAX_CONTEXT_LENGTH
+
+      with_quota(:project_plan) do
+        result = @client.generate(
+          instructions: INSTRUCTIONS,
+          input: generation_input,
+          schema_name: "deliverabl_project_plan",
+          schema: SCHEMA
+        )
+        [ normalize(result.data), result.response_id ]
+      end
+    end
+
+    private
+
+    def generation_input
+      text = "Current project name: #{project.name}"
+      text += "\n\nUser context:\n#{@requirements}" if @requirements.present?
+      return text unless @document
+
+      [
+        {
+          role: "user",
+          content: [
+            {
+              type: "input_file",
+              filename: @document.filename.to_s,
+              file_data: "data:#{@document.blob.content_type};base64,#{Base64.strict_encode64(@document.download)}"
+            },
+            { type: "input_text", text: text }
+          ]
+        }
+      ]
+    end
+
+    def normalize(data)
+      milestones = Array(data["milestones"])
+      raise InvalidResponseError, "OpenAI did not suggest any milestones. Add more detail and try again." if milestones.empty?
+
+      {
+        project_title: data["project_title"].present? ? normalized_name(data["project_title"], maximum: 120) : project.name,
+        milestones: milestones.map do |milestone|
+          {
+            name: normalized_name(milestone["name"], maximum: 120),
+            items: Array(milestone["items"]).map { |item| { name: normalized_name(item["name"], maximum: 160) } }
+          }
+        end
+      }
+    end
+  end
+end

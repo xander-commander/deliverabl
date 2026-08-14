@@ -16,6 +16,7 @@ class User < ApplicationRecord
   has_many :milestone_comments, dependent: :destroy
   has_many :project_memberships, dependent: :nullify
   has_many :project_notes, dependent: :destroy
+  has_many :ai_generations, dependent: :destroy
   has_many :project_activities, dependent: :nullify
   has_many :project_applications, dependent: :destroy
   has_many :notifications, dependent: :destroy

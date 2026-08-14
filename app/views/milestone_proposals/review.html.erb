@@ -1,0 +1,47 @@
+<% content_for :title, "Review milestone proposal | deliverabl" %>
+<section class="internal-shell min-h-screen">
+  <%= render "layouts/app_header" %>
+  <main class="mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
+    <%= link_to "← Back to project", friendly_project_path(@project.creator.username, @project.slug), class: "internal-text-link text-sm font-black" %>
+    <p class="mt-7 text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Review milestone proposal</p>
+    <h1 class="mt-3 text-4xl font-black tracking-tight">Organize your saved notes</h1>
+    <p class="mt-3 leading-7 text-stone-600">Review every suggestion before applying it. Your original notes will stay exactly where they are.</p>
+
+    <%= form_with url: apply_project_milestone_proposal_path(@project), scope: :proposal, class: "mt-8", data: { controller: "proposal-builder", proposal_builder_root_prefix_value: "proposal[new_milestones]" } do |form| %>
+      <% if @proposal[:existing_milestone_suggestions].any? %>
+        <div class="grid gap-5">
+          <% @proposal[:existing_milestone_suggestions].each_with_index do |suggestion, suggestion_index| %>
+            <% prefix = "proposal[existing_milestone_suggestions][#{suggestion_index}]" %>
+            <section class="internal-panel border-2 border-blue-700 bg-blue-50 p-5 sm:p-7" data-proposal-group data-prefix="<%= prefix %>">
+              <input type="hidden" name="<%= prefix %>[milestone_id]" value="<%= suggestion[:milestone_id] %>">
+              <input type="hidden" name="<%= prefix %>[milestone_name]" value="<%= suggestion[:milestone_name] %>">
+              <p class="text-xs font-black uppercase tracking-[0.14em] text-blue-700">Existing milestone</p>
+              <h2 class="mt-2 text-2xl font-black"><%= suggestion[:milestone_name] %></h2>
+              <div class="mt-5 grid gap-3" data-proposal-items>
+                <% suggestion[:items].each_with_index do |item, item_index| %><div class="flex gap-2" data-proposal-item><input type="text" name="<%= prefix %>[items][<%= item_index %>][name]" value="<%= item[:name] %>" required maxlength="160" class="min-w-0 flex-1 rounded-xl border border-blue-300 bg-white px-4 py-2.5"><button type="button" class="px-2 text-sm font-bold text-red-600" aria-label="Remove proposed item" data-action="proposal-builder#removeItem">×</button></div><% end %>
+              </div>
+              <button type="button" class="mt-4 text-sm font-black text-blue-700 hover:underline" data-action="proposal-builder#addItem">+ Add item</button>
+            </section>
+          <% end %>
+        </div>
+      <% end %>
+
+      <div class="<%= 'mt-5' if @proposal[:existing_milestone_suggestions].any? %> grid gap-5" data-proposal-builder-target="groups">
+        <% @proposal[:new_milestones].each_with_index do |milestone, milestone_index| %>
+          <% prefix = "proposal[new_milestones][#{milestone_index}]" %>
+          <section class="internal-panel border-2 border-stone-950 bg-white p-5 sm:p-7" data-proposal-group data-prefix="<%= prefix %>">
+            <div class="flex items-start gap-3"><div class="min-w-0 flex-1"><label class="text-xs font-black uppercase tracking-[0.14em] text-orange-600">Suggested new milestone</label><input type="text" name="<%= prefix %>[name]" value="<%= milestone[:name] %>" required maxlength="120" class="mt-2 w-full rounded-xl border border-stone-300 px-4 py-3 text-lg font-black"></div><button type="button" class="mt-7 text-sm font-bold text-red-600 hover:underline" data-action="proposal-builder#removeGroup">Remove</button></div>
+            <div class="mt-5 grid gap-3" data-proposal-items><% milestone[:items].each_with_index do |item, item_index| %><div class="flex gap-2" data-proposal-item><input type="text" name="<%= prefix %>[items][<%= item_index %>][name]" value="<%= item[:name] %>" required maxlength="160" class="min-w-0 flex-1 rounded-xl border border-stone-300 px-4 py-2.5"><button type="button" class="px-2 text-sm font-bold text-red-600" aria-label="Remove proposed item" data-action="proposal-builder#removeItem">×</button></div><% end %></div>
+            <button type="button" class="mt-4 text-sm font-black text-blue-700 hover:underline" data-action="proposal-builder#addItem">+ Add item</button>
+          </section>
+        <% end %>
+      </div>
+      <button type="button" class="mt-5 rounded-full border-2 border-stone-950 bg-white px-5 py-3 text-sm font-black" data-action="proposal-builder#addGroup">+ Add new milestone</button>
+
+      <div class="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <%= link_to "Reject proposal", friendly_project_path(@project.creator.username, @project.slug), class: "internal-secondary-action border-2 border-stone-950 bg-white px-6 py-3 text-center font-black" %>
+        <%= form.submit "Apply proposal", class: "internal-primary-action cursor-pointer px-6 py-3 font-black text-white" %>
+      </div>
+    <% end %>
+  </main>
+</section>

@@ -1,4 +1,4 @@
-<%= form_with model: project, class: "grid gap-7" do |form| %>
+<%= form_with model: project, url: (@ai_mode ? project_plan_generations_path : (project.persisted? ? project_path(project) : projects_path)), class: "grid gap-7", data: (@ai_mode ? { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } : {}) do |form| %>
   <% if project.persisted? %>
     <div id="change-project-type" class="rounded-2xl <%= "border-2 border-orange-500 bg-orange-50 p-4 ring-4 ring-orange-100" if params[:highlight] == "project_type" %>"><%= form.label :project_kind, "Project type", class: "text-sm font-bold" %><%= form.select :project_kind, [["Individual", "personal_project"], ["Co-op", "coop_project"], ["Client", "client_project"], ["Take-home project", "take_home_project"]], {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %><p class="mt-1 text-xs text-stone-500">You can change this later. Take-home projects create a shareable applicant link.</p></div>
   <% else %>
@@ -42,8 +42,17 @@
     </label>
   <% end %>
 
+  <% if @ai_mode && !project.persisted? %>
+    <section class="rounded-2xl border-2 border-orange-400 bg-orange-50 p-5">
+      <%= label_tag :requirements, "Requirements, brief, or notes", class: "text-sm font-black" %>
+      <%= text_area_tag :requirements, @requirements, rows: 10, maxlength: ::Ai::GenerateProjectPlan::MAX_CONTEXT_LENGTH, required: true, placeholder: "Paste a brief, rough bullet points, meeting notes, or a numbered list…", class: "mt-2 w-full rounded-xl border border-orange-300 bg-white px-4 py-3 outline-none focus:border-orange-600 focus:ring-4 focus:ring-orange-100" %>
+      <p class="mt-2 text-xs leading-5 text-stone-600">Add your requirements, brief, or notes and we’ll turn them into a suggested project plan.</p>
+    </section>
+  <% end %>
+
   <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
     <%= link_to "Cancel", project.persisted? ? friendly_project_path(project.creator.username, project.slug) : dashboard_path, class: "internal-secondary-action border-2 border-stone-950 bg-white px-6 py-3 text-center font-black" %>
-    <%= form.submit project.persisted? ? "Save changes" : "Create project", class: "internal-primary-action cursor-pointer px-6 py-3 font-black text-white" %>
+    <%= form.submit project.persisted? ? "Save changes" : (@ai_mode ? "Generate plan" : "Create project"), class: "internal-primary-action cursor-pointer px-6 py-3 font-black text-white disabled:cursor-wait disabled:opacity-70", data: (@ai_mode ? { generation_form_target: "button" } : {}) %>
   </div>
+  <% if @ai_mode %><%= render "shared/generation_loading", title: "Generating your project plan", message: "We’re turning your requirements into milestones and deliverables for you to review." %><% end %>
 <% end %>

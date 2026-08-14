@@ -25,11 +25,13 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "creator sees project workspace" do
+    project = projects(:public_website)
+    project.project_activities.create!(user: users(:one), action: "updated", subject: "project settings", occurred_at: Time.current)
     sign_in users(:one)
-    get project_url(projects(:public_website))
+    get project_url(project)
     assert_response :success
     assert_select "h1", "Website Refresh"
-    assert_select "a[href='#{client_project_path(projects(:public_website).share_token)}']", "View Project Tracker ↗"
+    assert_select "a[href='#{client_project_path(project.share_token)}']", "View Project Tracker ↗"
     assert_select "section[aria-label='Milestone progress tracker']", count: 0
     assert_select "h2", "Project setup"
     assert_select "body", text: /Project summary/
@@ -43,6 +45,13 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "details[data-testid='creator-milestone'][open]", text: /Authentication/
     assert_select "form[data-turbo-frame='project-workspace'] textarea[name='project_note[body]']"
+    assert_select "a[href='#{new_project_project_plan_path(project)}']", text: "Generate milestones with AI"
+    assert_select "body", text: /Generate milestones whenever you need them/
+    assert_select "body", text: /Build your first milestones/, count: 0
+    assert_select "[data-testid='project-main-column'] aside", text: /Optional build services/
+    assert_select "[data-testid='project-main-column'] aside a[href='#{hire_path}']", text: /Explore build services/
+    assert_select "[data-testid='project-activity-panel'][aria-labelledby='project-activity-heading']"
+    assert_select "[data-testid='project-activity-scroll'].overflow-y-auto"
   end
 
   test "creator can publish a completed project tracker to their portfolio" do
@@ -430,6 +439,18 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "a[href='https://demo.example.com'][target='_blank']", text: /View live demo/
+  end
+
+  test "creator workspace renders project and demo links together" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    project.update!(resource_url: "https://example.com/project", demo_url: "https://demo.example.com")
+
+    get friendly_project_url(project.creator.username, project.slug)
+
+    assert_response :success
+    assert_select "a[href='https://example.com/project'][target='_blank']", text: /Project link.*Open/m
+    assert_select "a[href='https://demo.example.com'][target='_blank']", text: /View live demo.*Open/m
   end
 
   test "individual can post a job without a company name" do

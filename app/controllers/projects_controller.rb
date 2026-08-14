@@ -21,6 +21,7 @@ class ProjectsController < ApplicationController
     @project = current_user.projects.new(project_kind: requested_kind) if LAUNCH_PROJECT_KINDS.include?(requested_kind)
     @project ||= current_user.projects.new
     @project_kind_selected = LAUNCH_PROJECT_KINDS.include?(requested_kind)
+    @ai_mode = params[:mode] == "ai"
   end
 
   def create

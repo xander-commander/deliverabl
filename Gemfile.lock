@@ -429,6 +429,7 @@ DEPENDENCIES
   capybara
   debug
   devise
+  dotenv (~> 3.2)
   image_processing (~> 1.2)
   importmap-rails
   jbuilder
