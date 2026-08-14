@@ -31,8 +31,13 @@ module Ai
 
     def apply_new_milestones
       next_position = @project.milestones.maximum(:position).to_i + 1
+      activate_first_milestone = @project.milestones.current.none?
       collection(@proposal[:new_milestones]).first(MAX_GROUPS).each_with_index do |milestone_data, milestone_index|
-        milestone = @project.milestones.create!(name: required_name(milestone_data[:name], 120, "milestone name"), position: next_position + milestone_index)
+        milestone = @project.milestones.create!(
+          name: required_name(milestone_data[:name], 120, "milestone name"),
+          position: next_position + milestone_index,
+          status: activate_first_milestone && milestone_index.zero? ? :current : :upcoming
+        )
         collection(milestone_data[:items]).first(MAX_ITEMS_PER_GROUP).each_with_index do |item_data, item_index|
           milestone.milestone_items.create!(name: required_name(item_data[:name], 160, "milestone item name"), position: item_index)
         end

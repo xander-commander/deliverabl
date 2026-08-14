@@ -65,6 +65,8 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-label='Milestone progress tracker']", count: 1
     assert_select "section[aria-label='Milestone progress tracker'] [role='tablist'] > button", count: 3
     assert_select "section[aria-label='Milestone progress tracker'] button.client-tracker-current", count: 1
+    assert_select "section[aria-label='Milestone progress tracker'] button.milestone-color-tab", count: 0
+    assert_select "section[aria-label='Milestone progress tracker'] h2", text: "Xander is moving deliverabl.io forward."
     assert_select "section[aria-label='Milestone progress tracker'] [data-milestone-tracker-target='cue'].rounded-none", count: 3
     assert_select "section[aria-label='Milestone progress tracker']", text: /Live project tracker.*Core workflow.*Client tracker/m
     assert_select "section[aria-label='Milestone progress tracker'] li span.rounded-md.border-2", minimum: 2

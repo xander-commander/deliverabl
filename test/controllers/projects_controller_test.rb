@@ -215,6 +215,8 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{dashboard_path}']", text: /Back to dashboard/
     assert_select "section[aria-labelledby='email-updates-heading']", text: /Daily activity recap.*Once a day/m
     assert_select "body", text: /Project target deadline/
+    assert_select "aside", text: /Optional build services.*Want us to build it?.*Explore build services/m
+    assert_select "a[href='#{hire_path}']", text: "Hire us →", count: 0
     assert_select "section[aria-label='Milestone progress tracker']"
     assert_select "section[aria-label='Milestone progress tracker']", count: 1
     assert_select "[role='tablist'][aria-label='Select a milestone']"
@@ -237,6 +239,38 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_equal first_viewed_at, project.reload.client_last_viewed_at
+  end
+
+  test "tracker uses a colored vertical milestone rail for five or more milestones" do
+    project = projects(:public_website)
+    3.times do |index|
+      project.milestones.create!(name: "Later milestone #{index + 3}", status: :upcoming, position: index + 3)
+    end
+    sign_in users(:two)
+
+    get client_project_url(project.share_token)
+
+    assert_response :success
+    assert_select "[data-testid='milestone-tracker-layout'][data-milestone-layout='vertical']"
+    assert_select "[role='tablist'][aria-orientation='vertical']" do
+      assert_select "button.milestone-color-tab.w-full.scroll-mt-2", count: 5
+      assert_select "button[data-orientation='vertical']", count: 5
+      assert_select "button[aria-controls='milestone-details-#{milestones(:authentication).id}'][aria-selected='true']", count: 1
+    end
+    assert_select "#milestone-details-#{milestones(:authentication).id}:not([hidden])", count: 1
+    assert_select "[data-milestone-tracker-target='panel'][hidden]", count: 4
+    milestone_styles = css_select("button.milestone-color-tab").map { |button| button["style"] }
+    assert_equal 5, milestone_styles.uniq.length
+
+    milestones(:authentication).update!(status: :upcoming)
+    get client_project_url(project.share_token)
+    assert_select "button[aria-selected='true']", count: 0
+    assert_select "[data-milestone-tracker-target='panel'][hidden]", count: 5
+
+    selected_milestone = project.milestones.order(:position, :created_at).last
+    get client_project_url(project.share_token, selected_milestone: selected_milestone.id)
+    assert_select "button[aria-controls='milestone-details-#{selected_milestone.id}'][aria-selected='true']", count: 1
+    assert_select "#milestone-details-#{selected_milestone.id}:not([hidden])", count: 1
   end
 
   test "only an authorized signed-in user can subscribe to project updates" do

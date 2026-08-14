@@ -83,6 +83,19 @@ class MilestonesControllerTest < ActionDispatch::IntegrationTest
     assert_select "details#milestone-#{milestone.id}[open]"
   end
 
+  test "completing the current milestone promotes the next upcoming milestone" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    current_milestone = milestones(:authentication)
+    next_milestone = project.milestones.create!(name: "Launch", status: :upcoming, position: 3)
+
+    patch project_milestone_url(project, current_milestone), params: { milestone: { status: "completed" } }
+
+    assert_predicate current_milestone.reload, :completed?
+    assert_predicate next_milestone.reload, :current?
+    assert_not project.reload.complete?
+  end
+
   test "collaborator checks off an item from the tracker without leaving it" do
     project = projects(:public_website)
     project.project_memberships.find_by!(user: users(:two)).update!(role: :collaborator)

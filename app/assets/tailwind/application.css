@@ -1201,6 +1201,36 @@ textarea,
 
 .internal-tracker [data-milestone-tracker-target="tab"] { border-radius: 0; }
 .internal-tracker [data-milestone-tracker-target="cue"] { border-radius: 0; }
+.internal-tracker .milestone-color-tab {
+  border-color: var(--milestone-accent) !important;
+  border-left-width: 0.75rem;
+  background: var(--milestone-color) !important;
+  color: var(--internal-ink, #0b0b0a) !important;
+  box-shadow: 3px 3px 0 var(--milestone-accent) !important;
+}
+
+.internal-tracker .milestone-color-tab:hover {
+  filter: brightness(1.04) saturate(1.08);
+  translate: -1px -1px;
+}
+
+.internal-tracker .milestone-color-tab[aria-selected="true"] {
+  border-color: var(--internal-ink, #0b0b0a) !important;
+  border-left-color: var(--milestone-accent) !important;
+  box-shadow: 7px 7px 0 var(--milestone-accent) !important;
+  translate: -1px -1px;
+}
+
+.internal-tracker .milestone-color-tab[aria-selected="true"] [data-milestone-tracker-target="cue"] {
+  border-color: var(--internal-ink, #0b0b0a);
+  background: var(--internal-ink, #0b0b0a);
+  color: white;
+}
+
+.internal-tracker .milestone-detail-panel {
+  border-top: 0.5rem solid var(--milestone-accent);
+}
+
 .internal-tracker > header > div:last-child,
 .internal-tracker [data-milestone-tracker-target="panel"] .rounded-2xl,
 .internal-tracker [data-milestone-tracker-target="panel"] .rounded-xl,

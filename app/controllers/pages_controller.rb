@@ -33,9 +33,9 @@ class PagesController < ApplicationController
   private
 
   def landing_preview_project
-    creator = User.new(full_name: "deliverabl team", username: "deliverabl", email: "team@deliverabl.io")
+    creator = User.new(full_name: "Xander", username: "xander", email: "team@deliverabl.io")
     project = Project.new(
-      name: "Website refresh",
+      name: "deliverabl.io",
       client_name: "Acme Studio",
       creator: creator,
       project_kind: :client_project,

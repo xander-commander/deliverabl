@@ -128,6 +128,8 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to friendly_project_url(project.creator.username, "approved-plan")
     assert_equal [ 1, 2 ], project.reload.milestones.pluck(:position)
+    assert_predicate project.milestones.first, :current?
+    assert_predicate project.milestones.second, :upcoming?
   end
 
   test "saved notes generate a review and remain after applying it" do

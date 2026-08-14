@@ -24,7 +24,13 @@ class MilestonesController < ApplicationController
       return
     end
     was_complete = @project.complete?
-    if @milestone.update(milestone_params)
+    was_current = @milestone.current?
+    updated = Milestone.transaction do
+      saved = @milestone.update(milestone_params)
+      promote_next_milestone! if saved && was_current && @milestone.completed?
+      saved
+    end
+    if updated
       action = @milestone.completed? ? "completed" : "updated"
       @project.record_activity(current_user, action, "milestone", @milestone.name, trackable: @milestone)
       @project.source_application&.sync_completion!
@@ -58,6 +64,12 @@ class MilestonesController < ApplicationController
 
   def milestone_params
     params.require(:milestone).permit(:name, :status, :due_date, :video_url, screenshots: [])
+  end
+
+  def promote_next_milestone!
+    upcoming = @project.milestones.upcoming
+    next_milestone = upcoming.where("position > ?", @milestone.position).first || upcoming.first
+    next_milestone&.update!(status: :current)
   end
 
   def project_location(celebrate: false)

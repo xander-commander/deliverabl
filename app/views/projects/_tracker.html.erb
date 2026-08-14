@@ -1,7 +1,22 @@
 <% requested_milestone = params[:selected_milestone].to_i %>
-<% initial_milestone = @project.milestones.index { |milestone| milestone.id == requested_milestone } || @project.milestones.index(&:current?) || @project.milestones.index(&:upcoming?) || [@project.milestones.length - 1, 0].max %>
 <% top_margin = local_assigns.fetch(:top_margin, "mt-10") %>
 <% public_read_only = local_assigns.fetch(:public_read_only, false) %>
+<% enhanced_milestones = local_assigns.fetch(:enhanced_milestones, true) %>
+<% many_milestones = enhanced_milestones && @project.milestones.length >= 5 %>
+<% requested_milestone_index = @project.milestones.index { |milestone| milestone.id == requested_milestone } if requested_milestone.positive? %>
+<% current_milestone_index = @project.milestones.index(&:current?) %>
+<% default_milestone_index = current_milestone_index || @project.milestones.index(&:upcoming?) || [@project.milestones.length - 1, 0].max %>
+<% initial_milestone = requested_milestone_index || current_milestone_index || (many_milestones ? -1 : default_milestone_index) %>
+<% milestone_colors = [
+  ["#EFF6FF", "#1D4ED8"],
+  ["#F0F9FF", "#0369A1"],
+  ["#ECFEFF", "#0E7490"],
+  ["#F8FAFC", "#475569"],
+  ["#EEF2FF", "#4338CA"],
+  ["#F1F5F9", "#334155"],
+  ["#E0F2FE", "#0284C7"],
+  ["#E2E8F0", "#1E293B"]
+] %>
 
 <% if @project.milestones.any? %>
   <section class="internal-tracker <%= top_margin %> overflow-hidden border-2 border-stone-950 bg-[#18212B] text-white"
@@ -13,25 +28,34 @@
       <div class="shrink-0 sm:text-right"><div class="rounded-xl border border-slate-600 bg-slate-950/30 px-4 py-3"><p class="text-sm font-black uppercase tracking-[0.12em] text-orange-300">Project target</p><p class="mt-1 text-lg font-black text-white"><%= @project.deadline&.to_fs(:long) || "To be confirmed" %></p><p class="mt-2 text-sm font-medium text-slate-300">Updated <%= time_ago_in_words(@project.updated_at) %> ago</p></div><% if @project.demo_url.present? %><%= link_to "View live demo ↗", @project.demo_url, target: "_blank", rel: "noopener noreferrer", class: "mt-3 inline-flex w-full justify-center rounded-xl bg-lime-300 px-4 py-3 text-sm font-black text-stone-950 hover:bg-lime-200" %><% end %></div>
     </header>
 
-    <div class="overflow-x-auto border-b border-slate-700 bg-[#131B24] p-4 sm:p-5">
-      <div class="grid min-w-[44rem] gap-2" role="tablist" aria-label="Select a milestone" style="grid-template-columns: repeat(<%= @project.milestones.length %>, minmax(8rem, 1fr));">
+    <div data-testid="milestone-tracker-layout" data-milestone-layout="<%= many_milestones ? "vertical" : "horizontal" %>">
+      <div class="border-b border-slate-700 bg-[#131B24] p-4 sm:p-5 <%= "overflow-x-auto" unless many_milestones %>">
+        <div class="grid <%= many_milestones ? "gap-3" : "min-w-[44rem] gap-2" %>" role="tablist" aria-label="Select a milestone" aria-orientation="<%= many_milestones ? "vertical" : "horizontal" %>" style="<%= "grid-template-columns: repeat(#{@project.milestones.length}, minmax(8rem, 1fr));" unless many_milestones %>">
         <% @project.milestones.each_with_index do |milestone, index| %>
+          <% milestone_background, milestone_accent = milestone_colors[index % milestone_colors.length] %>
           <button type="button"
-                  class="relative min-h-36 cursor-pointer rounded-2xl border-2 px-4 py-5 text-center transition duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-300/50 <%= milestone.completed? ? "border-stone-950 bg-white text-stone-950 hover:bg-stone-100" : milestone.current? ? "client-tracker-current border-blue-600 bg-blue-100 text-stone-950 hover:bg-blue-100" : "border-slate-600 bg-[#263342] text-slate-100 hover:-translate-y-0.5 hover:border-orange-300 hover:bg-[#304052]" %>"
+                  class="relative w-full cursor-pointer rounded-2xl border-2 px-4 transition duration-200 focus-visible:outline-none focus-visible:ring-4 <%= enhanced_milestones ? "milestone-color-tab text-stone-950 focus-visible:ring-white/80" : "focus-visible:ring-orange-300/50 #{milestone.completed? ? "border-stone-950 bg-white text-stone-950 hover:bg-stone-100" : milestone.current? ? "client-tracker-current border-blue-600 bg-blue-100 text-stone-950 hover:bg-blue-100" : "border-slate-600 bg-[#263342] text-slate-100 hover:-translate-y-0.5 hover:border-orange-300 hover:bg-[#304052]"}" %> <%= "client-tracker-current" if enhanced_milestones && milestone.current? %> <%= many_milestones ? "scroll-mt-2 grid min-h-24 grid-cols-[minmax(0,1fr)_auto] items-center gap-5 px-5 py-4 text-left sm:px-6" : "min-h-36 py-5 text-center" %>"
+                  style="<%= "--milestone-color: #{milestone_background}; --milestone-accent: #{milestone_accent};" if enhanced_milestones %>"
                   data-milestone-tracker-target="tab"
                   data-index="<%= index %>"
+                  data-orientation="<%= many_milestones ? "vertical" : "horizontal" %>"
                   aria-controls="milestone-details-<%= milestone.id %>"
+                  aria-selected="<%= index == initial_milestone %>"
                   data-action="milestone-tracker#select">
-            <span class="block text-xs font-black uppercase tracking-[0.14em] opacity-80"><%= milestone.status.humanize %> · Milestone <%= index + 1 %></span>
-            <span class="mt-3 block text-lg font-black leading-snug"><%= milestone.name %></span>
-            <span class="mt-4 block rounded-none border border-current/40 px-3 py-2 text-xs font-black uppercase tracking-[0.08em]" data-milestone-tracker-target="cue">View details ↓</span>
+            <span class="block <%= "min-w-0" if many_milestones %>">
+              <span class="block text-xs font-black uppercase tracking-[0.14em] opacity-75"><%= milestone.status.humanize %> · Milestone <%= index + 1 %></span>
+              <span class="block text-lg font-black leading-snug <%= many_milestones ? "mt-1" : "mt-3" %>"><%= milestone.name %></span>
+            </span>
+            <span class="block rounded-none border border-current/40 px-3 py-2 text-xs font-black uppercase tracking-[0.08em] <%= "mt-4" unless many_milestones %>" data-milestone-tracker-target="cue"><%= index == initial_milestone ? "Viewing details" : "View details" %> ↓</span>
           </button>
         <% end %>
+        </div>
       </div>
-    </div>
 
-    <% @project.milestones.each_with_index do |milestone, index| %>
-      <article id="milestone-details-<%= milestone.id %>" class="grid bg-[#F8FAFC] text-slate-950 lg:grid-cols-[1fr_21rem]" data-milestone-tracker-target="panel" data-index="<%= index %>" <%= "hidden" unless index == initial_milestone %>>
+      <div class="min-w-0">
+      <% @project.milestones.each_with_index do |milestone, index| %>
+        <% milestone_background, milestone_accent = milestone_colors[index % milestone_colors.length] %>
+        <article id="milestone-details-<%= milestone.id %>" class="milestone-detail-panel grid bg-[#F8FAFC] text-slate-950 lg:grid-cols-[1fr_21rem]" style="--milestone-color: <%= milestone_background %>; --milestone-accent: <%= milestone_accent %>;" data-milestone-tracker-target="panel" data-index="<%= index %>" <%= "hidden" unless index == initial_milestone %>>
         <div class="p-6 sm:p-9">
           <div class="flex flex-wrap items-center gap-3"><p class="text-sm font-black uppercase tracking-[0.14em] text-orange-700">Milestone <%= index + 1 %></p><span class="rounded-full px-3 py-1.5 text-xs font-black uppercase tracking-wider <%= milestone.completed? ? "bg-emerald-100 text-emerald-800" : milestone.current? ? "bg-blue-100 text-blue-700" : "bg-slate-200 text-slate-700" %>"><%= milestone.status %></span></div>
           <h3 class="mt-4 text-3xl font-black leading-tight sm:text-4xl"><%= milestone.name %></h3>
@@ -94,8 +118,10 @@
         <aside class="border-t border-slate-200 bg-white p-6 lg:border-l lg:border-t-0 sm:p-8">
           <div class="border-l-4 <%= milestone.completed? ? "border-emerald-500" : "border-orange-500" %> pl-5"><p class="text-sm font-black uppercase tracking-[0.14em] <%= milestone.completed? ? "text-emerald-700" : "text-orange-700" %>"><%= milestone.completed? ? "Completed" : milestone.current? ? "In progress" : "Coming next" %></p><p class="mt-3 text-base font-semibold leading-7 text-slate-700"><% if milestone.completed? && milestone.completed_at? %>Completed on <%= milestone.completed_at.to_date.to_fs(:long) %><% elsif milestone.due_date? %>Milestone target: <%= milestone.due_date.to_fs(:long) %><% else %>Milestone timing will be updated here.<% end %></p></div>
         </aside>
-      </article>
-    <% end %>
+        </article>
+      <% end %>
+      </div>
+    </div>
   </section>
 <% else %>
   <div class="internal-empty <%= top_margin %> border-2 border-dashed border-stone-950 bg-white px-6 py-16 text-center text-stone-600">Milestones will appear here when the project begins.</div>

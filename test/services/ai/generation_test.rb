@@ -145,6 +145,40 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_equal [ milestones(:setup).id ], proposal[:existing_milestone_suggestions].pluck(:milestone_id)
   end
 
+  test "appending an AI plan preserves the existing current milestone" do
+    project = projects(:public_website)
+
+    Ai::ApplyProjectPlan.new(
+      project: project,
+      plan: {
+        project_title: project.name,
+        milestones: [ { name: "Release readiness", items: [] } ]
+      }
+    ).call
+
+    assert_predicate milestones(:authentication).reload, :current?
+    assert_predicate project.milestones.last, :upcoming?
+    assert_equal 1, project.milestones.current.count
+  end
+
+  test "an AI milestone proposal starts its first milestone when nothing is current" do
+    project = users(:one).projects.create!(name: "Unstarted plan", project_kind: :personal_project)
+
+    Ai::ApplyMilestoneProposal.new(
+      project: project,
+      proposal: {
+        existing_milestone_suggestions: [],
+        new_milestones: [
+          { name: "First phase", items: [] },
+          { name: "Second phase", items: [] }
+        ]
+      }
+    ).call
+
+    assert_predicate project.milestones.first, :current?
+    assert_predicate project.milestones.second, :upcoming?
+  end
+
   test "invalid structured data records a failed generation" do
     project = projects(:public_website)
     client = FakeClient.new({ "project_title" => nil, "milestones" => [] }, 0)
