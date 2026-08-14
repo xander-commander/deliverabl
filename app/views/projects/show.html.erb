@@ -102,15 +102,33 @@
                 <%= render "shared/generation_loading", title: "Creating another milestone", message: "We’re reviewing the existing project structure and preparing one new milestone for you to approve." %>
               <% end %>
             <% else %>
+              <% requirements_document = @project.resources.attachments.find { |attachment| attachment.blob.content_type == Project::MATERIAL_PDF_TYPE } %>
               <h2 class="mt-2 text-2xl font-black">Build your first milestones</h2>
-              <p class="mt-2 text-sm leading-6 text-stone-600">Use notes, requirements, or an uploaded PDF to create your starting project plan.</p>
-              <%= link_to "Generate milestones with AI", new_project_project_plan_path(@project), class: "mt-4 inline-flex rounded-full bg-orange-600 px-5 py-2.5 text-sm font-black text-white", data: { turbo_frame: "_top" } %>
+              <% if requirements_document %>
+                <div class="mt-4 flex items-center gap-3 rounded-2xl border-2 border-orange-500 bg-white px-4 py-3" data-testid="requirements-ready-callout">
+                  <span class="grid size-10 shrink-0 place-items-center rounded-full bg-orange-600 text-2xl font-black text-white" aria-hidden="true">→</span>
+                  <div class="min-w-0">
+                    <p class="font-black text-orange-800">Your requirements are ready</p>
+                    <p class="mt-0.5 truncate text-xs font-bold text-stone-600"><%= requirements_document.filename %></p>
+                  </div>
+                </div>
+                <p class="mt-3 text-sm leading-6 text-stone-600">Try AI generation to turn the uploaded requirements into a milestone plan you can review.</p>
+                <%= link_to "Generate milestones from requirements →", new_project_project_plan_path(@project), class: "mt-4 inline-flex rounded-full bg-orange-600 px-5 py-2.5 text-sm font-black text-white", data: { turbo_frame: "_top" } %>
+              <% else %>
+                <p class="mt-2 text-sm leading-6 text-stone-600">Use notes, requirements, or an uploaded PDF to create your starting project plan.</p>
+                <%= link_to "Generate milestones with AI", new_project_project_plan_path(@project), class: "mt-4 inline-flex rounded-full bg-orange-600 px-5 py-2.5 text-sm font-black text-white", data: { turbo_frame: "_top" } %>
+              <% end %>
             <% end %>
           </section>
         <% end %>
         <% @project.milestones.each_with_index do |milestone, index| %>
           <% status_classes = { "completed" => "border-stone-950 bg-white", "current" => "border-blue-600 bg-blue-100", "upcoming" => "border-stone-200 bg-white" } %>
-          <details id="milestone-<%= milestone.id %>" class="internal-milestone group overflow-hidden border-2 <%= status_classes.fetch(milestone.status) %>" data-testid="creator-milestone" data-workspace-milestone="<%= milestone.id %>" <%= "open" if milestone.current? || params[:open_milestone].to_i == milestone.id %>>
+          <div class="relative pl-12" data-testid="milestone-order-wrapper">
+            <div class="absolute left-0 top-5 flex flex-col gap-1" aria-label="Reorder <%= milestone.name %>">
+              <%= button_to "↑", move_project_milestone_path(@project, milestone), method: :patch, params: { direction: "up" }, disabled: index.zero?, class: "grid size-9 place-items-center rounded-full border-2 border-stone-950 bg-white text-base font-black hover:bg-stone-100 disabled:cursor-not-allowed disabled:border-stone-300 disabled:text-stone-300", aria: { label: "Move #{milestone.name} up" } %>
+              <%= button_to "↓", move_project_milestone_path(@project, milestone), method: :patch, params: { direction: "down" }, disabled: index == @project.milestones.length - 1, class: "grid size-9 place-items-center rounded-full border-2 border-stone-950 bg-white text-base font-black hover:bg-stone-100 disabled:cursor-not-allowed disabled:border-stone-300 disabled:text-stone-300", aria: { label: "Move #{milestone.name} down" } %>
+            </div>
+            <details id="milestone-<%= milestone.id %>" class="internal-milestone group overflow-hidden border-2 <%= status_classes.fetch(milestone.status) %>" data-testid="creator-milestone" data-workspace-milestone="<%= milestone.id %>" <%= "open" if milestone.current? || params[:open_milestone].to_i == milestone.id %>>
             <summary class="flex cursor-pointer list-none items-center justify-between gap-5 p-6 transition hover:bg-white/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200 sm:p-7">
               <div class="min-w-0"><p class="text-sm font-black uppercase tracking-[0.14em] <%= milestone.current? ? "text-orange-700" : milestone.completed? ? "text-stone-950" : "text-stone-500" %>">Milestone <%= index + 1 %> · <%= milestone.status %></p><h2 class="mt-2 truncate text-2xl font-black"><%= milestone.name %></h2></div>
               <div class="flex shrink-0 items-center gap-3"><span class="hidden rounded-full bg-white/80 px-3 py-1.5 text-xs font-black text-stone-600 sm:inline"><%= milestone.milestone_items.count(&:completed?) %>/<%= milestone.milestone_items.size %> done</span><span class="grid size-10 place-items-center rounded-full bg-white text-xl font-black text-stone-500 shadow-sm transition group-open:rotate-180">⌄</span></div>
@@ -141,11 +159,13 @@
               </div>
 
               <% if milestone.milestone_items.any? %><div class="mt-3 flex flex-wrap gap-2"><%= button_to "Check all", bulk_update_project_milestone_milestone_items_path(@project, milestone), method: :patch, params: { completed: true }, class: "rounded-full border border-emerald-700 bg-white px-3 py-1.5 text-xs font-black text-emerald-700" %><%= button_to "Uncheck all", bulk_update_project_milestone_milestone_items_path(@project, milestone), method: :patch, params: { completed: false }, class: "rounded-full border border-stone-400 bg-white px-3 py-1.5 text-xs font-black text-stone-600" %></div><% end %>
+              <% if milestone.milestone_items.many? %><p class="mt-3 text-xs font-bold text-stone-500">Grab ⋮⋮ and drag items into the order you want. Arrow keys work on the handle too.</p><% end %>
 
-              <div class="mt-4 space-y-2">
+              <div class="mt-4 space-y-2" data-controller="milestone-item-sort" data-milestone-item-sort-url-value="<%= reorder_project_milestone_milestone_items_path(@project, milestone) %>" data-action="dragover->milestone-item-sort#dragover drop->milestone-item-sort#drop">
                 <% milestone.milestone_items.each do |item| %>
-                  <div class="rounded-xl border <%= item.completed? ? "border-emerald-200 bg-emerald-100" : "border-stone-200 bg-white" %>">
+                  <div class="rounded-xl border transition <%= item.completed? ? "border-emerald-200 bg-emerald-100" : "border-stone-200 bg-white" %>" data-milestone-item-sort-target="item" data-item-id="<%= item.id %>">
                     <div class="flex items-center gap-3 px-4 py-3">
+                      <button type="button" draggable="<%= milestone.milestone_items.many? %>" <%= "disabled" unless milestone.milestone_items.many? %> class="cursor-grab touch-none select-none text-lg font-black tracking-[-0.3em] text-stone-400 hover:text-stone-700 active:cursor-grabbing disabled:cursor-default disabled:opacity-30" aria-label="Drag <%= item.name %> to reorder" title="Drag to reorder. You can also use the arrow keys." data-action="dragstart->milestone-item-sort#dragstart dragend->milestone-item-sort#dragend keydown->milestone-item-sort#keydown">⋮⋮</button>
                       <%= button_to project_milestone_milestone_item_path(@project, milestone, item), method: :patch, params: { milestone_item: { completed: !item.completed } }, class: "shrink-0", aria: { label: item.completed? ? "Mark #{item.name} incomplete" : "Mark #{item.name} complete" } do %><span class="grid size-6 place-items-center rounded-md border-2 <%= item.completed? ? "border-emerald-600 bg-emerald-600 text-white" : "border-stone-300 bg-white" %> text-xs font-black"><%= "✓" if item.completed? %></span><% end %>
                       <div class="min-w-0 flex-1"><p class="truncate text-sm font-bold <%= item.completed? ? "text-emerald-900" : "text-stone-700" %>"><%= item.name %></p><%= render "projects/activity_attribution", project: @project, trackable: item %></div>
                       <% if item.completed? %><span class="rounded-full bg-emerald-600 px-2.5 py-1 text-[0.6rem] font-black uppercase tracking-wider text-white">Done</span><% end %>
@@ -154,6 +174,7 @@
                     </div>
                   </div>
                 <% end %>
+                <p class="sr-only" aria-live="polite" data-milestone-item-sort-target="status"></p>
               </div>
 
               <div class="mt-5 rounded-2xl border border-dashed border-stone-300 bg-stone-50 p-4">
@@ -180,7 +201,8 @@
               </div>
             </details>
             </div>
-          </details>
+            </details>
+          </div>
         <% end %>
 
         <section class="internal-panel border-2 border-dashed border-stone-950 bg-white p-6">

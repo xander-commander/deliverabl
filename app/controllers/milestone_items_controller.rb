@@ -41,6 +41,28 @@ class MilestoneItemsController < ApplicationController
     redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "All milestone items marked #{completed ? 'complete' : 'incomplete'}."
   end
 
+  def reorder
+    requested_ids = Array(params[:item_ids]).map { |id| Integer(id.to_s, 10) }
+    reordered = MilestoneItem.transaction do
+      items = @milestone.milestone_items.lock.to_a
+      existing_ids = items.map(&:id)
+      next false unless requested_ids.uniq.length == requested_ids.length && requested_ids.sort == existing_ids.sort
+
+      items_by_id = items.index_by(&:id)
+      now = Time.current
+      requested_ids.each_with_index do |id, index|
+        item = items_by_id.fetch(id)
+        item.update_columns(position: index + 1, updated_at: now) unless item.position == index + 1
+      end
+      @project.touch
+      true
+    end
+
+    head(reordered ? :no_content : :unprocessable_content)
+  rescue ArgumentError
+    head :unprocessable_content
+  end
+
   private
 
   def set_project_and_milestone

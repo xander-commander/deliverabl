@@ -258,7 +258,7 @@ class DemosController < ApplicationController
     shared_source = COOP_PROJECT.deep_merge("project_name" => "Community marketplace", "context_name" => "Shared with you")
     client_shared_source = CLIENT_PROJECT.deep_merge("project_name" => "Boutique brand launch", "context_name" => "Maya Chen Studio")
     [
-      [ :personal, :owner, PERSONAL_PROJECT, :personal_project, nil, nil ],
+      [ :personal, :owner, PERSONAL_PROJECT.deep_merge("milestones" => []), :personal_project, nil, nil ],
       [ :coop, :owner, COOP_PROJECT, :coop_project, :coop_collaborator, :collaborator ],
       [ :client, :owner, CLIENT_PROJECT, :client_project, nil, nil ],
       [ :completed, :owner, COMPLETED_PROJECT, :personal_project, nil, nil ],
@@ -446,11 +446,17 @@ class DemosController < ApplicationController
 
   def attach_demo_resources(projects, now)
     preview_image = Rails.root.join("public/icon.png").binread
-    resource_specs = projects.values.flat_map do |project|
+    saas_requirements = Rails.root.join("db/demo/saas_app_requirements_test.pdf").binread
+    resource_specs = projects.flat_map do |key, project|
       project_id = project.fetch("id")
+      requirements = if key == :personal
+        { filename: "saas_app_requirements_test.pdf", content: saas_requirements }
+      else
+        { filename: "project-requirements.pdf", content: demo_requirements_pdf(project.fetch("slug").humanize) }
+      end
       specs = [
         { project_id: project_id, filename: "project-preview.png", content_type: "image/png", content: preview_image },
-        { project_id: project_id, filename: "project-requirements.pdf", content_type: "application/pdf", content: demo_requirements_pdf(project.fetch("slug").humanize) }
+        { project_id: project_id, filename: requirements.fetch(:filename), content_type: "application/pdf", content: requirements.fetch(:content) }
       ]
       specs
     end

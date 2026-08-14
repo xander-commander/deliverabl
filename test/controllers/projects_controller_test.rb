@@ -44,6 +44,9 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
       assert_select "summary", text: /Milestone 1.*Project setup/m
     end
     assert_select "details[data-testid='creator-milestone'][open]", text: /Authentication/
+    assert_select "[data-controller='milestone-item-sort'][data-milestone-item-sort-url-value]", count: 2
+    assert_select "[data-milestone-item-sort-target='item'][data-item-id]", count: 2
+    assert_select "button[draggable][aria-label^='Drag'][data-action*='dragstart->milestone-item-sort#dragstart']", count: 2
     assert_select "form[data-turbo-frame='project-workspace'] textarea[name='project_note[body]']"
     assert_select "form[action='#{project_milestone_proposal_path(project)}']" do
       assert_select "input[name='source'][value='project']"
@@ -71,6 +74,22 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /Ask AI for one new milestone based only on the project/, count: 0
     assert_select "h2", text: "Build your first milestones"
     assert_select "a[href='#{new_project_project_plan_path(project)}']", text: "Generate milestones with AI"
+  end
+
+  test "empty project points to its uploaded requirements when generating milestones" do
+    project = users(:one).projects.create!(name: "Requirements ready", project_kind: :personal_project)
+    project.resources.attach(
+      io: File.open(Rails.root.join("test/fixtures/files/project-requirements.pdf")),
+      filename: "project-requirements.pdf",
+      content_type: Project::MATERIAL_PDF_TYPE
+    )
+    sign_in users(:one)
+
+    get friendly_project_url(project.creator.username, project.slug)
+
+    assert_response :success
+    assert_select "[data-testid='requirements-ready-callout']", text: /Your requirements are ready.*project-requirements\.pdf/m
+    assert_select "a[href='#{new_project_project_plan_path(project)}']", text: "Generate milestones from requirements →"
   end
 
   test "creator can publish a completed project tracker to their portfolio" do

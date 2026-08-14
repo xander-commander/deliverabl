@@ -1,7 +1,7 @@
 class MilestonesController < ApplicationController
   before_action :authenticate_user!
   before_action :set_project
-  before_action :set_milestone, only: [ :update, :destroy ]
+  before_action :set_milestone, only: [ :update, :destroy, :move ]
 
   def create
     if current_user.demo_account? && params.dig(:milestone, :screenshots).present?
@@ -47,6 +47,32 @@ class MilestonesController < ApplicationController
     @project.record_activity(current_user, "removed", "milestone", @milestone.name)
     @project.source_application&.sync_completion!
     redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "Milestone deleted."
+  end
+
+  def move
+    direction = params[:direction].to_s
+    unless %w[up down].include?(direction)
+      redirect_to project_location, alert: "Choose whether to move the milestone up or down."
+      return
+    end
+
+    moved = Milestone.transaction do
+      milestones = @project.milestones.lock.to_a
+      current_index = milestones.index { |milestone| milestone.id == @milestone.id }
+      target_index = current_index + (direction == "up" ? -1 : 1)
+      next false unless target_index.between?(0, milestones.length - 1)
+
+      milestones[current_index], milestones[target_index] = milestones[target_index], milestones[current_index]
+      now = Time.current
+      milestones.each_with_index do |milestone, index|
+        milestone.update_columns(position: index + 1, updated_at: now) unless milestone.position == index + 1
+      end
+      @project.touch
+      true
+    end
+
+    message = moved ? "Milestone moved." : "Milestone is already at the edge of the plan."
+    redirect_to project_location, notice: message
   end
 
   private

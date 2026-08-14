@@ -33,9 +33,42 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    project = users(:one).projects.find_by!(name: "Mobile Project")
     assert_response :success
+    assert_select "a[href='#{friendly_project_path(project.creator.username, project.slug)}']", text: "← Back to project"
     assert_select "h1", text: /Does this structure look roughly right/
     assert_select "input[value='Prototype approved']"
+  end
+
+  test "project plan review renders milestone reordering controls" do
+    sign_in users(:one)
+    client = FakeClient.new({
+      "project_title" => "Ordered Launch",
+      "milestones" => [
+        { "name" => "Foundation", "items" => [] },
+        { "name" => "Core workflow", "items" => [] },
+        { "name" => "Launch", "items" => [] }
+      ]
+    })
+
+    with_ai_client(client) do
+      post project_plan_generations_url, params: {
+        project: { name: "Ordered Project", project_kind: "personal_project", role_type: "developer" },
+        requirements: "Build and launch a SaaS"
+      }
+    end
+
+    assert_response :success
+    assert_select "form[data-proposal-builder-reorderable-value='true']"
+    assert_select "[aria-label='Reorder milestone']", count: 3
+    assert_select "[data-proposal-group].relative.pl-12 > [aria-label='Reorder milestone'].absolute.left-0.flex-col", count: 3
+    assert_select "[data-proposal-group] > section button[data-action='proposal-builder#removeGroup']", count: 3
+    assert_select "button[aria-label='Move milestone up']", count: 3
+    assert_select "button[aria-label='Move milestone down']", count: 3
+    assert_select "button[aria-label='Move milestone up'][disabled]", count: 1
+    assert_select "button[aria-label='Move milestone down'][disabled]", count: 1
+    assert_select "button[aria-label='Move milestone up']:not([disabled])", count: 2
+    assert_select "button[aria-label='Move milestone down']:not([disabled])", count: 2
   end
 
   test "requirements entry screens render the configured context limit" do
@@ -49,6 +82,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     project = projects(:public_website)
     get new_project_project_plan_url(project)
     assert_response :success
+    assert_select "[data-testid='ai-requirements-tip'].text-blue-700", text: /more specific your requirements and language.*more useful and accurate.*milestone plan/i
     assert_select "form[action='#{project_project_plan_path(project)}'][data-turbo='false'][data-controller='generation-form']" do
       assert_select "[data-generation-form-target='overlay'][role='status'][hidden]", text: /Generating your project plan/
       assert_select "input[type='submit'][data-generation-form-target='button']"

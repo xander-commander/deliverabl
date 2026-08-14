@@ -11,8 +11,12 @@ Rails.application.routes.draw do
       post :send_to_client
     end
     resources :milestones, only: [ :create, :update, :destroy ] do
+      member { patch :move }
       resources :milestone_items, only: [ :create, :update, :destroy ] do
-        collection { patch :bulk_update }
+        collection do
+          patch :bulk_update
+          patch :reorder
+        end
       end
       resources :milestone_comments, only: [ :create, :update, :destroy ]
     end

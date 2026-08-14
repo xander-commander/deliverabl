@@ -80,9 +80,25 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     demo_user = User.where(demo_account: true, full_name: "Demo Builder").order(:created_at).last
 
     demo_user.accessible_projects.find_each do |project|
-      assert project.resources.any? { |resource| resource.filename.to_s == "project-requirements.pdf" }
+      assert project.resources.any? { |resource| resource.content_type == Project::MATERIAL_PDF_TYPE }
       assert project.resources.any?(&:image?)
     end
+
+    launch_project = demo_user.projects.find_by!(name: "Launch my SaaS")
+    requirements = launch_project.resources.find { |resource| resource.filename.to_s == "saas_app_requirements_test.pdf" }
+    assert requirements
+    assert_equal Rails.root.join("db/demo/saas_app_requirements_test.pdf").binread, requirements.download
+    assert_empty launch_project.milestones
+
+    get friendly_project_url(demo_user.username, launch_project.slug)
+    assert_response :success
+    assert_select "[data-testid='requirements-ready-callout']", text: /Your requirements are ready.*saas_app_requirements_test\.pdf/m
+    assert_select "a[href='#{new_project_project_plan_path(launch_project)}']", text: "Generate milestones from requirements →"
+
+    get new_project_project_plan_url(launch_project)
+    assert_response :success
+    assert_select "input[name='requirements_document_id'][checked]", count: 1
+    assert_select "body", text: /saas_app_requirements_test\.pdf/
 
     project = demo_user.projects.client_project.first
     assert_not project.resources.any? { |resource| resource.content_type == "video/mp4" }
