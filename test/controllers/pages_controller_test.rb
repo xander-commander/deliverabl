@@ -13,8 +13,8 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /focused project tracker.*without turning the work into a project-management job/m
     assert_select "body", text: /So simple a kid could figure it out\. Powerful enough to finish serious work\./
     assert_select "section[aria-labelledby='independent-heading']", text: /Not VC-backed.*Not corporate software/m
-    assert_select "section[aria-labelledby='independent-heading']", text: /for the individual, made by an individual/
-    assert_select "section[aria-labelledby='independent-heading']", text: /independent SaaS founder and freelancer/
+    assert_select "section[aria-labelledby='independent-heading']", text: /independent company building focused tools/
+    assert_select "section[aria-labelledby='independent-heading']", text: /shaped through real software projects and client work/
     assert_select "section[aria-labelledby='no-bloat-heading'].bg-orange-700.text-white"
     assert_select "section[aria-labelledby='no-bloat-heading'] [class*='text-orange-950']", count: 0
     assert_select "[data-testid='how-it-works'].bg-orange-700.text-white"
@@ -80,22 +80,17 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Hiring manager", count: 1
     assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Applicant", count: 1
     assert_select "section[aria-labelledby='testimonials-heading'] figure span", text: "Co-builder", count: 1
-    assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Xander/
-    assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Xander M\..*Builder of deliverabl/m
     assert_select "section[aria-labelledby='not-convinced-heading']", count: 0
-    assert_select "section[aria-labelledby='support-heading']", text: /Contact Xander directly/
-    assert_select "section[aria-labelledby='support-heading']", text: /Want to leave feedback, get support, or tell me what would make your work easier\?/
-    assert_select "section[aria-labelledby='support-heading'] img[alt='Xander, the creator of deliverabl']", count: 1
-    assert_select "section[aria-labelledby='support-heading'] a", text: /Get in touch with Xander/
-    assert_select "section[aria-labelledby='support-heading'] a[href='#{new_user_registration_path(return_to: requests_path)}']"
+    assert_select "section[aria-labelledby='support-heading']", count: 0
     assert_select "nav a[href='#{hire_path}']", count: 0
-    assert_select "body", text: /workflow I wanted as someone who actually makes things/
+    assert_select "body", text: /Xander|Xander M\.|independent SaaS founder|workflow I wanted/, count: 0
     assert_select "[data-testid='how-it-works']", text: /idea, co-op, client, or take-home.*applicant pool/m
     assert_select "section[aria-labelledby='keep-tools-heading']", text: /Keep the tools you already use.*Jira.*Linear.*GitHub.*No migration/m
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Elena M\./
+    assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Sam R\..*Independent SaaS founder/m
     assert_select "body", text: /Collab/, count: 0
     assert_select "a[href='#{hire_path}']", text: "Explore Built by deliverabl →"
-    assert_select "body", text: /Need software built, too\?.*I build focused prototypes and MVPs for founders and teams\./m
+    assert_select "body", text: /Need software built, too\?.*deliverabl builds focused prototypes and MVPs for founders and teams\./m
     assert_select "body", text: /Rather have someone build your project/, count: 0
     assert_select "footer a[href='#{privacy_path}']", text: "Privacy Policy"
   end
@@ -112,12 +107,12 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='mailto:privacy@deliverabl.io']", minimum: 1
   end
 
-  test "hire page describes the kinds of projects Xander builds" do
+  test "hire page describes the kinds of projects deliverabl builds" do
     get hire_url
 
     assert_response :success
     assert_select "title", text: "Built by deliverabl"
-    assert_select "h1", text: /You bring the problem\.\s+I’ll build the prototype\./
+    assert_select "h1", text: /You bring the problem\.\s+We’ll build the prototype\./
     assert_select "h2", text: "AI prototypes that prove the idea"
     assert_select "h2", text: "API-powered MVPs"
     assert_select "h2", text: "Small SaaS tools and automations"
