@@ -5,7 +5,7 @@ class Notification < ApplicationRecord
 
   validates :title, presence: true
 
-  scope :recent_first, -> { order(created_at: :desc) }
+  scope :recent_first, -> { order(created_at: :desc, id: :desc) }
   scope :unread, -> { where(read_at: nil) }
 
   def read?

@@ -5,7 +5,10 @@
     <%= render "shared/wordmark" %>
   <% end %>
 
-  <%= link_to "← Back to home",
-    root_path,
-    class: "auth-back-link text-sm font-black text-stone-700 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300" %>
+  <nav class="flex items-center gap-4" aria-label="Account links">
+    <%= link_to "Privacy", privacy_path, class: "auth-back-link text-sm font-black text-stone-700 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300" %>
+    <%= link_to "← Back to home",
+      root_path,
+      class: "auth-back-link text-sm font-black text-stone-700 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300" %>
+  </nav>
 </header>

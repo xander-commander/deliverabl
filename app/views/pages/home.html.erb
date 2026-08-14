@@ -410,6 +410,6 @@
 
   <footer class="studio-footer mx-auto flex w-full max-w-7xl flex-col gap-4 px-5 py-8 text-sm text-stone-500 sm:flex-row sm:items-center sm:justify-between sm:px-8">
     <p><%= render "shared/wordmark" %></p>
-    <p>© <%= Time.current.year %> deliverabl. Build simply. Share progress clearly.</p>
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2"><%= link_to "Privacy Policy", privacy_path, class: "font-bold text-stone-700 underline decoration-stone-300 underline-offset-4 hover:text-orange-700" %><p>© <%= Time.current.year %> deliverabl. Build simply. Share progress clearly.</p></div>
   </footer>
 </main>

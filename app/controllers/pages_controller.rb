@@ -14,6 +14,9 @@ class PagesController < ApplicationController
       .with_attached_resources.includes(:creator, { project_activities: :user }, milestones: [ :milestone_items, { screenshots_attachments: :blob } ]).find(params[:id])
   end
 
+  def privacy
+  end
+
   def portfolio
     @portfolio_user = User.find_by!("lower(username) = ?", params[:username].to_s.downcase)
     if @portfolio_user.profile_private? && current_user != @portfolio_user

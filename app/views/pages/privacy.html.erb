@@ -1,0 +1,110 @@
+<% content_for :title, "Privacy Policy | deliverabl" %>
+
+<main class="internal-shell min-h-screen bg-[#F8FAFC] text-stone-950">
+  <header class="border-b-2 border-stone-950 bg-white">
+    <div class="mx-auto flex max-w-5xl items-center justify-between gap-5 px-5 py-5 sm:px-8">
+      <%= link_to root_path, aria: { label: "deliverabl home" } do %><%= render "shared/wordmark" %><% end %>
+      <%= link_to(user_signed_in? ? "Dashboard" : "Home", user_signed_in? ? dashboard_path : root_path, class: "text-sm font-black text-orange-700") %>
+    </div>
+  </header>
+
+  <article class="mx-auto max-w-4xl px-5 py-12 sm:px-8 sm:py-16">
+    <p class="text-xs font-black uppercase tracking-[0.18em] text-orange-700">Legal / Privacy</p>
+    <h1 class="mt-3 text-4xl font-black tracking-[-0.04em] sm:text-6xl">Privacy Policy</h1>
+    <p class="mt-4 text-sm font-bold text-stone-500">Effective August 13, 2026</p>
+    <p class="mt-7 max-w-3xl text-lg leading-8 text-stone-700">deliverabl is an independent project-tracking service operated by Xander Morgan in California. This policy explains what information deliverabl collects, why it is used, when it is disclosed, and the choices available to you.</p>
+
+    <div class="mt-10 grid gap-6 [&_a]:font-black [&_a]:text-blue-700 [&_a]:underline [&_a]:underline-offset-2 [&_h2]:text-2xl [&_h2]:font-black [&_li]:leading-7 [&_p]:leading-7 [&_p]:text-stone-700 [&_section]:border-2 [&_section]:border-stone-950 [&_section]:bg-white [&_section]:p-6 sm:[&_section]:p-8 [&_ul]:mt-4 [&_ul]:grid [&_ul]:gap-2 [&_ul]:pl-5 [&_ul]:text-stone-700 [&_ul]:list-disc">
+      <section aria-labelledby="privacy-scope">
+        <h2 id="privacy-scope">1. Scope</h2>
+        <p class="mt-3">This policy applies to deliverabl.io, the deliverabl web application, temporary interactive demos, project pages, and related support or inquiry forms. It does not govern third-party websites that users link to from their projects.</p>
+      </section>
+
+      <section aria-labelledby="privacy-information">
+        <h2 id="privacy-information">2. Information collected</h2>
+        <p class="mt-3">The information collected depends on how you use deliverabl:</p>
+        <ul>
+          <li><strong>Account and profile information:</strong> name, email address, username, password hash, time zone, optional business name, website link, avatar, profile-visibility setting, and records of accepting applicable terms.</li>
+          <li><strong>Project and collaboration information:</strong> project names, descriptions, roles, organizations, deadlines, milestones, deliverables, progress, links, invited client or collaborator names and email addresses, access settings, applications, comments, private project notes, activity history, and notifications.</li>
+          <li><strong>Files and media:</strong> images, PDFs, avatars, and other supported project materials you choose to upload. Hosted video and resource links remain with their third-party hosts.</li>
+          <li><strong>Communications:</strong> feedback, feature and support requests, email-update subscriptions, and hire inquiries including the contact, company, budget, timeline, and project details provided.</li>
+          <li><strong>Technical information:</strong> essential cookie identifiers and routine request information such as IP address, browser or device information, requested pages, timestamps, and security events that may be processed in server logs.</li>
+          <li><strong>Demo information:</strong> temporary demo content, changes made inside the demo, its expiration time, and an encrypted browser identifier used to resume the same active demo.</li>
+        </ul>
+        <p class="mt-4">deliverabl receives this information from you, from people who invite you to a project, from collaborators working in shared projects, and automatically from your browser when needed to operate and secure the service.</p>
+      </section>
+
+      <section aria-labelledby="privacy-use">
+        <h2 id="privacy-use">3. How information is used</h2>
+        <ul>
+          <li>Provide accounts, authentication, project workspaces, sharing, collaboration, portfolios, demos, and requested communications.</li>
+          <li>Display information to the people you authorize and publish information you intentionally make public.</li>
+          <li>Maintain security, prevent abuse, troubleshoot errors, and protect users and the service.</li>
+          <li>Respond to support, feedback, privacy requests, and business inquiries.</li>
+          <li>Operate, maintain, understand, and improve deliverabl.</li>
+          <li>Comply with law and enforce applicable agreements.</li>
+        </ul>
+        <p class="mt-4">Passwords are stored as one-way hashes; deliverabl does not store readable account passwords.</p>
+      </section>
+
+      <section aria-labelledby="privacy-cookies">
+        <h2 id="privacy-cookies">4. Essential cookies</h2>
+        <p class="mt-3">deliverabl currently uses only first-party cookies needed to provide features you request:</p>
+        <ul>
+          <li><strong>Session and security cookies</strong> keep you signed in, protect forms and account actions, and maintain application security. A longer-lived cookie is used only if you select “Keep me logged in on this device.”</li>
+          <li><strong>Demo workspace cookie</strong> is encrypted, HTTP-only, limited to deliverabl, and expires with the one-hour demo. It reconnects your browser to the same active demo after logout so the demo cannot be restarted simply by signing out.</li>
+        </ul>
+        <p class="mt-4">These cookies are not used for advertising, cross-site tracking, or behavioral profiles. deliverabl currently uses no advertising cookies or third-party analytics cookies. Because these cookies are necessary for the associated login or demo feature, disabling them in your browser may prevent that feature from working.</p>
+      </section>
+
+      <section aria-labelledby="privacy-disclosure">
+        <h2 id="privacy-disclosure">5. When information is disclosed</h2>
+        <ul>
+          <li><strong>At your direction:</strong> to invited clients, collaborators, project participants, subscribers, or visitors to profiles and completed projects you choose to publish.</li>
+          <li><strong>Service providers:</strong> to vendors that provide infrastructure such as hosting, database, file storage, security, and email delivery, only as needed to operate deliverabl and subject to appropriate restrictions.</li>
+          <li><strong>Legal and safety reasons:</strong> when reasonably necessary to comply with law, respond to valid legal process, investigate abuse, or protect rights, safety, and security.</li>
+          <li><strong>Business changes:</strong> as part of a merger, financing, acquisition, reorganization, or transfer of the service, subject to applicable law and continued protection of the information.</li>
+        </ul>
+        <p class="mt-4"><strong>deliverabl does not sell personal information and does not share personal information for cross-context behavioral advertising.</strong></p>
+      </section>
+
+      <section aria-labelledby="privacy-visibility">
+        <h2 id="privacy-visibility">6. Project and profile visibility</h2>
+        <p class="mt-3">Projects are private by default. Invited project access is tied to the invited user or email address. You may choose to publish eligible completed projects on a public portfolio, and you may later make your profile private. Information you publish or share can be seen and copied by its intended audience, so do not upload information you are not authorized to share. Project creators control access to their project workspaces and may remove collaborators or project content.</p>
+      </section>
+
+      <section aria-labelledby="privacy-retention">
+        <h2 id="privacy-retention">7. Retention and deletion</h2>
+        <p class="mt-3">Account and project information is generally retained while the account exists and as needed to provide the service. You can permanently delete your account from profile settings; this deletes the account and projects you created, subject to limited retention where required for security, legal compliance, dispute resolution, or backups. Some activity attribution or collaboration records may remain without being linked to a deleted user when necessary to preserve another user’s project history.</p>
+        <p class="mt-4">Temporary demo accounts and their projects expire after one hour and are scheduled for deletion shortly after expiration. Support, inquiry, subscription, and routine log information is retained only as reasonably needed for its purpose, security, or legal obligations.</p>
+      </section>
+
+      <section aria-labelledby="privacy-choices">
+        <h2 id="privacy-choices">8. Your choices and California privacy rights</h2>
+        <p class="mt-3">You can update profile information, change your password, control profile visibility, manage project access and publication, or delete your account using deliverabl’s controls. You may request removal from project email updates by contacting deliverabl.</p>
+        <p class="mt-4">Depending on applicable law, California residents may have rights to know about, access, correct, or delete personal information; to receive information about collection and disclosure; and to opt out of sale or sharing. deliverabl does not sell personal information or share it for cross-context behavioral advertising. deliverabl will not discriminate against you for exercising an applicable privacy right.</p>
+        <p class="mt-4">To make a privacy request, email <%= mail_to "privacy@deliverabl.io" %>. deliverabl may need to verify your identity and authority before completing a request. You may also delete an accessible account directly from profile settings.</p>
+      </section>
+
+      <section aria-labelledby="privacy-security">
+        <h2 id="privacy-security">9. Security</h2>
+        <p class="mt-3">deliverabl uses reasonable administrative and technical measures designed to protect personal information, including encrypted transport, password hashing, restricted project access, encrypted and HTTP-only cookies, parameter filtering, file validation, and rate limiting. No online service can guarantee absolute security.</p>
+      </section>
+
+      <section aria-labelledby="privacy-children">
+        <h2 id="privacy-children">10. Children</h2>
+        <p class="mt-3">deliverabl is not directed to children under 13 and does not knowingly collect personal information from children under 13. If you believe a child has provided personal information, contact deliverabl so it can be reviewed and deleted as appropriate.</p>
+      </section>
+
+      <section aria-labelledby="privacy-changes">
+        <h2 id="privacy-changes">11. Changes to this policy</h2>
+        <p class="mt-3">This policy may be updated as deliverabl changes. Material changes will be communicated through the service or another reasonable method. The effective date above identifies the current version.</p>
+      </section>
+
+      <section aria-labelledby="privacy-contact">
+        <h2 id="privacy-contact">12. Contact</h2>
+        <p class="mt-3">deliverabl is operated by deliverabl, llc. Questions or privacy requests can be sent to <%= mail_to "privacy@deliverabl.io" %>. Signed-in users can also use <%= link_to "Request support", new_request_path(category: :support) %>.</p>
+      </section>
+    </div>
+  </article>
+</main>

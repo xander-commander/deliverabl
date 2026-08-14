@@ -2,6 +2,7 @@ require "base64"
 require "digest"
 
 class DemosController < ApplicationController
+  DEMO_WORKSPACE_COOKIE = :deliverabl_demo_workspace
   DEMO_VIDEO = Base64.decode64("AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQAAAAhtZGF0AAAA1m1vb3YAAABsbXZoZAAAAAAAAAAAAAAAAAAAA+gAAAAAAAEAAAEAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAABidWR0YQAAAFptZXRhAAAAAAAAACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAAC1pbHN0AAAAJal0b28AAAAdZGF0YQAAAAEAAAAATGF2ZjU3LjQxLjEwMA==").freeze
   PERSONAL_PROJECT = {
     "project_name" => "Launch my SaaS",
@@ -139,7 +140,14 @@ class DemosController < ApplicationController
       return
     end
 
+    if (demo_user = resumable_demo_user)
+      sign_in(demo_user)
+      redirect_to dashboard_path, notice: "Welcome back to your private demo workspace."
+      return
+    end
+
     demo_user = User.transaction { provision_demo_workspace }
+    remember_demo_workspace(demo_user)
     sign_in(demo_user)
     redirect_to dashboard_path, notice: "Welcome to your private demo workspace. Invitations and uploads are disabled."
   end
@@ -157,6 +165,51 @@ class DemosController < ApplicationController
 
   private
 
+  def resumable_demo_user
+    demo_user_id = cookies.encrypted[DEMO_WORKSPACE_COOKIE]
+    return if demo_user_id.blank?
+
+    demo_user = User.find_by(id: demo_user_id, demo_account: true)
+    if demo_user&.demo_expires_at&.future?
+      sync_demo_notifications(demo_user)
+      return demo_user
+    end
+
+    cookies.delete(DEMO_WORKSPACE_COOKIE)
+    nil
+  end
+
+  def sync_demo_notifications(demo_user)
+    if demo_user.notifications.none?
+      project_ids = demo_user.accessible_projects.where.not(project_kind: :personal_project).select(:id)
+      activities = ProjectActivity.includes(:user).where(project_id: project_ids).where.not(user_id: demo_user.id).order(occurred_at: :desc).limit(5)
+      rows = activities.map do |activity|
+        {
+          user_id: demo_user.id,
+          project_id: activity.project_id,
+          project_activity_id: activity.id,
+          title: "#{activity.user&.display_name || "Someone"} #{activity.sentence}",
+          created_at: activity.occurred_at,
+          updated_at: activity.occurred_at
+        }
+      end
+
+      Notification.insert_all!(rows) if rows.any?
+    end
+
+    demo_user.notifications.recent_first.offset(5).delete_all
+  end
+
+  def remember_demo_workspace(demo_user)
+    cookies.encrypted[DEMO_WORKSPACE_COOKIE] = {
+      value: demo_user.id,
+      expires: demo_user.demo_expires_at,
+      httponly: true,
+      same_site: :lax,
+      secure: Rails.env.production?
+    }
+  end
+
   def provision_demo_workspace
     token = SecureRandom.hex(6)
     now = Time.current
@@ -167,7 +220,8 @@ class DemosController < ApplicationController
     insert_demo_memberships_and_notes(project_specs, projects, now)
     milestones, milestone_metadata = insert_demo_milestones(project_specs, projects, now)
     items, item_metadata = insert_demo_items(milestone_metadata, milestones, now)
-    insert_demo_activities(project_specs, projects, milestone_metadata, milestones, item_metadata, items, now)
+    activities = insert_demo_activities(project_specs, projects, milestone_metadata, milestones, item_metadata, items, now)
+    insert_demo_notifications(project_specs, projects, activities)
     attach_demo_resources(projects, now)
 
     User.find(users.fetch(:owner).fetch("id"))
@@ -176,7 +230,8 @@ class DemosController < ApplicationController
   def insert_demo_users(token, now, expires_at)
     rows = [
       { key: :owner, full_name: "Demo Builder", username: "demo_#{token}", email: "demo-#{token}@example.test" },
-      { key: :collaborator, full_name: "Maya Chen", username: "demo_#{token}_maya", email: "maya-#{token}@example.test" }
+      { key: :coop_collaborator, full_name: "Jordan Lee", username: "demo_#{token}_jordan", email: "jordan-#{token}@example.test" },
+      { key: :studio_owner, full_name: "Maya Chen", username: "demo_#{token}_maya", email: "maya-#{token}@example.test" }
     ]
     result = User.insert_all!(rows.map do |row|
       row.except(:key).merge(
@@ -193,7 +248,10 @@ class DemosController < ApplicationController
     end, returning: %w[id email])
     users_by_email = result.to_a.index_by { |user| user.fetch("email") }
 
-    rows.to_h { |row| [ row.fetch(:key), users_by_email.fetch(row.fetch(:email)).merge("email" => row.fetch(:email)) ] }
+    rows.to_h do |row|
+      inserted_user = users_by_email.fetch(row.fetch(:email))
+      [ row.fetch(:key), inserted_user.merge("email" => row.fetch(:email), "full_name" => row.fetch(:full_name)) ]
+    end
   end
 
   def demo_project_specs(users)
@@ -201,11 +259,11 @@ class DemosController < ApplicationController
     client_shared_source = CLIENT_PROJECT.deep_merge("project_name" => "Boutique brand launch", "context_name" => "Maya Chen Studio")
     [
       [ :personal, :owner, PERSONAL_PROJECT, :personal_project, nil, nil ],
-      [ :coop, :owner, COOP_PROJECT, :coop_project, :collaborator, :collaborator ],
+      [ :coop, :owner, COOP_PROJECT, :coop_project, :coop_collaborator, :collaborator ],
       [ :client, :owner, CLIENT_PROJECT, :client_project, nil, nil ],
       [ :completed, :owner, COMPLETED_PROJECT, :personal_project, nil, nil ],
-      [ :shared, :collaborator, shared_source, :coop_project, :owner, :collaborator ],
-      [ :client_shared, :collaborator, client_shared_source, :client_project, :owner, :commenter ]
+      [ :shared, :studio_owner, shared_source, :coop_project, :owner, :collaborator ],
+      [ :client_shared, :studio_owner, client_shared_source, :client_project, :owner, :commenter ]
     ].map do |key, owner_key, source, kind, member_key, member_role|
       { key: key, owner: users.fetch(owner_key), source: source, kind: kind, collaborator: users[member_key], member_role: member_role }
     end
@@ -333,7 +391,42 @@ class DemosController < ApplicationController
       project = projects.fetch(spec.fetch(:key))
       activity_row(project.fetch("id"), spec.dig(:owner, "id"), "created", "project", spec.dig(:source, "project_name"), now)
     end
-    ProjectActivity.insert_all!(milestone_rows + item_rows + project_rows)
+    ProjectActivity.insert_all!(
+      milestone_rows + item_rows + project_rows,
+      returning: %w[id project_id user_id action subject detail occurred_at]
+    ).to_a
+  end
+
+  def insert_demo_notifications(specs, projects, activities)
+    specs_by_project_id = specs.index_by { |spec| projects.dig(spec.fetch(:key), "id") }
+    users_by_id = specs.flat_map { |spec| [ spec[:owner], spec[:collaborator] ] }.compact.uniq { |user| user.fetch("id") }.index_by { |user| user.fetch("id") }
+
+    rows = activities.flat_map do |activity_attributes|
+      spec = specs_by_project_id.fetch(activity_attributes.fetch("project_id"))
+      next [] if spec.fetch(:kind) == :personal_project
+
+      activity = ProjectActivity.new(activity_attributes.slice("action", "subject", "detail"))
+      actor = users_by_id.fetch(activity_attributes.fetch("user_id"))
+      recipients = [ spec.fetch(:owner), spec[:collaborator] ].compact.uniq { |user| user.fetch("id") }
+
+      recipients.filter_map do |recipient|
+        next if recipient.fetch("id") == actor.fetch("id")
+
+        {
+          user_id: recipient.fetch("id"),
+          project_id: activity_attributes.fetch("project_id"),
+          project_activity_id: activity_attributes.fetch("id"),
+          title: "#{actor.fetch("full_name")} #{activity.sentence}",
+          created_at: activity_attributes.fetch("occurred_at"),
+          updated_at: activity_attributes.fetch("occurred_at")
+        }
+      end
+    end
+
+    rows = rows.group_by { |row| row.fetch(:user_id) }.flat_map do |_user_id, user_rows|
+      user_rows.max_by(5) { |row| row.fetch(:created_at) }
+    end
+    Notification.insert_all!(rows) if rows.any?
   end
 
   def activity_row(project_id, user_id, action, subject, detail, now, trackable_type: nil, trackable_id: nil, occurred_at: now)

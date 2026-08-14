@@ -27,4 +27,32 @@ class NotificationsControllerTest < ActionDispatch::IntegrationTest
     delete notification_url(@notification)
     assert_not Notification.exists?(@notification.id)
   end
+
+  test "marking the top notification unread does not reorder notifications with matching timestamps" do
+    shared_timestamp = 1.hour.ago.change(usec: 0)
+    @notification.update!(created_at: shared_timestamp)
+    second_notification = users(:one).notifications.create!(
+      project: @project,
+      title: "A second notification",
+      created_at: shared_timestamp
+    )
+    expected_actions = [ notification_path(second_notification), notification_path(@notification) ]
+
+    patch mark_all_read_notifications_url
+    patch notification_url(second_notification)
+    get notifications_url
+
+    listed_actions = css_select("article").map { |article| article.at_css("form")["action"] }
+    assert_equal expected_actions, listed_actions
+    assert_not second_notification.reload.read?
+  end
+
+  test "demo collaborators receive notifications for new project activity" do
+    demo_collaborator = users(:two)
+    demo_collaborator.update!(demo_account: true, demo_expires_at: 1.hour.from_now)
+
+    activity = @project.record_activity(users(:one), "completed", "milestone", "Launch")
+
+    assert demo_collaborator.notifications.exists?(project_activity: activity)
+  end
 end

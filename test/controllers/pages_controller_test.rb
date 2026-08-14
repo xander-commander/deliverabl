@@ -97,6 +97,19 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{hire_path}']", text: "Explore Built by deliverabl →"
     assert_select "body", text: /Need software built, too\?.*I build focused prototypes and MVPs for founders and teams\./m
     assert_select "body", text: /Rather have someone build your project/, count: 0
+    assert_select "footer a[href='#{privacy_path}']", text: "Privacy Policy"
+  end
+
+  test "privacy policy describes current data and cookie practices" do
+    get privacy_url
+
+    assert_response :success
+    assert_select "title", text: "Privacy Policy | deliverabl"
+    assert_select "h1", text: "Privacy Policy"
+    assert_select "body", text: /Effective August 13, 2026/
+    assert_select "section[aria-labelledby='privacy-cookies']", text: /only first-party cookies.*Session and security cookies.*Demo workspace cookie/m
+    assert_select "section[aria-labelledby='privacy-disclosure']", text: /does not sell personal information.*does not share personal information for cross-context behavioral advertising/m
+    assert_select "a[href='mailto:privacy@deliverabl.io']", minimum: 1
   end
 
   test "hire page describes the kinds of projects Xander builds" do

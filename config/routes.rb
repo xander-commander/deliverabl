@@ -38,6 +38,7 @@ Rails.application.routes.draw do
     resources :users, only: [ :index, :destroy ]
   end
   get "/hire", to: "pages#hire", as: :hire
+  get "/privacy", to: "pages#privacy", as: :privacy
   resources :hire_inquiries, only: :create
   get "/hire/projects/:id", to: "pages#hire_project", as: :hire_project
   get "/:username/:project_slug", to: "projects#friendly", as: :friendly_project

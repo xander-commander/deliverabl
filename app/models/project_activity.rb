@@ -42,7 +42,7 @@ class ProjectActivity < ApplicationRecord
     return if project.personal_project?
 
     recipients = [ project.creator, *project.project_memberships.includes(:user).filter_map(&:user) ].uniq
-    recipients.reject { |recipient| recipient == user || recipient.demo_account? }.each do |recipient|
+    recipients.reject { |recipient| recipient == user }.each do |recipient|
       recipient.notifications.create!(project: project, project_activity: self, title: "#{user&.display_name || "Someone"} #{sentence}")
     end
   end

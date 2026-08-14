@@ -94,7 +94,7 @@
           <%= f.check_box :terms_accepted,
             required: true,
             class: "auth-checkbox mt-1 size-4 shrink-0 border-stone-950 text-blue-600 focus:ring-blue-300" %>
-          <span>I agree to deliverabl’s Terms and acknowledge the Privacy Policy.</span>
+          <span>I agree to deliverabl’s Terms and acknowledge the <%= link_to "Privacy Policy", privacy_path, class: "font-black underline underline-offset-2" %>.</span>
         </label>
 
         <%= f.submit "Create account",
