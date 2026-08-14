@@ -505,18 +505,6 @@ textarea,
   background-image: repeating-linear-gradient(-45deg, transparent 0 22px, rgb(255 255 255 / 0.045) 22px 24px);
 }
 
-.studio-manifesto::after {
-  content: "04";
-  position: absolute;
-  right: -0.04em;
-  bottom: -0.22em;
-  color: rgb(217 255 87 / 0.18);
-  font-family: "Archivo Black", sans-serif;
-  font-size: clamp(11rem, 25vw, 24rem);
-  line-height: 1;
-  letter-spacing: -0.12em;
-}
-
 .studio-manifesto > div {
   position: relative;
   z-index: 1;

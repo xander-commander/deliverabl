@@ -55,7 +55,6 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
   test "admin user directory is paginated" do
     25.times do |index|
       user = User.new(full_name: "Pagination User #{index}", username: "pagination_#{index}", email: "pagination-#{index}@example.test", password: "password123456789", time_zone: "Pacific Time (US & Canada)", terms_accepted: "1")
-      user.skip_confirmation!
       user.save!
     end
     sign_in users(:admin)

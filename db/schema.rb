@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_13_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_13_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -224,9 +224,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_13_000001) do
 
   create_table "users", force: :cascade do |t|
     t.string "business_name"
-    t.datetime "confirmation_sent_at"
-    t.string "confirmation_token"
-    t.datetime "confirmed_at"
     t.datetime "created_at", null: false
     t.boolean "demo_account", default: false, null: false
     t.datetime "demo_expires_at"
@@ -241,12 +238,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_13_000001) do
     t.datetime "terms_accepted_at"
     t.string "terms_version"
     t.string "time_zone", default: "Pacific Time (US & Canada)", null: false
-    t.string "unconfirmed_email"
     t.datetime "updated_at", null: false
     t.string "username", null: false
     t.string "website_url"
     t.index "lower((username)::text)", name: "index_users_on_lower_username", unique: true
-    t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
     t.index ["demo_account", "demo_expires_at"], name: "index_users_on_demo_account_and_demo_expires_at"
     t.index ["demo_account"], name: "index_users_on_demo_account"
     t.index ["email"], name: "index_users_on_email", unique: true

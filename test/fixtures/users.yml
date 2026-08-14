@@ -4,7 +4,6 @@ one:
   time_zone: Pacific Time (US & Canada)
   email: alex@example.com
   encrypted_password: <%= Devise::Encryptor.digest(User, "password123456789") %>
-  confirmed_at: <%= 1.day.ago %>
   role: 0
 
 two:
@@ -13,7 +12,6 @@ two:
   time_zone: Eastern Time (US & Canada)
   email: jamie@example.com
   encrypted_password: <%= Devise::Encryptor.digest(User, "password123456789") %>
-  confirmed_at: <%= 1.day.ago %>
   role: 0
 
 admin:
@@ -22,5 +20,4 @@ admin:
   time_zone: Pacific Time (US & Canada)
   email: admin@example.com
   encrypted_password: <%= Devise::Encryptor.digest(User, "password") %>
-  confirmed_at: <%= 1.day.ago %>
   role: 2

@@ -7,7 +7,7 @@ class User < ApplicationRecord
   # Include default devise modules. Others available are:
   # :confirmable, :lockable, :timeoutable, :trackable and :omniauthable
   devise :database_authenticatable, :registerable,
-         :recoverable, :rememberable, :validatable, :confirmable
+         :recoverable, :rememberable, :validatable
 
   enum :role, { member: 0, admin: 2 }, default: :member
 
@@ -35,7 +35,6 @@ class User < ApplicationRecord
   before_validation :record_terms_acceptance, on: :create
   before_validation :normalize_username
   before_validation :promote_first_user, on: :create
-  before_create :confirm_demo_account
   after_update :move_private_project_access, if: :saved_change_to_email?
 
   def display_name
@@ -85,10 +84,6 @@ class User < ApplicationRecord
 
   def promote_first_user
     self.role = :admin unless User.exists?
-  end
-
-  def confirm_demo_account
-    self.confirmed_at ||= Time.current if demo_account?
   end
 
   def move_private_project_access

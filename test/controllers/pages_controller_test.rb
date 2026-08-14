@@ -103,7 +103,8 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     get hire_url
 
     assert_response :success
-    assert_select "h1", text: /I’ll build the product/
+    assert_select "title", text: "Built by deliverabl"
+    assert_select "h1", text: /You bring the problem\.\s+I’ll build the prototype\./
     assert_select "h2", text: "AI prototypes that prove the idea"
     assert_select "h2", text: "API-powered MVPs"
     assert_select "h2", text: "Small SaaS tools and automations"
@@ -124,6 +125,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "section[aria-labelledby='featured-work-heading'] article", count: 4
+    assert_select "section[aria-labelledby='featured-work-heading'] article > p:first-child", text: "Prototype client", count: 4
     projects.each { |project| assert_select "a[href='#{hire_project_path(project)}']", text: /View prototype tracker/ }
   end
 

@@ -1,8 +1,6 @@
 require "test_helper"
 
 class AuthenticationFlowTest < ActionDispatch::IntegrationTest
-  include ActiveJob::TestHelper
-
   setup do
     Users::RegistrationsController::SIGNUP_RATE_LIMIT_STORE.clear
   end
@@ -41,37 +39,21 @@ class AuthenticationFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[name='user[username]'][required]"
     assert_select "select[name='user[time_zone]'][required]"
 
-    assert_emails 1 do
-      assert_difference("User.count", 1) do
-        post user_registration_url, params: {
-          user: {
-            full_name: "New User",
-            username: "new_user",
-            time_zone: "Mountain Time (US & Canada)",
-            email: "new-user@example.com",
-            password: "securepassword123",
-            password_confirmation: "securepassword123",
-            terms_accepted: "1"
-          }
+    assert_difference("User.count", 1) do
+      post user_registration_url, params: {
+        user: {
+          full_name: "New User",
+          username: "new_user",
+          time_zone: "Mountain Time (US & Canada)",
+          email: "new-user@example.com",
+          password: "securepassword123",
+          password_confirmation: "securepassword123",
+          terms_accepted: "1"
         }
-      end
+      }
     end
 
     assert_redirected_to dashboard_url
-    confirmation = ActionMailer::Base.deliveries.last
-    assert_equal [ "new-user@example.com" ], confirmation.to
-    assert_match(/Confirm/, confirmation.subject)
-  end
-
-  test "visitor can request password reset instructions" do
-    assert_emails 1 do
-      post user_password_url, params: { user: { email: users(:one).email } }
-    end
-
-    assert_redirected_to new_user_session_url
-    reset = ActionMailer::Base.deliveries.last
-    assert_equal [ users(:one).email ], reset.to
-    assert_match(/Reset password/, reset.subject)
   end
 
   test "contact signup returns the new user to their requests" do

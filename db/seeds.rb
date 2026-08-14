@@ -18,12 +18,12 @@ end
 
 if (admin = User.admin.order(:created_at).first)
   [
-    [ "Founder analytics dashboard", "Internal tools", [ "Map the reporting workflow", "Build the dashboard", "Validate decisions" ] ],
-    [ "Customer onboarding portal", "Client portals", [ "Define onboarding", "Build the customer workspace", "Test the handoff" ] ],
-    [ "Subscription product prototype", "SaaS products", [ "Shape the core experience", "Build the prototype", "Run user review" ] ],
-    [ "Operations automation workspace", "Workflow automation", [ "Document the manual process", "Connect the workflow", "Review the prototype" ] ]
-  ].each do |name, client_name, milestone_names|
-    project = admin.projects.find_or_initialize_by(slug: name.parameterize)
+    [ "founder-analytics-dashboard", "AI analytics prototype", "AI prototypes", [ "Prove the AI workflow", "Build the clickable prototype", "Test with users" ] ],
+    [ "customer-onboarding-portal", "API-powered customer portal", "API-powered MVPs", [ "Define the API workflow", "Connect the customer workspace", "Test the handoff" ] ],
+    [ "subscription-product-prototype", "Focused SaaS prototype", "Small SaaS tools", [ "Shape the core experience", "Build the useful version", "Run user review" ] ],
+    [ "operations-automation-workspace", "Operations workflow automation", "Automations", [ "Document the manual process", "Automate the workflow", "Review the prototype" ] ]
+  ].each do |slug, name, client_name, milestone_names|
+    project = admin.projects.find_or_initialize_by(slug: slug)
     project.assign_attributes(
       name: name,
       client_name: client_name,

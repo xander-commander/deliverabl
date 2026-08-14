@@ -187,7 +187,6 @@ class DemosController < ApplicationController
         role: User.roles.fetch("member"),
         demo_account: true,
         demo_expires_at: expires_at,
-        confirmed_at: now,
         created_at: now,
         updated_at: now
       )

@@ -1,4 +1,4 @@
 class ApplicationMailer < ActionMailer::Base
-  default from: ENV.fetch("MAIL_FROM", "deliverabl <support@deliverabl.io>")
+  default from: "from@example.com"
   layout "mailer"
 end
