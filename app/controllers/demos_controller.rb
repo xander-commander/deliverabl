@@ -204,6 +204,17 @@ class DemosController < ApplicationController
     redirect_to demo_dashboard_path
   end
 
+  def start_project
+    if current_user&.demo_account?
+      sign_out(current_user)
+    elsif user_signed_in?
+      redirect_to dashboard_path
+      return
+    end
+
+    redirect_to new_user_registration_path
+  end
+
   def ended
   end
 

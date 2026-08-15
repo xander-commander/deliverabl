@@ -43,7 +43,22 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{notifications_path}']", text: /Notifications\d+/
     assert_select "a.dashboard-new-project-action[href='#{new_project_path}']", text: /New project/
     assert_select "[data-demo-countdown-target='time'][role='timer']", text: /\A\d+:\d{2}\z/
+    assert_select "form[action='#{start_project_demo_path}'][method='post'] button", text: "Ready to start a real project? Start a project →"
+    assert_select "body", text: /Your demo expires in 10 minutes/, count: 0
     assert_select "body", text: /Expires in about 1 hour/, count: 0
+  end
+
+  test "starting a real project exits the demo before opening sign up" do
+    get demo_dashboard_url
+    follow_redirect!
+
+    post start_project_demo_url
+
+    assert_redirected_to new_user_registration_url
+    follow_redirect!
+    assert_response :success
+    assert_select "body", text: /You are already signed in/, count: 0
+    assert_select "form[action='#{user_registration_path}']"
   end
 
   test "demo includes a client-side shared project with commenting access" do
@@ -112,8 +127,8 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
 
     get friendly_project_url(demo_user.username, launch_project.slug)
     assert_response :success
-    assert_select "[data-testid='requirements-ready-callout']", text: /Your requirements are ready.*saas_app_requirements_test\.pdf.*signalnest_jira_import\.csv/m
-    assert_select "a[href='#{new_project_project_plan_path(launch_project)}']", text: "Generate milestones from requirements →"
+    assert_select "[data-testid='requirements-ready-callout']", text: /2 documents ready.*saas_app_requirements_test\.pdf.*signalnest_jira_import\.csv/m
+    assert_select "a[href='#{new_project_project_plan_path(launch_project)}']", text: "Create milestone plan →"
 
     get new_project_project_plan_url(launch_project)
     assert_response :success

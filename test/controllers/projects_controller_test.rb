@@ -55,10 +55,11 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".milestone-item-expanded", count: 0
     assert_select "button[draggable][aria-label^='Drag'][data-action*='dragstart->milestone-item-sort#dragstart']", count: 2
     assert_select "form[data-turbo-frame='project-workspace'] textarea[name='project_note[body]']"
-    assert_select "details[data-testid='milestone-planning-disclosure']:not([open])[aria-labelledby='project-notes-heading']", text: /Click here to turn your notes into milestones/
-    assert_select "#project-notes-heading span.font-sans.font-normal", text: "Click here to turn your notes into milestones — or use documents", count: 1
-    assert_select "details[data-testid='milestone-planning-disclosure'] > summary", text: /AI milestone planning.*Click here to turn your notes into milestones.*⌄/m
-    assert_select "body", text: /we’ll turn their actionable work into milestone suggestions/
+    assert_select "details[data-testid='project-notes-disclosure']:not([open])[aria-labelledby='project-notes-heading']", text: /Working notes.*Ideas, decisions, and next steps/m
+    assert_select "#project-notes-heading span.font-sans.font-normal", text: "Ideas, decisions, and next steps", count: 1
+    assert_select "details[data-testid='project-notes-disclosure'] [data-note-selection-target]", count: 0
+    assert_select "details[data-testid='project-notes-disclosure'] [data-testid='milestone-source-documents']", count: 0
+    assert_select "details[data-testid='milestone-planning-disclosure']", count: 0
     assert_select "input[name='source'][value='project']", count: 0
     assert_select "input[type='submit'][value='Generate one new milestone']", count: 0
     assert_select "a[href='#{new_project_project_plan_path(project)}']", count: 0
@@ -81,9 +82,10 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "form[action='#{project_milestone_proposal_path(project)}']", count: 0
     assert_select "input[type='submit'][value='Generate one new milestone']", count: 0
-    assert_select "details[data-testid='milestone-planning-disclosure'][aria-labelledby='project-notes-heading']", text: /Click here to turn your notes into milestones/
-    assert_select "h2", text: "Build your first milestones"
-    assert_select "a[href='#{new_project_project_plan_path(project)}']", text: "Generate milestones with AI"
+    assert_select "details[data-testid='project-notes-disclosure'][aria-labelledby='project-notes-heading']", text: /Working notes.*Ideas, decisions, and next steps/m
+    assert_select "details[data-testid='milestone-planning-disclosure']", count: 0
+    assert_select "h2", text: "Build your first milestones with AI"
+    assert_select "a[href='#{new_project_project_plan_path(project)}']", text: "Start planning →"
   end
 
   test "an explicit milestone link opens only the requested milestone" do
@@ -110,8 +112,8 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     get friendly_project_url(project.creator.username, project.slug)
 
     assert_response :success
-    assert_select "[data-testid='requirements-ready-callout']", text: /Your requirements are ready.*project-requirements\.pdf/m
-    assert_select "a[href='#{new_project_project_plan_path(project)}']", text: "Generate milestones from requirements →"
+    assert_select "[data-testid='requirements-ready-callout']", text: /1 document ready.*project-requirements\.pdf/m
+    assert_select "a[href='#{new_project_project_plan_path(project)}']", text: "Create milestone plan →"
   end
 
   test "project notes and documents show when they have already been used for milestone generation" do
@@ -145,8 +147,9 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='used-milestone-source']", text: /Already used to generate milestones/, count: 2
     assert_select "label", text: /used-source\.csv.*Already used to generate milestones/m, count: 1
     assert_select "label", text: /unused-source\.csv.*Already used to generate milestones/m, count: 0
-    assert_select "[data-testid='saved-project-note']", text: /Used launch note.*Already used to generate milestones|Already used to generate milestones.*Used launch note/m, count: 1
-    assert_select "[data-testid='saved-project-note']", text: /Unused launch note.*Already used to generate milestones|Already used to generate milestones.*Unused launch note/m, count: 0
+    assert_select "[data-testid='milestone-source-notes'] label", text: /Used launch note.*Already used to generate milestones|Already used to generate milestones.*Used launch note/m, count: 1
+    assert_select "[data-testid='milestone-source-notes'] label", text: /Unused launch note.*Already used to generate milestones|Already used to generate milestones.*Unused launch note/m, count: 0
+    assert_select "[data-testid='saved-project-note'] [data-testid='used-milestone-source']", count: 0
   end
 
   test "creator can publish a completed project tracker to their portfolio" do
@@ -191,14 +194,15 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='saved-project-notes']", text: /Call the client after QA\..*Confirm the launch checklist\.|Confirm the launch checklist\..*Call the client after QA\./m
     assert_select "[data-testid='saved-project-note-details']", count: 2
     assert_select "[data-testid='saved-project-note-details']:not([open])", count: 2
-    assert_select "[data-testid='saved-project-note-details'] summary .line-clamp-1", count: 2
+    assert_select "[data-testid='saved-project-note-details'].group\\/note summary .line-clamp-2", count: 2
+    assert_select "[data-testid='saved-project-note-details'] summary .group-open\\/note\\:hidden", count: 4
     assert_select "[data-testid='saved-project-note-details'] summary", text: /Show full note/, count: 2
     assert_select "[data-testid='saved-project-note'] dialog", count: 2
     assert_select "[data-testid='saved-project-note'] [data-action='dialog#open']", text: "Delete", count: 2
     assert_select "[data-testid='saved-project-note'] [data-turbo-confirm]", count: 0
     assert_select "details[data-controller~='note-selection']" do
-      assert_select "p.text-sm.leading-6", text: /We’ll organize the actionable work into existing or new milestones/
-      assert_select "[data-testid='saved-project-notes'] input[name='note_ids[]'][type='checkbox'][form='milestone-proposal-form']", count: 2
+      assert_select "p.text-sm.leading-6", text: /Select project notes, PDF requirements, or CSV work/
+      assert_select "[data-testid='milestone-source-notes'] input[name='note_ids[]'][type='checkbox'][form='milestone-proposal-form']", count: 2
       assert_select "input[data-note-selection-target='all'][type='checkbox']", count: 1
       assert_select "input.milestone-source-submit[data-note-selection-target='button'][disabled][value='Select notes to create milestones']", count: 1
     end
@@ -514,6 +518,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "a[href='#{friendly_project_path(project.creator.username, project.slug)}']", text: /Back to project/
+    assert_select "[data-testid='tracker-header-brand'][class*='sm:absolute'][class*='sm:left-1/2'][class*='sm:-translate-x-1/2']", count: 1
   end
 
   test "invited visitor creates a full account that can also own projects" do

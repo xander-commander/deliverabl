@@ -19,7 +19,7 @@
           const savedTheme = localStorage.getItem("workspace-theme")
           document.documentElement.dataset.theme = savedTheme === "dark" || savedTheme === "light"
             ? savedTheme
-            : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+            : "light"
         } catch (_) {}
       </script>
     <% end %>

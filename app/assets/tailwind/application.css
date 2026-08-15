@@ -1057,8 +1057,8 @@ textarea,
 }
 
 :is(.internal-shell, .account-settings-shell) [class~="text-sm"] {
-  font-size: 0.9375rem;
-  line-height: 1.5rem;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
 }
 
 :is(.internal-shell, .account-settings-shell) [class~="text-[0.6rem]"],
@@ -1068,8 +1068,12 @@ textarea,
 }
 
 .internal-shell [class~="text-stone-500"],
-.account-settings-shell [class~="text-stone-500"] {
-  color: #57534e;
+.internal-shell [class~="text-stone-600"],
+.internal-shell [class~="text-stone-700"],
+.account-settings-shell [class~="text-stone-500"],
+.account-settings-shell [class~="text-stone-600"],
+.account-settings-shell [class~="text-stone-700"] {
+  color: #292524;
 }
 
 .internal-shell [class~="text-stone-400"],
@@ -1080,6 +1084,16 @@ textarea,
 .internal-shell [class~="text-slate-500"],
 .account-settings-shell [class~="text-slate-500"] {
   color: #475569;
+}
+
+:is(.internal-shell, .account-settings-shell) [class~="text-sm"]:is(
+  [class~="text-stone-400"],
+  [class~="text-stone-500"],
+  [class~="text-stone-600"],
+  [class~="text-stone-700"],
+  [class~="text-slate-500"]
+) {
+  color: #292524;
 }
 
 /* The working product uses one strict square-corner language. */
@@ -1426,6 +1440,14 @@ textarea,
 
 .client-tracker-shell > header .wordmark {
   scale: 0.9;
+}
+
+/* Keep the public tracker in the original product typeface. */
+.client-tracker-shell h1,
+.client-tracker-shell h2,
+.client-tracker-shell h3,
+.client-tracker-shell h4 {
+  font-family: inherit;
 }
 
 @media (max-width: 39.999rem) {

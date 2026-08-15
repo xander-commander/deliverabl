@@ -31,6 +31,6 @@ export default class extends Controller {
     try { savedTheme = localStorage.getItem("workspace-theme") } catch (_) {}
     if (savedTheme === "dark" || savedTheme === "light") return savedTheme
 
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+    return "light"
   }
 }

@@ -40,6 +40,6 @@
   <% demo_seconds_remaining = [current_user.demo_expires_at.to_i - Time.current.to_i, 0].max %>
   <aside class="demo-countdown-banner border-b-2 border-stone-950 bg-lime-200 px-5 py-3 text-center text-sm font-black text-stone-950" data-controller="demo-countdown" data-demo-countdown-expires-at-value="<%= current_user.demo_expires_at.iso8601 %>" data-demo-countdown-ended-url-value="<%= ended_demo_path %>">
     Demo workspace · Expires in <span data-demo-countdown-target="time" role="timer" aria-live="polite"><%= format("%d:%02d", demo_seconds_remaining / 60, demo_seconds_remaining % 60) %></span>
-    <span class="ml-2" data-demo-countdown-target="notice" hidden>Your demo expires in 10 minutes. <%= link_to "Ready to start a real project? Start a project →", new_user_registration_path, class: "underline" %></span>
+    <span class="ml-2" data-demo-countdown-target="notice" hidden><%= button_to "Ready to start a real project? Start a project →", start_project_demo_path, method: :post, form: { class: "inline" }, class: "p-0 font-black underline" %></span>
   </aside>
 <% end %>
