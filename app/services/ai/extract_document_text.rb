@@ -2,7 +2,7 @@ require "pdf-reader"
 
 module Ai
   class ExtractDocumentText
-    CACHE_VERSION = 2
+    CACHE_VERSION = 3
     CACHE_VERSION_KEY = "deliverabl_ai_text_version"
     CACHE_TEXT_KEY = "deliverabl_ai_text"
     CACHE_SOURCE_ITEMS_KEY = "deliverabl_ai_source_items"
@@ -63,6 +63,7 @@ module Ai
       status_index = normalized_headers.index("status")
       item_index = %w[summary name title task item].filter_map { |name| normalized_headers.index(name) }.first || 0
       description_index = normalized_headers.index("description")
+      issue_key_index = %w[issue_key issue_id key id ticket_key].filter_map { |name| normalized_headers.index(name) }.first
 
       Array(rows.drop(1)).each_with_index.filter_map do |row, index|
         item = row[item_index].to_s.strip
@@ -74,6 +75,7 @@ module Ai
           "row_number" => index + 2,
           "item" => item,
           "description" => description_index ? row[description_index].to_s.strip.presence : nil,
+          "source_issue_key" => issue_key_index ? row[issue_key_index].to_s.strip.presence : nil,
           "imported_status" => imported_status,
           "completed" => COMPLETED_STATUSES.include?(normalized_status)
         }

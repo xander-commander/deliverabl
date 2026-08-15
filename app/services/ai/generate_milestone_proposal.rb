@@ -173,40 +173,62 @@ module Ai
         milestone = project.milestones.find_by(id: suggestion["milestone_id"])
         next unless milestone
 
-        items = Array(suggestion["items"]).map { |item| normalize_proposed_item(item, data, milestone.name) }
+        items = Array(suggestion["items"]).flat_map { |item| normalize_proposed_items(item, data, milestone.name) }
         next if items.empty?
         { milestone_id: milestone.id, milestone_name: milestone.name, items: items, change_kind: "Updated" }
       end
-      new_milestones = Array(data["new_milestones"]).map do |milestone|
+      new_milestones = Array(data["new_milestones"]).filter_map do |milestone|
+        items = Array(milestone["items"]).flat_map { |item| normalize_proposed_items(item, data, milestone["name"]) }
+        next if items.empty?
+
         normalized_milestone = {
           name: normalized_name(milestone["name"], maximum: 120),
-          items: Array(milestone["items"]).map { |item| normalize_proposed_item(item, data, milestone["name"]) }
+          items: items
         }
         matching = project.milestones.detect { |existing| WorkNormalizer.similar?(existing.name, normalized_milestone[:name], threshold: 0.6) }
         normalized_milestone.merge(change_kind: matching ? "Merged" : "New")
       end
-      already_represented = normalize_already_represented(data)
+      already_represented = normalize_already_represented(data) + applied_unstructured_mappings
       raise InvalidResponseError, "OpenAI did not find any new work to propose." if existing.empty? && new_milestones.empty? && already_represented.empty?
 
-      { existing_milestone_suggestions: existing, new_milestones: new_milestones, already_represented: already_represented }
+      ReconcileMilestoneProposal.new(
+        project: project,
+        proposal: { existing_milestone_suggestions: existing, new_milestones: new_milestones, already_represented: already_represented }
+      ).call
     end
 
-    def normalize_proposed_item(item, data, milestone_name)
+    def normalize_proposed_items(item, data, milestone_name)
       name = normalized_name(item["name"], maximum: 160)
       actionable_items = Array(data["actionable_note_items"]).index_by { |source| source["id"] }
-      references = Array(item["source_item_ids"]).flat_map do |source_id|
+      unstructured_sources = []
+      references = Array(item["source_item_ids"]).filter_map do |source_id|
         actionable = actionable_items[source_id]
-        next [] unless actionable
+        next unless actionable
 
         document_index = actionable["note_index"].to_i - notes.length - 1
-        next [] unless document_index.between?(0, documents.length - 1)
+        next unless document_index.between?(0, documents.length - 1)
 
         document = documents[document_index]
         result = @document_results[document_index]
-        Array(result.source_items).select do |source|
-          Ai::WorkNormalizer.similar?(actionable["text"], source["item"]) ||
-            Ai::WorkNormalizer.similar?(actionable["text"], source["description"])
-        end.map do |source|
+        unstructured_sources << document.id if Array(result.source_items).empty?
+        available_sources = Array(result.source_items)
+        best_actionable_source = best_source_for(actionable["text"], available_sources)
+        best_proposed_source = best_source_for(name, available_sources)
+        candidates = available_sources.select do |source|
+          actionable_matches_source = best_actionable_source == source && source_match_score(actionable["text"], source) >= 0.5
+          # The opaque id is accepted only when both links in the chain are
+          # textually supported: extracted source -> structured CSV row and
+          # proposed deliverable -> extracted source.
+          proposed_source_supported = best_proposed_source.nil? || best_proposed_source == source
+          proposed_matches_source = proposed_source_supported && source_match_score(name, source) >= 0.5 &&
+            Ai::WorkNormalizer.similar?(name, actionable["text"], threshold: 0.5)
+          actionable_matches_source && proposed_matches_source
+        end
+        source = candidates.max_by do |candidate|
+          [ Ai::WorkNormalizer.similarity_score(actionable["text"], candidate["item"]),
+            Ai::WorkNormalizer.similarity_score(actionable["text"], candidate["description"]) ].max
+        end
+        if source
           source.symbolize_keys.merge(
             document_id: document.id,
             filename: document.filename.to_s,
@@ -216,7 +238,32 @@ module Ai
         end
       end.uniq { |reference| Ai::WorkNormalizer.source_key(reference) }
 
-      { name: name, completed: references.any? && references.all? { |reference| reference[:completed] }, source_references: references }
+      if references.empty?
+        applied_document_ids = project.ai_generations.where.not(applied_at: nil).pluck(:source_document_ids).flatten.map(&:to_i)
+        return [] if unstructured_sources.any? && (unstructured_sources.map(&:to_i) - applied_document_ids).empty?
+
+        return [ { name: name, completed: false, source_references: [] } ]
+      end
+
+      references.map do |reference|
+        {
+          name: references.one? ? name : normalized_name(reference[:source_item], maximum: 160),
+          completed: reference[:completed],
+          source_references: [ reference ]
+        }
+      end
+    end
+
+    def best_source_for(name, sources)
+      scores = Array(sources).map { |source| [ source, source_match_score(name, source) ] }
+      best_score = scores.map(&:last).max.to_f
+      winners = scores.select { |_source, score| score == best_score }
+      winners.sole.first if best_score.positive? && winners.one?
+    end
+
+    def source_match_score(name, source)
+      [ Ai::WorkNormalizer.similarity_score(name, source["item"]),
+        Ai::WorkNormalizer.similarity_score(name, source["description"]) ].max
     end
 
     def validate_coverage!(data)
@@ -310,6 +357,20 @@ module Ai
           source_items: Array(mapping["source_item_ids"]).map { |id| normalized_name(source_items.fetch(id).fetch("text"), maximum: 160) },
           milestone_name: milestone.name,
           milestone_item_name: item.name
+        }
+      end
+    end
+
+    def applied_unstructured_mappings
+      applied_document_ids = project.ai_generations.where.not(applied_at: nil).pluck(:source_document_ids).flatten.map(&:to_i)
+      documents.each_with_index.filter_map do |document, index|
+        next unless applied_document_ids.include?(document.id)
+        next unless Array(@document_results[index].source_items).empty?
+
+        {
+          source_items: [ document.filename.to_s ],
+          milestone_name: "Accepted source",
+          milestone_item_name: "Already applied; no new mutation proposed"
         }
       end
     end

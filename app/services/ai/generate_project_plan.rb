@@ -147,16 +147,21 @@ module Ai
       milestones = Array(data["milestones"])
       raise InvalidResponseError, "OpenAI did not suggest any milestones. Add more detail and try again." if milestones.empty?
 
-      {
+      plan = {
         project_title: data["project_title"].present? ? normalized_name(data["project_title"], maximum: 120) : project.name,
         milestones: milestones.map do |milestone|
           normalized_milestone = {
             name: normalized_name(milestone["name"], maximum: 120),
-            items: Array(milestone["items"]).map { |item| normalize_item(item, milestone["name"]) }
+            items: Array(milestone["items"]).flat_map { |item| normalize_items(item, milestone["name"]) }
           }
           normalized_milestone.merge(change_kind: classify_milestone(normalized_milestone))
         end
       }
+      reconciled = ReconcileMilestoneProposal.new(
+        project: project,
+        proposal: { existing_milestone_suggestions: [], new_milestones: plan[:milestones] }
+      ).call
+      plan.merge(milestones: reconciled[:new_milestones])
     end
 
     def build_source_items
@@ -169,23 +174,45 @@ module Ai
       end
     end
 
-    def normalize_item(item, milestone_name)
+    def normalize_items(item, milestone_name)
       name = normalized_name(item["name"], maximum: 160)
       requested_ids = Array(item["source_item_ids"]).select { |id| id.is_a?(Integer) }
-      sources = @source_items.select { |source| requested_ids.include?(source[:id]) }
+      sources = @source_items.select do |source|
+        requested_ids.include?(source[:id]) && source_matches_name?(source, name)
+      end
       if sources.empty?
         sources = @source_items.select do |source|
-          Ai::WorkNormalizer.similar?(name, source[:item]) || Ai::WorkNormalizer.similar?(name, source[:description])
+          source_matches_name?(source, name)
         end
       end
-      references = sources.map do |source|
-        {
+      return [ { name: name, completed: false, source_references: [] } ] if sources.empty?
+
+      sources.map do |source|
+        reference = {
           document_id: source[:document_id], filename: source[:filename], row_number: source[:row_number],
+          source_issue_key: source[:source_issue_key],
           source_item: source[:item], imported_status: source[:imported_status], completed: source[:completed],
           reason: "Included from the CSV and grouped under #{milestone_name.to_s.squish}"
         }
+        {
+          name: sources.one? ? name : normalized_name(source[:item], maximum: 160),
+          completed: source[:completed],
+          source_references: [ reference ]
+        }
       end
-      { name: name, completed: references.any? && references.all? { |reference| reference[:completed] }, source_references: references }
+    end
+
+    def source_matches_name?(source, name)
+      score = source_match_score(name, source)
+      scores = @source_items.map { |candidate| [ candidate, source_match_score(name, candidate) ] }
+      best_score = scores.map(&:last).max.to_f
+      winners = scores.select { |_candidate, candidate_score| candidate_score == best_score }
+      score >= 0.5 && winners.one? && winners.sole.first[:id] == source[:id]
+    end
+
+    def source_match_score(name, source)
+      [ Ai::WorkNormalizer.similarity_score(name, source[:item]),
+        Ai::WorkNormalizer.similarity_score(name, source[:description]) ].max
     end
 
     def classify_milestone(milestone)

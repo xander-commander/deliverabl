@@ -42,7 +42,7 @@ export default class extends Controller {
     const row = document.createElement("div")
     row.className = "flex gap-2"
     row.dataset.proposalItem = ""
-    row.innerHTML = `<input type="text" name="${group.dataset.prefix}[items][${key}][name]" required maxlength="160" placeholder="Add an actionable item" class="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-4 py-2.5"><button type="button" class="px-2 text-sm font-bold text-red-600" aria-label="Remove milestone item" data-action="proposal-builder#removeItem">×</button>`
+    row.innerHTML = `<input type="hidden" name="${group.dataset.prefix}[items][${key}][operation]" value="New"><input type="text" name="${group.dataset.prefix}[items][${key}][name]" required maxlength="160" placeholder="Add an actionable item" class="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-4 py-2.5"><button type="button" class="px-2 text-sm font-bold text-red-600" aria-label="Remove milestone item" data-action="proposal-builder#removeItem">×</button>`
     items.append(row)
     row.querySelector("input").focus()
   }
@@ -53,7 +53,7 @@ export default class extends Controller {
     const group = document.createElement("div")
     group.dataset.proposalGroup = ""
     group.dataset.prefix = prefix
-    const content = `<div class="flex items-start gap-3"><div class="min-w-0 flex-1"><label class="text-xs font-black uppercase tracking-[0.14em] text-orange-600">New milestone</label><input type="text" name="${prefix}[name]" required maxlength="120" placeholder="Milestone name" class="mt-2 w-full rounded-xl border border-stone-300 px-4 py-3 text-lg font-black"></div><button type="button" class="mt-7 shrink-0 text-sm font-bold text-red-600 hover:underline" data-action="proposal-builder#removeGroup">Remove</button></div><div class="mt-5 grid gap-3" data-proposal-items></div><button type="button" class="mt-4 text-sm font-black text-blue-700 hover:underline" data-action="proposal-builder#addItem">+ Add milestone item</button>`
+    const content = `<input type="hidden" name="${prefix}[operation]" value="New"><div class="flex items-start gap-3"><div class="min-w-0 flex-1"><label class="text-xs font-black uppercase tracking-[0.14em] text-orange-600">New milestone</label><input type="text" name="${prefix}[name]" required maxlength="120" placeholder="Milestone name" class="mt-2 w-full rounded-xl border border-stone-300 px-4 py-3 text-lg font-black"></div><button type="button" class="mt-7 shrink-0 text-sm font-bold text-red-600 hover:underline" data-action="proposal-builder#removeGroup">Remove</button></div><div class="mt-5 grid gap-3" data-proposal-items></div><button type="button" class="mt-4 text-sm font-black text-blue-700 hover:underline" data-action="proposal-builder#addItem">+ Add milestone item</button>`
     if (this.reorderableValue) {
       group.className = "relative pl-12"
       group.innerHTML = `<section class="internal-panel border-2 border-stone-950 bg-white p-5 sm:p-7">${content}</section>${this.reorderControls()}`

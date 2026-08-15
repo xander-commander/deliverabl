@@ -13,7 +13,11 @@ class MilestoneProposalsController < ApplicationController
   def apply
     @proposal_kind = params.dig(:proposal, :kind) == "additional_milestone" ? :additional_milestone : :saved_notes
     @proposal = normalize_proposal(proposal_params.to_h.deep_symbolize_keys)
-    Ai::ApplyMilestoneProposal.new(project: @project, proposal: @proposal).call
+    generation = generation_to_apply(@proposal[:generation_id])
+    Project.transaction do
+      Ai::ApplyMilestoneProposal.new(project: @project, proposal: @proposal).call
+      generation&.update!(applied_at: Time.current)
+    end
     @project.record_activity(current_user, "applied", "AI milestone proposal")
     notice = @proposal_kind == :additional_milestone ? "New milestone added. You can keep editing it anytime." : "Milestone proposal applied. Your selected notes and documents are unchanged."
     redirect_to project_location, notice: notice
@@ -85,8 +89,11 @@ class MilestoneProposalsController < ApplicationController
 
   def proposal_params
     params.require(:proposal).permit(
-      existing_milestone_suggestions: [ :milestone_id, :milestone_name, :change_kind, items: [ :name, :source_references_json ] ],
-      new_milestones: [ :name, :change_kind, items: [ :name, :source_references_json ] ]
+      :generation_id,
+      existing_milestone_suggestions: [ :milestone_id, :milestone_name, :change_kind,
+        items: [ :name, :source_references_json, :operation, :target_item_id, :target_milestone_id, :merge_target_name, :changes ] ],
+      new_milestones: [ :name, :change_kind, :operation, :target_milestone_id,
+        items: [ :name, :source_references_json, :operation, :target_item_id, :target_milestone_id, :merge_target_name, :changes ] ]
     )
   end
 
@@ -104,6 +111,12 @@ class MilestoneProposalsController < ApplicationController
 
   def collection(value)
     value.is_a?(Hash) ? value.values : Array(value)
+  end
+
+  def generation_to_apply(generation_id)
+    return if generation_id.blank?
+
+    @project.ai_generations.succeeded.find(generation_id)
   end
 
   def project_location

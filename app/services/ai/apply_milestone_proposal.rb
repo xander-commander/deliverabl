@@ -10,13 +10,23 @@ module Ai
 
     def call
       Project.transaction do
+        prepare_legacy_proposal!
         apply_existing_suggestions
         apply_new_milestones
+        normalize_milestone_statuses!
       end
       @project.reload
     end
 
     private
+
+    def prepare_legacy_proposal!
+      items = collection(@proposal[:existing_milestone_suggestions]).flat_map { |group| collection(group[:items]) } +
+        collection(@proposal[:new_milestones]).flat_map { |group| collection(group[:items]) }
+      return if items.empty? || items.any? { |item| item[:operation].present? }
+
+      @proposal = ReconcileMilestoneProposal.new(project: @project, proposal: @proposal).call
+    end
 
     def apply_existing_suggestions
       collection(@proposal[:existing_milestone_suggestions]).first(MAX_GROUPS).each do |suggestion|
@@ -31,80 +41,109 @@ module Ai
       collection(@proposal[:new_milestones]).first(MAX_GROUPS).each do |milestone_data|
         name = required_name(milestone_data[:name], 120, "milestone name")
         items = collection(milestone_data[:items]).first(MAX_ITEMS_PER_GROUP)
-        matching_milestone = @project.milestones.detect { |milestone| WorkNormalizer.similar?(milestone.name, name, threshold: 0.6) }
-
-        if items.empty?
-          create_milestone(name, items) unless matching_milestone
-          next
+        milestone = target_milestone(milestone_data) || deterministic_milestone_for(milestone_data)
+        if milestone.nil? && milestone_data[:operation].to_s == "Existing" && items.none? { |item| item[:operation].to_s == "New" }
+          milestone = @project.milestones.find_by(id: items.filter_map { |item| item[:target_milestone_id] }.first)
         end
-
-        unmatched = items.reject do |item|
-          existing_item = matching_item(item, preferred_milestone: matching_milestone)
-          merge_item(existing_item, item) if existing_item
-          existing_item.present?
-        end
-        next if unmatched.empty?
-
-        milestone = matching_milestone || create_milestone(name, unmatched)
-        unmatched.each { |item| apply_item(item, milestone) }
+        milestone ||= @project.milestones.create!(
+          name: name,
+          position: @project.milestones.maximum(:position).to_i + 1,
+          status: :upcoming
+        )
+        items.each { |item| apply_item(item, milestone) }
       end
     end
 
-    def create_milestone(name, items)
-      completed = items.any? && items.all? { |item| item_completed?(item) }
-      status = if completed
-        :completed
-      elsif @project.milestones.current.none?
-        :current
-      else
-        :upcoming
-      end
-      @project.milestones.create!(name: name, position: @project.milestones.maximum(:position).to_i + 1, status: status)
+    def target_milestone(data)
+      return unless data[:operation].to_s.in?(%w[Existing Updated Merged])
+
+      return if data[:target_milestone_id].blank? && data[:operation].to_s == "Existing"
+
+      milestone = @project.milestones.find_by(id: data[:target_milestone_id])
+      raise Error, "The reviewed milestone reconciliation target no longer exists." unless milestone
+      milestone
+    end
+
+    def deterministic_milestone_for(data)
+      matches = collection(data[:items]).filter_map { |item| deterministic_existing_item(item) }
+      return if matches.empty?
+
+      milestone_ids = matches.map(&:milestone_id).uniq
+      @project.milestones.find_by(id: milestone_ids.first) if milestone_ids.one?
     end
 
     def apply_item(item_data, milestone)
-      if (existing_item = matching_item(item_data, preferred_milestone: milestone))
-        merge_item(existing_item, item_data)
-        return existing_item
-      end
-
-      completed = item_completed?(item_data)
-      if milestone.completed? && !completed
-        milestone.update_columns(status: Milestone.statuses.fetch("current"), completed_at: nil, updated_at: Time.current)
-      end
-      milestone.milestone_items.create!(
-        name: required_name(item_data[:name], 160, "milestone item name"),
-        position: milestone.milestone_items.maximum(:position).to_i + 1,
-        completed: completed,
-        source_references: source_references(item_data)
-      )
-    end
-
-    def matching_item(item_data, preferred_milestone: nil)
-      references = source_references(item_data)
-      keys = references.filter_map { |reference| WorkNormalizer.source_key(reference) }
-      candidates = @project.milestones.includes(:milestone_items).flat_map(&:milestone_items)
-      if keys.any?
-        sourced = candidates.find do |item|
-          existing_keys = Array(item.source_references).filter_map { |reference| WorkNormalizer.source_key(reference) }
-          (existing_keys & keys).any?
+      operation = item_data[:operation].presence || "New"
+      if operation == "New"
+        if (existing = deterministic_existing_item(item_data))
+          return update_existing_item(existing, item_data, "Updated")
         end
-        return sourced if sourced
+        return milestone.milestone_items.create!(
+          name: required_name(item_data[:name], 160, "milestone item name"),
+          position: milestone.milestone_items.maximum(:position).to_i + 1,
+          completed: item_completed?(item_data),
+          source_references: source_references(item_data)
+        )
       end
 
-      name = required_name(item_data[:name], 160, "milestone item name")
-      preferred = preferred_milestone&.milestone_items&.detect { |item| WorkNormalizer.similar?(item.name, name) }
-      preferred || candidates.find { |item| WorkNormalizer.similar?(item.name, name, threshold: 0.65) }
+      existing = MilestoneItem.joins(:milestone).where(milestones: { project_id: @project.id }).find_by(id: item_data[:target_item_id])
+      raise Error, "The reviewed deliverable reconciliation target no longer exists." unless existing
+
+      update_existing_item(existing, item_data, operation)
     end
 
-    def merge_item(existing_item, item_data)
+    def deterministic_existing_item(item_data)
+      keys = WorkNormalizer.source_keys(source_references(item_data))
+      return if keys.empty?
+
+      MilestoneItem.joins(:milestone).where(milestones: { project_id: @project.id }).find do |item|
+        (keys & WorkNormalizer.source_keys(item.source_references)).any?
+      end
+    end
+
+    def update_existing_item(existing, item_data, operation)
       incoming = source_references(item_data)
-      merged = (Array(existing_item.source_references) + incoming).uniq { |reference| WorkNormalizer.source_key(reference) || reference.to_json }
-      updates = {}
-      updates[:source_references] = merged if merged != existing_item.source_references
-      updates[:completed] = true if item_completed?(item_data) && !existing_item.completed?
-      existing_item.update!(updates) if updates.any?
-      existing_item
+      incoming_keys = WorkNormalizer.source_keys(incoming)
+      existing_keys = WorkNormalizer.source_keys(existing.source_references)
+      if incoming_keys.any? && existing_keys.any? && (incoming_keys & existing_keys).empty?
+        raise Error, "Distinct sourced deliverables cannot be merged. Generate a fresh review."
+      end
+
+      updates = { name: required_name(item_data[:name], 160, "milestone item name") }
+      if incoming.any?
+        retained = Array(existing.source_references).reject { |reference| incoming_keys.include?(WorkNormalizer.source_key(reference)) }
+        updates[:source_references] = (retained + incoming).uniq { |reference| WorkNormalizer.source_key(reference) || reference.to_json }
+        updates[:completed] = item_completed?(item_data)
+      elsif operation == "Merged" && existing_keys.any?
+        # Unsourced semantic wording never changes sourced completion/provenance.
+        updates.delete(:completed)
+      end
+      existing.update!(updates)
+      existing
+    end
+
+    def normalize_milestone_statuses!
+      milestones = @project.milestones.includes(:milestone_items).order(:position, :created_at).to_a
+      current = milestones.find(&:current?)
+      unfinished = milestones.select { |milestone| milestone.milestone_items.empty? || milestone.milestone_items.any? { |item| !item.completed? } }
+      selected_current = current if current && unfinished.include?(current)
+      selected_current ||= unfinished.first
+      now = Time.current
+
+      milestones.each do |milestone|
+        final_status = if milestone.milestone_items.any? && milestone.milestone_items.all?(&:completed?)
+          :completed
+        elsif milestone == selected_current
+          :current
+        else
+          :upcoming
+        end
+        milestone.update_columns(
+          status: Milestone.statuses.fetch(final_status.to_s),
+          completed_at: (final_status == :completed ? milestone.completed_at || now : nil),
+          updated_at: now
+        )
+      end
     end
 
     def item_completed?(item_data)
@@ -118,7 +157,10 @@ module Ai
       Array(value).filter_map do |reference|
         next unless reference.respond_to?(:to_h)
 
-        reference.to_h.stringify_keys.slice("document_id", "filename", "row_number", "source_item", "imported_status", "completed", "reason")
+        reference.to_h.stringify_keys.slice(
+          "document_id", "filename", "row_number", "source_issue_key", "source_item",
+          "imported_status", "completed", "reason"
+        )
       end
     rescue JSON::ParserError
       []

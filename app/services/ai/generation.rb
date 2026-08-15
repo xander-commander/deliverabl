@@ -24,7 +24,7 @@ module Ai
         document_bytes: document_bytes,
         extracted_text_characters: extracted_text_characters
       )
-      data
+      data.is_a?(Hash) ? data.merge(generation_id: generation.id) : data
     rescue Error => error
       generation&.update!(status: :failed, error_code: error.class.name.demodulize.underscore)
       raise

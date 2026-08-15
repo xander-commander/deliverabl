@@ -446,6 +446,215 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_equal "signalnest.csv", project.milestones.first.milestone_items.first.source_references.sole.fetch("filename")
   end
 
+  test "distinct stable CSV identities never semantic merge and review counts equal applied counts" do
+    project = users(:one).projects.create!(name: "SignalNest integrity", project_kind: :personal_project)
+    risky_pairs = [
+      [ "Email/password authentication", "Password reset" ],
+      [ "Workspace invitations", "Rename workspace" ],
+      [ "Manual feedback capture", "Last feedback date on customer profile" ],
+      [ "Unread mention badge", "Mark all notifications read" ],
+      [ "Customer email notifications", "Internal team email notifications" ],
+      [ "Customer feedback tags", "Customer profile tags" ]
+    ]
+    names = risky_pairs.flatten + Array.new(20) { |index| "Distinct deliverable #{index + 1}" }
+    milestones = 7.times.map do |milestone_index|
+      items = names.each_slice(5).to_a.fetch(milestone_index, []).map.with_index do |name, item_index|
+        row = milestone_index * 5 + item_index + 2
+        {
+          name: name,
+          source_references: [ {
+            document_id: 900, filename: "signalnest_jira_import.csv", row_number: row,
+            source_item: name, imported_status: "To Do", completed: false
+          } ]
+        }
+      end
+      { name: "SignalNest milestone #{milestone_index + 1}", items: items }
+    end
+    proposal = Ai::ReconcileMilestoneProposal.new(
+      project: project,
+      proposal: { existing_milestone_suggestions: [], new_milestones: milestones }
+    ).call
+
+    assert_equal 7, proposal[:new_milestones].count
+    assert_equal 32, proposal[:new_milestones].sum { |milestone| milestone[:items].count }
+    assert proposal[:new_milestones].all? { |milestone| milestone[:change_kind] == "New" }
+    assert proposal[:new_milestones].flat_map { |milestone| milestone[:items] }.all? { |item| item[:operation] == "New" }
+
+    Ai::ApplyMilestoneProposal.new(project: project, proposal: proposal).call
+
+    assert_equal 7, project.milestones.count
+    assert_equal 32, project.milestones.joins(:milestone_items).count
+    assert_equal names.sort, project.milestones.includes(:milestone_items).flat_map(&:milestone_items).map(&:name).sort
+    assert_equal 1, project.milestones.current.count
+  end
+
+  test "completion and provenance cannot leak across distinct sourced work" do
+    project = users(:one).projects.create!(name: "No completion leak", project_kind: :personal_project)
+    proposal = {
+      existing_milestone_suggestions: [],
+      new_milestones: [ {
+        name: "Customer feedback capture",
+        items: [
+          {
+            name: "Create manual feedback entry form",
+            source_references: [ { document_id: 1, filename: "signalnest.csv", row_number: 2, source_item: "Manual feedback form", imported_status: "Done", completed: true } ]
+          },
+          {
+            name: "Show last feedback date on customer profile",
+            source_references: [ { document_id: 1, filename: "signalnest.csv", row_number: 3, source_item: "Last feedback date", imported_status: "To Do", completed: false } ]
+          }
+        ]
+      } ]
+    }
+
+    Ai::ApplyMilestoneProposal.new(project: project, proposal: proposal).call
+
+    assert_equal 2, project.milestones.sole.milestone_items.count
+    done, todo = project.milestones.sole.milestone_items.to_a
+    assert_predicate done, :completed?
+    assert_not_predicate todo, :completed?
+    assert_equal [ 2 ], done.source_references.pluck("row_number")
+    assert_equal [ 3 ], todo.source_references.pluck("row_number")
+  end
+
+  test "a valid but unrelated model source id cannot transfer provenance or completion" do
+    project = users(:one).projects.create!(name: "Validate model provenance", project_kind: :personal_project)
+    project.resources.attach(
+      io: StringIO.new("Summary,Status\nBuild email and password authentication,Done"),
+      filename: "signalnest.csv",
+      content_type: "text/csv"
+    )
+    client = FakeClient.new({
+      "project_title" => nil,
+      "milestones" => [ {
+        "name" => "Launch readiness",
+        "items" => [ { "name" => "Set up production monitoring", "source_item_ids" => [ 1 ] } ]
+      } ]
+    }, 0)
+
+    plan = Ai::GenerateProjectPlan.new(
+      project: project, user: users(:one), requirements: "", documents: [ project.resources.attachments.last ], client: client
+    ).call
+    item = plan[:milestones].sole[:items].sole
+
+    assert_empty item[:source_references]
+    assert_not item[:completed]
+  end
+
+  test "source validation chooses the unique best CSV row instead of a wrong valid model id" do
+    project = users(:one).projects.create!(name: "Best source match", project_kind: :personal_project)
+    project.resources.attach(
+      io: StringIO.new("Summary,Status\nCustomer feedback tags,Done\nCustomer profile tags,To Do\nCancellation does not update UI immediately,To Do"),
+      filename: "work.csv",
+      content_type: "text/csv"
+    )
+    client = FakeClient.new({
+      "project_title" => nil,
+      "milestones" => [ {
+        "name" => "Product work",
+        "items" => [
+          { "name" => "Customer feedback tags", "source_item_ids" => [ 2 ] },
+          { "name" => "Fix UI update delay after subscription cancellation", "source_item_ids" => [ 3 ] }
+        ]
+      } ]
+    }, 0)
+
+    plan = Ai::GenerateProjectPlan.new(
+      project: project, user: users(:one), requirements: "", documents: [ project.resources.attachments.last ], client: client
+    ).call
+    rows = plan[:milestones].sole[:items].map { |item| item[:source_references].sole[:row_number] }
+
+    assert_equal [ 2, 4 ], rows
+    assert_equal [ true, false ], plan[:milestones].sole[:items].pluck(:completed)
+  end
+
+  test "model grouping cannot combine distinct stable CSV identities" do
+    project = users(:one).projects.create!(name: "Split model grouping", project_kind: :personal_project)
+    project.resources.attach(
+      io: StringIO.new("Summary,Status\nCustomer email notifications,Done\nInternal team email notifications,To Do"),
+      filename: "work.csv",
+      content_type: "text/csv"
+    )
+    document = project.resources.attachments.last
+    client = FakeClient.new({
+      "actionable_note_items" => [
+        { "id" => 1, "note_index" => 1, "text" => "Customer email notifications" },
+        { "id" => 2, "note_index" => 1, "text" => "Internal team email notifications" }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [ {
+        "name" => "Notifications",
+        "items" => [ { "name" => "Email notifications", "source_item_ids" => [ 1, 2 ] } ]
+      } ],
+      "already_represented" => []
+    }, 0)
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], documents: [ document ], client: client
+    ).call
+    items = proposal[:new_milestones].sole[:items]
+
+    assert_equal 2, items.count
+    assert_equal [ 2, 3 ], items.map { |item| item[:source_references].sole[:row_number] }
+    assert_equal [ true, false ], items.pluck(:completed)
+  end
+
+  test "an applied unchanged PDF is reviewed as preserved and cannot create empty groups" do
+    project = users(:one).projects.create!(name: "Accepted PDF", project_kind: :personal_project)
+    project.resources.attach(io: StringIO.new("cached"), filename: "requirements.pdf", content_type: "application/pdf")
+    document = project.resources.attachments.last
+    document.blob.update!(metadata: document.blob.metadata.merge(
+      Ai::ExtractDocumentText::CACHE_VERSION_KEY => Ai::ExtractDocumentText::CACHE_VERSION,
+      Ai::ExtractDocumentText::CACHE_TEXT_KEY => "Provide responsive layouts for desktop and mobile.",
+      Ai::ExtractDocumentText::CACHE_SOURCE_ITEMS_KEY => []
+    ))
+    project.ai_generations.create!(
+      user: users(:one), feature: :project_plan, status: :succeeded, generated_at: Time.current,
+      source_document_ids: [ document.id ], applied_at: Time.current
+    )
+    client = FakeClient.new({
+      "actionable_note_items" => [ { "id" => 1, "note_index" => 1, "text" => "Responsive layouts" } ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [ { "name" => "Polish", "items" => [ { "name" => "Support responsive layouts", "source_item_ids" => [ 1 ] } ] } ],
+      "already_represented" => []
+    }, 0)
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], documents: [ document ], client: client
+    ).call
+
+    assert_empty proposal[:new_milestones]
+    assert_equal "requirements.pdf", proposal[:already_represented].sole[:source_items].sole
+    assert_equal "Already applied; no new mutation proposed", proposal[:already_represented].sole[:milestone_item_name]
+  end
+
+  test "replacement import uses durable file row identity to update reworded work" do
+    project = users(:one).projects.create!(name: "Replacement import", project_kind: :personal_project)
+    original = {
+      document_id: 31, filename: "replacement.csv", row_number: 2,
+      source_item: "Invite workspace members", imported_status: "To Do", completed: false
+    }
+    replacement = original.merge(
+      document_id: 32, source_item: "Invite teammates into the workspace", imported_status: "Done", completed: true
+    )
+    first = { existing_milestone_suggestions: [], new_milestones: [ { name: "Team access", items: [ { name: "Invite workspace members", source_references: [ original ] } ] } ] }
+    Ai::ApplyMilestoneProposal.new(project: project, proposal: first).call
+    second = Ai::ReconcileMilestoneProposal.new(
+      project: project,
+      proposal: { existing_milestone_suggestions: [], new_milestones: [ { name: "Team access", items: [ { name: "Invite teammates into the workspace", source_references: [ replacement ] } ] } ] }
+    ).call
+
+    assert_equal "Updated", second[:new_milestones].sole[:items].sole[:operation]
+    Ai::ApplyMilestoneProposal.new(project: project, proposal: second).call
+
+    assert_equal 1, project.milestones.count
+    assert_equal 1, project.milestones.joins(:milestone_items).count
+    item = project.milestones.sole.milestone_items.sole
+    assert_equal "Invite teammates into the workspace", item.name
+    assert_predicate item, :completed?
+    assert_equal 32, item.source_references.sole.fetch("document_id")
+  end
+
   test "regenerating a completed milestone keeps existing truth and still adds legitimate new work" do
     project = users(:one).projects.create!(name: "Stable regeneration", project_kind: :personal_project)
     reference = { document_id: 91, filename: "work.csv", row_number: 2, source_item: "Authentication", imported_status: "Done", completed: true }

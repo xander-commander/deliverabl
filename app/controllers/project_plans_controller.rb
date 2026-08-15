@@ -46,7 +46,11 @@ class ProjectPlansController < ApplicationController
 
   def apply
     @plan = normalize_plan(plan_params.to_h.deep_symbolize_keys)
-    Ai::ApplyProjectPlan.new(project: @project, plan: @plan).call
+    generation = generation_to_apply(@plan[:generation_id])
+    Project.transaction do
+      Ai::ApplyProjectPlan.new(project: @project, plan: @plan).call
+      generation&.update!(applied_at: Time.current)
+    end
     @project.record_activity(current_user, "applied", "AI project plan")
     redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Project plan applied. You can keep editing it anytime."
   rescue Ai::Error, ActiveRecord::RecordInvalid => error
@@ -65,7 +69,11 @@ class ProjectPlansController < ApplicationController
   end
 
   def plan_params
-    params.require(:plan).permit(:project_title, milestones: [ :name, :change_kind, items: [ :name, :source_references_json ] ])
+    params.require(:plan).permit(
+      :project_title, :generation_id,
+      milestones: [ :name, :change_kind, :operation, :target_milestone_id,
+        items: [ :name, :source_references_json, :operation, :target_item_id, :target_milestone_id, :merge_target_name, :changes ] ]
+    )
   end
 
   def load_requirements_documents
@@ -96,5 +104,11 @@ class ProjectPlansController < ApplicationController
 
   def collection(value)
     value.is_a?(Hash) ? value.values : Array(value)
+  end
+
+  def generation_to_apply(generation_id)
+    return if generation_id.blank?
+
+    @project.ai_generations.succeeded.find(generation_id)
   end
 end
