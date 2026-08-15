@@ -29,17 +29,21 @@
     <% end %>
     <div class="mt-10"><p class="text-xs font-black uppercase tracking-[0.16em] text-stone-500">Manage the work</p><h2 class="mt-2 text-3xl font-black">Project workspace</h2><p class="mt-2 text-stone-600">Update milestones, deliverables, notes, and project resources below.</p></div>
 
-    <section class="internal-panel mt-6 border-2 border-stone-950 bg-white p-6" aria-labelledby="project-notes-heading" data-controller="note-selection">
-      <div><p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Project notepad</p><h2 id="project-notes-heading" class="mt-1 text-xl font-black">Notes for this project</h2></div>
+    <section class="internal-panel mt-6 border-2 border-orange-400 bg-orange-50 p-6" aria-labelledby="project-notes-heading" data-controller="note-selection">
+      <div>
+        <p class="text-xs font-black uppercase tracking-[0.15em] text-orange-700">AI milestone planning</p>
+        <h2 id="project-notes-heading" class="mt-1 text-2xl font-black">Turn your notes into milestones</h2>
+        <p class="mt-2 max-w-3xl text-sm leading-6 text-stone-600">Save ideas, tasks, and decisions as project notes. Select the notes you want to plan, and AI will turn their actionable work into milestone suggestions for you to review.</p>
+      </div>
       <%= form_with model: [@project, ProjectNote.new], class: "mt-4 grid gap-3", data: { turbo_frame: "project-workspace" } do |form| %>
-        <%= form.label :body, "Add a note", class: "text-sm font-bold text-stone-700" %>
-        <%= form.text_area :body, rows: 4, maxlength: 10_000, placeholder: "Ideas, decisions, links, or anything worth keeping with this project…", class: "w-full rounded-xl border border-stone-300 bg-stone-50 px-4 py-3 text-sm" %>
+        <%= form.label :body, "Add a project note", class: "text-sm font-bold text-stone-700" %>
+        <%= form.text_area :body, rows: 4, maxlength: 10_000, placeholder: "Add tasks, ideas, fixes, decisions, or next steps…", class: "w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm" %>
         <%= form.submit "Save note", class: "w-fit cursor-pointer rounded-full bg-stone-950 px-5 py-2.5 text-sm font-bold text-white" %>
       <% end %>
       <% if @project.project_notes.any? %>
         <% if @project.creator == current_user || @project.collaborator?(current_user) %>
-          <div class="mt-5 flex flex-col gap-3 rounded-2xl border-2 border-orange-400 bg-orange-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div><p class="font-black">Organize selected Notes</p><p class="mt-1 text-xs leading-5 text-stone-600">Select Notes below, then review the milestone proposal before applying it.</p></div>
+          <div class="mt-5 flex flex-col gap-3 rounded-2xl border-2 border-orange-500 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div><p class="font-black">Create milestones from selected notes</p><p class="mt-1 text-xs leading-5 text-stone-600">Choose notes below. AI will organize their action items into existing or new milestones, then show you a proposal before anything changes.</p></div>
             <%= form_with url: project_milestone_proposal_path(@project), id: "milestone-proposal-form", class: "flex shrink-0 flex-wrap items-center gap-3", data: { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } do |form| %>
               <% if @project.project_notes.many? %>
                 <label class="flex cursor-pointer items-center gap-2 text-sm font-black text-orange-800">
@@ -47,8 +51,8 @@
                   Select all
                 </label>
               <% end %>
-              <%= form.submit(@project.project_notes.one? ? "Generate from 1 Note" : "Select Notes to generate", class: "rounded-full bg-orange-600 px-4 py-2.5 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50", disabled: @project.project_notes.many?, data: { generation_form_target: "button", note_selection_target: "button" }) %>
-              <%= render "shared/generation_loading", title: "Organizing your project notes", message: "We’re reviewing your existing milestones and preparing suggested additions for you to approve." %>
+              <%= form.submit(@project.project_notes.one? ? "Create milestones from 1 note" : "Select notes to create milestones", class: "rounded-full bg-orange-600 px-4 py-2.5 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50", disabled: @project.project_notes.many?, data: { generation_form_target: "button", note_selection_target: "button" }) %>
+              <%= render "shared/generation_loading", title: "Turning notes into milestones", message: "AI is reviewing the selected notes and your existing milestones, then preparing suggestions for you to approve." %>
             <% end %>
           </div>
         <% end %>
@@ -85,26 +89,18 @@
           <% end %>
         </div>
       <% else %>
-        <p class="mt-5 border-t border-stone-200 pt-5 text-sm text-stone-500">No saved notes yet.</p>
+        <p class="mt-5 border-t border-orange-200 pt-5 text-sm text-stone-600">Add your first note above. Once it is saved, you can ask AI to turn it into milestone suggestions.</p>
       <% end %>
     </section>
 
     <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
       <div class="space-y-5" data-testid="project-main-column">
-        <% if @project.creator == current_user || @project.collaborator?(current_user) %>
+        <% if (@project.creator == current_user || @project.collaborator?(current_user)) && @project.milestones.none? %>
           <section class="internal-panel border-2 border-orange-400 bg-orange-50 p-6">
             <p class="text-xs font-black uppercase tracking-[0.15em] text-orange-700">AI milestone planning</p>
-            <% if @project.milestones.any? %>
-              <h2 class="mt-2 text-2xl font-black">Generate milestones whenever you need them</h2>
-              <%= form_with url: project_milestone_proposal_path(@project), class: "mt-4", data: { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } do |form| %>
-                <%= hidden_field_tag :source, "project" %>
-                <%= form.submit "Generate one new milestone", class: "cursor-pointer rounded-full bg-orange-600 px-5 py-2.5 text-sm font-black text-white", data: { generation_form_target: "button" } %>
-                <%= render "shared/generation_loading", title: "Creating another milestone", message: "We’re reviewing the existing project structure and preparing one new milestone for you to approve." %>
-              <% end %>
-            <% else %>
-              <% requirements_document = @project.resources.attachments.find { |attachment| attachment.blob.content_type == Project::MATERIAL_PDF_TYPE } %>
-              <h2 class="mt-2 text-2xl font-black">Build your first milestones</h2>
-              <% if requirements_document %>
+            <% requirements_document = @project.resources.attachments.find { |attachment| attachment.blob.content_type == Project::MATERIAL_PDF_TYPE } %>
+            <h2 class="mt-2 text-2xl font-black">Build your first milestones</h2>
+            <% if requirements_document %>
                 <div class="mt-4 flex items-center gap-3 rounded-2xl border-2 border-orange-500 bg-white px-4 py-3" data-testid="requirements-ready-callout">
                   <span class="grid size-10 shrink-0 place-items-center rounded-full bg-orange-600 text-2xl font-black text-white" aria-hidden="true">→</span>
                   <div class="min-w-0">
@@ -114,10 +110,9 @@
                 </div>
                 <p class="mt-3 text-sm leading-6 text-stone-600">Try AI generation to turn the uploaded requirements into a milestone plan you can review.</p>
                 <%= link_to "Generate milestones from requirements →", new_project_project_plan_path(@project), class: "mt-4 inline-flex rounded-full bg-orange-600 px-5 py-2.5 text-sm font-black text-white", data: { turbo_frame: "_top" } %>
-              <% else %>
+            <% else %>
                 <p class="mt-2 text-sm leading-6 text-stone-600">Use notes, requirements, or an uploaded PDF to create your starting project plan.</p>
                 <%= link_to "Generate milestones with AI", new_project_project_plan_path(@project), class: "mt-4 inline-flex rounded-full bg-orange-600 px-5 py-2.5 text-sm font-black text-white", data: { turbo_frame: "_top" } %>
-              <% end %>
             <% end %>
           </section>
         <% end %>

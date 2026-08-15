@@ -26,7 +26,7 @@ export default class extends Controller {
     }
     this.buttonTarget.disabled = selectedCount === 0
     this.buttonTarget.value = selectedCount === 0
-      ? "Select Notes to generate"
-      : `Generate from ${selectedCount} ${selectedCount === 1 ? "Note" : "Notes"}`
+      ? "Select notes to create milestones"
+      : `Create milestones from ${selectedCount} ${selectedCount === 1 ? "note" : "notes"}`
   }
 }

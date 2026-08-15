@@ -48,12 +48,12 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-milestone-item-sort-target='item'][data-item-id]", count: 2
     assert_select "button[draggable][aria-label^='Drag'][data-action*='dragstart->milestone-item-sort#dragstart']", count: 2
     assert_select "form[data-turbo-frame='project-workspace'] textarea[name='project_note[body]']"
-    assert_select "form[action='#{project_milestone_proposal_path(project)}']" do
-      assert_select "input[name='source'][value='project']"
-      assert_select "input[type='submit'][value='Generate one new milestone']"
-    end
+    assert_select "section[aria-labelledby='project-notes-heading']", text: /Turn your notes into milestones/
+    assert_select "body", text: /AI will turn their actionable work into milestone suggestions/
+    assert_select "input[name='source'][value='project']", count: 0
+    assert_select "input[type='submit'][value='Generate one new milestone']", count: 0
     assert_select "a[href='#{new_project_project_plan_path(project)}']", count: 0
-    assert_select "body", text: /Generate milestones whenever you need them/
+    assert_select "body", text: /Generate milestones whenever you need them/, count: 0
     assert_select "body", text: /Build your first milestones/, count: 0
     assert_select "[data-testid='project-main-column'] aside", text: /Optional build services/
     assert_select "[data-testid='project-main-column'] aside a[href='#{hire_path}']", text: /Explore build services/
@@ -70,8 +70,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "form[action='#{project_milestone_proposal_path(project)}']", count: 0
     assert_select "input[type='submit'][value='Generate one new milestone']", count: 0
-    assert_select "body", text: /Generate milestones whenever you need them/, count: 0
-    assert_select "body", text: /Ask AI for one new milestone based only on the project/, count: 0
+    assert_select "section[aria-labelledby='project-notes-heading']", text: /Turn your notes into milestones/
     assert_select "h2", text: "Build your first milestones"
     assert_select "a[href='#{new_project_project_plan_path(project)}']", text: "Generate milestones with AI"
   end
@@ -142,7 +141,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[data-controller~='note-selection']" do
       assert_select "[data-testid='saved-project-notes'] input[name='note_ids[]'][type='checkbox'][form='milestone-proposal-form']", count: 2
       assert_select "input[data-note-selection-target='all'][type='checkbox']", count: 1
-      assert_select "input[data-note-selection-target='button'][disabled][value='Select Notes to generate']", count: 1
+      assert_select "input[data-note-selection-target='button'][disabled][value='Select notes to create milestones']", count: 1
     end
     assert_operator response.body.index("project_note_body"), :<, response.body.index("saved-project-notes")
   end
