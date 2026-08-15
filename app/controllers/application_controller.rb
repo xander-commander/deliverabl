@@ -4,6 +4,7 @@ class ApplicationController < ActionController::Base
   before_action :configure_permitted_parameters, if: :devise_controller?
   before_action :expire_demo_session
   around_action :use_user_time_zone
+  helper_method :privacy_mode_enabled?
 
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
@@ -15,7 +16,7 @@ class ApplicationController < ActionController::Base
 
   def apply_privacy_mode
     surface = PrivacyMode.surface_for(controller_path, action_name)
-    return unless surface && PrivacyMode.enabled?
+    return unless surface && privacy_mode_enabled?
 
     case surface
     when :landing
@@ -25,6 +26,12 @@ class ApplicationController < ActionController::Base
     when :blank
       head :ok
     end
+  end
+
+  def privacy_mode_enabled?
+    return @privacy_mode_enabled if defined?(@privacy_mode_enabled)
+
+    @privacy_mode_enabled = PrivacyMode.enabled?
   end
 
   def expire_demo_session

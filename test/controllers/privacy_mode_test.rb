@@ -1,14 +1,15 @@
 require "test_helper"
 
 class PrivacyModeTest < ActionDispatch::IntegrationTest
-  test "landing page only identifies Deliverabl and links to login" do
+  test "landing page is unbranded and links to login" do
     with_privacy_mode do
       get root_url
 
       assert_response :success
-      assert_select "title", text: "Deliverabl"
-      assert_select "main", text: /\ADeliverabl\s+Login\z/
+      assert_select "title", text: "Login"
+      assert_select "main", text: /\ALogin\z/
       assert_select "a[href='#{new_user_session_path}']", text: "Login"
+      assert_no_match(/deliverabl/i, response.body)
       assert_select "nav, footer", count: 0
       assert_select "meta[name='description']", count: 0
     end
@@ -22,6 +23,8 @@ class PrivacyModeTest < ActionDispatch::IntegrationTest
       assert_select "form[action='#{user_session_path}']"
       assert_select "input[name='user[email]']"
       assert_select "input[name='user[password]']"
+      assert_select "title", text: "Login"
+      assert_no_match(/deliverabl/i, response.body)
       assert_select "nav, footer", count: 0
       assert_select "a[href='#{new_user_registration_path}']", count: 0
       assert_select "meta[name='description']", count: 0
@@ -33,6 +36,39 @@ class PrivacyModeTest < ActionDispatch::IntegrationTest
       assert_redirected_to dashboard_url
       follow_redirect!
       assert_response :success
+    end
+  end
+
+  test "signed-in dashboard and project tracker stay unbranded" do
+    with_privacy_mode do
+      sign_in users(:one)
+
+      get dashboard_url
+      assert_response :success
+      assert_select "title", text: "Dashboard"
+      assert_select ".wordmark", count: 0
+      assert_select "link[rel='icon'], link[rel='apple-touch-icon']", count: 0
+      assert_no_match(/\bdeliverabl\b/i, response.body)
+
+      project = projects(:public_website)
+      get client_project_url(project.share_token)
+      assert_response :success
+      assert_select "title", text: "#{project.name} status"
+      assert_select ".wordmark", count: 0
+      assert_no_match(/\bdeliverabl\b/i, response.body)
+    end
+  end
+
+  test "admin dashboard stays unbranded" do
+    with_privacy_mode do
+      sign_in users(:admin)
+
+      get admin_root_url
+      assert_response :success
+      assert_select "title", text: "Admin"
+      assert_select ".wordmark", count: 0
+      assert_select "main > p", text: "Admin"
+      assert_no_match(/\bdeliverabl\b/i, response.body)
     end
   end
 

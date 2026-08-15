@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <title><%= content_for(:title) || "Deliverabl" %></title>
+    <title><%= content_for(:title) || "Login" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
@@ -10,7 +10,6 @@
       body { margin: 0; color: #1c1917; font-family: ui-sans-serif, system-ui, sans-serif; }
       main { display: grid; min-height: 100vh; place-items: center; padding: 1.5rem; }
       .privacy-mode-stack { display: grid; gap: 1.25rem; width: min(100%, 22rem); text-align: center; }
-      .privacy-mode-brand { color: inherit; font-size: 2rem; font-weight: 800; letter-spacing: -0.04em; text-decoration: none; }
       .privacy-mode-login { color: inherit; font-weight: 700; text-underline-offset: 0.25rem; }
       .privacy-mode-form { display: grid; gap: 1rem; text-align: left; }
       .privacy-mode-form label { display: grid; gap: 0.4rem; font-size: 0.875rem; font-weight: 700; }

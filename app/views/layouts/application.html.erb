@@ -1,12 +1,15 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title><%= content_for(:title) || "deliverabl" %></title>
+    <% page_title = content_for(:title).presence || "deliverabl" %>
+    <title><%= privacy_mode_enabled? ? page_title.sub(/\s*\|\s*deliverabl(?: admin)?\z/i, "") : page_title %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="description" content="deliverabl gives individuals a private project workspace and invited clients a simple, sign-in-protected project view with optional milestone comments and email updates.">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="deliverabl">
     <meta name="mobile-web-app-capable" content="yes">
+    <% unless privacy_mode_enabled? %>
+      <meta name="description" content="deliverabl gives individuals a private project workspace and invited clients a simple, sign-in-protected project view with optional milestone comments and email updates.">
+      <meta name="application-name" content="deliverabl">
+    <% end %>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
@@ -16,8 +19,10 @@
     <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
 
 
-    <link rel="icon" href="/favicon.ico?v=3" sizes="any">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+    <% unless privacy_mode_enabled? %>
+      <link rel="icon" href="/favicon.ico?v=3" sizes="any">
+      <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+    <% end %>
 
     <%# Includes all stylesheet files in app/assets/stylesheets %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
