@@ -5,13 +5,13 @@
   <main class="mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
     <%= link_to "← Back to project", friendly_project_path(@project.creator.username, @project.slug), class: "internal-text-link text-sm font-black" %>
     <p class="mt-7 text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Review milestone proposal</p>
-    <h1 class="mt-3 text-4xl font-black tracking-tight"><%= additional_milestone ? "Add one new milestone" : "Organize your saved notes" %></h1>
-    <p class="mt-3 leading-7 text-stone-600"><%= additional_milestone ? "Review and edit this suggestion before adding it. Your existing milestones and requirements stay untouched." : "Review every suggestion before applying it. Your original notes will stay exactly where they are." %></p>
+    <h1 class="mt-3 text-4xl font-black tracking-tight"><%= additional_milestone ? "Add one new milestone" : "Organize your selected sources" %></h1>
+    <p class="mt-3 leading-7 text-stone-600"><%= additional_milestone ? "Review and edit this suggestion before adding it. Your existing milestones and requirements stay untouched." : "Review every suggestion before applying it. Your original notes and documents stay exactly where they are." %></p>
 
     <% if !additional_milestone && @proposal.fetch(:already_represented, []).any? %>
       <section class="internal-panel mt-8 border-2 border-lime-700 bg-lime-50 p-5 sm:p-7">
         <p class="text-xs font-black uppercase tracking-[0.14em] text-lime-800">Already on your plan</p>
-        <p class="mt-2 text-sm leading-6 text-stone-600">These selected Note items are already covered, so they will not be added again.</p>
+        <p class="mt-2 text-sm leading-6 text-stone-600">These selected source items are already covered, so they will not be added again.</p>
         <ul class="mt-4 grid gap-3">
           <% @proposal[:already_represented].each do |mapping| %>
             <li class="rounded-xl border border-lime-300 bg-white px-4 py-3">
@@ -57,7 +57,7 @@
 
       <div class="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <%= link_to "Reject proposal", friendly_project_path(@project.creator.username, @project.slug), class: "internal-secondary-action border-2 border-stone-950 bg-white px-6 py-3 text-center font-black" %>
-        <%= form.submit(additional_milestone ? "Add milestone" : "Apply proposal", class: "internal-primary-action cursor-pointer px-6 py-3 font-black text-white") %>
+        <%= form.submit(additional_milestone ? "Add milestone" : "Apply proposal", class: "proposal-apply-action internal-primary-action cursor-pointer px-6 py-3 font-black text-white") %>
       </div>
     <% end %>
   </main>

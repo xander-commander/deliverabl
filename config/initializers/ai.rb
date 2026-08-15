@@ -10,7 +10,7 @@ Rails.application.config.x.ai.client_factory = lambda do |feature: nil|
 end
 Rails.application.config.x.ai.limits = {
   standard: {
-    per_day: 10,
+    per_day: Rails.env.development? ? 50 : 10,
     per_month: 50
   }
 }.freeze

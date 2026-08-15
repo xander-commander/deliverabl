@@ -18,6 +18,27 @@ class MilestonesControllerTest < ActionDispatch::IntegrationTest
     assert_equal milestone, project.project_activities.find_by(trackable: milestone).trackable
   end
 
+  test "video links are added only after a milestone is created" do
+    sign_in users(:one)
+    project = projects(:public_website)
+
+    get friendly_project_url(project.creator.username, project.slug)
+
+    assert_select "form[action='#{project_milestones_path(project)}'] input[name='milestone[video_url]']", count: 0
+    assert_select "form[action='#{project_milestone_path(project, milestones(:authentication))}'] input[name='milestone[video_url]']", count: 1
+
+    post project_milestones_url(project), params: {
+      milestone: { name: "Video later", video_url: "https://example.com/too-early" }
+    }
+    milestone = project.milestones.find_by!(name: "Video later")
+    assert_nil milestone.video_url
+
+    patch project_milestone_url(project, milestone), params: {
+      milestone: { video_url: "https://example.com/walkthrough" }
+    }
+    assert_equal "https://example.com/walkthrough", milestone.reload.video_url
+  end
+
   test "co-op collaborator actions are attributed beside milestones and deliverables" do
     project = users(:one).projects.create!(name: "Shared launch", client_name: "Launch team", project_kind: :coop_project)
     project.project_memberships.create!(user: users(:two), email: users(:two).email, role: :collaborator)

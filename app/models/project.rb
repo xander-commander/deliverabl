@@ -2,10 +2,12 @@ class Project < ApplicationRecord
   GIG_PLATFORMS = [ "Upwork", "Fiverr", "Toptal", "Freelancer.com", "Contra", "Other" ].freeze
   MATERIAL_IMAGE_TYPES = %w[image/jpeg image/png image/webp].freeze
   MATERIAL_PDF_TYPE = "application/pdf"
+  MATERIAL_CSV_TYPES = %w[text/csv application/csv].freeze
+  MATERIAL_DOCUMENT_TYPES = ([ MATERIAL_PDF_TYPE ] + MATERIAL_CSV_TYPES).freeze
   MATERIAL_VIDEO_TYPES = %w[video/mp4 video/webm video/quicktime].freeze
   MATERIAL_MAX_SIZE = 10.megabytes
   MATERIAL_MAX_IMAGES = 5
-  MATERIAL_MAX_PDFS = 1
+  MATERIAL_MAX_DOCUMENTS = 10
 
   belongs_to :creator, class_name: "User", inverse_of: :projects
   has_many :milestones, -> { order(:position, :created_at) }, dependent: :destroy, inverse_of: :project
@@ -110,6 +112,10 @@ class Project < ApplicationRecord
     return ActiveStorage::Attachment.none unless persisted?
 
     ActiveStorage::Attachment.where(record_type: self.class.base_class.name, record_id: id, name: "resources").includes(:blob)
+  end
+
+  def self.supported_document?(attachment)
+    MATERIAL_DOCUMENT_TYPES.include?(attachment.blob.content_type) || attachment.filename.extension_without_delimiter.to_s.casecmp?("csv")
   end
 
   def client_authorized?(user)
@@ -295,20 +301,20 @@ class Project < ApplicationRecord
 
   def resources_are_supported
     images = resources.count { |resource| MATERIAL_IMAGE_TYPES.include?(resource.content_type) }
-    pdfs = resources.count { |resource| resource.content_type == MATERIAL_PDF_TYPE }
+    documents = resources.count { |resource| self.class.supported_document?(resource) }
 
     resources.each do |resource|
-      unless MATERIAL_IMAGE_TYPES.include?(resource.content_type) || resource.content_type == MATERIAL_PDF_TYPE
+      unless MATERIAL_IMAGE_TYPES.include?(resource.content_type) || self.class.supported_document?(resource)
         message = resource.filename.extension_without_delimiter.to_s.casecmp?("docx") ?
           "must be a PDF. Convert your Word document to PDF, then try again." :
-          "must be a JPEG, PNG, WebP, or PDF"
+          "must be a JPEG, PNG, WebP, or PDF, or a CSV"
         errors.add(:resources, message)
       end
       errors.add(:resources, "must be 10 MB or smaller") if resource.byte_size > MATERIAL_MAX_SIZE
     end
 
     errors.add(:resources, "can include at most 5 images per project") if images > MATERIAL_MAX_IMAGES
-    errors.add(:resources, "can include at most 1 PDF per project") if pdfs > MATERIAL_MAX_PDFS
+    errors.add(:resources, "can include at most #{MATERIAL_MAX_DOCUMENTS} PDF or CSV documents per project") if documents > MATERIAL_MAX_DOCUMENTS
   end
   def portfolio_requires_completed_project
     errors.add(:show_on_portfolio, "is only available for completed projects") if show_on_portfolio? && !complete?

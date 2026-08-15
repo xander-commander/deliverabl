@@ -29,30 +29,56 @@
     <% end %>
     <div class="mt-10"><p class="text-xs font-black uppercase tracking-[0.16em] text-stone-500">Manage the work</p><h2 class="mt-2 text-3xl font-black">Project workspace</h2><p class="mt-2 text-stone-600">Update milestones, deliverables, notes, and project resources below.</p></div>
 
-    <section class="internal-panel mt-6 border-2 border-orange-400 bg-orange-50 p-6" aria-labelledby="project-notes-heading" data-controller="note-selection">
+    <% planning_documents = @project.persisted_resource_attachments.select { |attachment| Project.supported_document?(attachment) } %>
+    <% planning_source_count = @project.project_notes.size + planning_documents.size %>
+    <details class="internal-panel group mt-6 border-2 border-orange-400 bg-orange-50 p-6" aria-labelledby="project-notes-heading" data-controller="note-selection" data-testid="milestone-planning-disclosure">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-5 outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
+        <h2 id="project-notes-heading" class="min-w-0"><span class="block text-xs font-black uppercase tracking-[0.15em] text-orange-700">AI milestone planning</span><span class="mt-1 block font-sans text-2xl font-normal">Click here to turn your notes into milestones — or use documents</span></h2>
+        <span class="grid size-10 shrink-0 place-items-center border-2 border-stone-950 bg-white text-xl font-black text-stone-700 transition group-open:rotate-180" aria-hidden="true">⌄</span>
+      </summary>
       <div>
-        <p class="text-xs font-black uppercase tracking-[0.15em] text-orange-700">AI milestone planning</p>
-        <h2 id="project-notes-heading" class="mt-1 text-2xl font-black">Turn your notes into milestones</h2>
-        <p class="mt-2 max-w-3xl text-sm leading-6 text-stone-600">Save ideas, tasks, and decisions as project notes. Select the notes you want to plan, and AI will turn their actionable work into milestone suggestions for you to review.</p>
+        <p class="mt-2 max-w-3xl text-sm leading-6 text-stone-600">Save ideas, tasks, and decisions as notes, or use uploaded documents. Select one source or combine several, and we’ll turn their actionable work into milestone suggestions for you to review. Supported documents: PDF and CSV.</p>
       </div>
       <%= form_with model: [@project, ProjectNote.new], class: "mt-4 grid gap-3", data: { turbo_frame: "project-workspace" } do |form| %>
         <%= form.label :body, "Add a project note", class: "text-sm font-bold text-stone-700" %>
         <%= form.text_area :body, rows: 4, maxlength: 10_000, placeholder: "Add tasks, ideas, fixes, decisions, or next steps…", class: "w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm" %>
         <%= form.submit "Save note", class: "w-fit cursor-pointer rounded-full bg-stone-950 px-5 py-2.5 text-sm font-bold text-white" %>
       <% end %>
-      <% if @project.project_notes.any? %>
+      <% if planning_source_count.positive? %>
         <% if @project.creator == current_user || @project.collaborator?(current_user) %>
           <div class="mt-5 flex flex-col gap-3 rounded-2xl border-2 border-orange-500 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div><p class="font-black">Create milestones from selected notes</p><p class="mt-1 text-xs leading-5 text-stone-600">Choose notes below. AI will organize their action items into existing or new milestones, then show you a proposal before anything changes.</p></div>
+            <div><p class="font-black">Create milestones from selected sources</p><p class="mt-1 text-sm leading-6 text-stone-600">Choose one note or document, or select multiple. We’ll organize the actionable work into existing or new milestones before anything changes.</p></div>
             <%= form_with url: project_milestone_proposal_path(@project), id: "milestone-proposal-form", class: "flex shrink-0 flex-wrap items-center gap-3", data: { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } do |form| %>
-              <% if @project.project_notes.many? %>
+              <% if planning_source_count > 1 %>
                 <label class="flex cursor-pointer items-center gap-2 text-sm font-black text-orange-800">
                   <%= check_box_tag nil, nil, false, class: "size-4 accent-orange-600", data: { note_selection_target: "all", action: "note-selection#toggleAll" } %>
                   Select all
                 </label>
               <% end %>
-              <%= form.submit(@project.project_notes.one? ? "Create milestones from 1 note" : "Select notes to create milestones", class: "rounded-full bg-orange-600 px-4 py-2.5 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50", disabled: @project.project_notes.many?, data: { generation_form_target: "button", note_selection_target: "button" }) %>
-              <%= render "shared/generation_loading", title: "Turning notes into milestones", message: "AI is reviewing the selected notes and your existing milestones, then preparing suggestions for you to approve." %>
+              <% initial_button_label = if planning_source_count == 1
+                planning_documents.one? ? "Create milestones from 1 document" : "Create milestones from 1 note"
+              elsif planning_documents.empty?
+                "Select notes to create milestones"
+              else
+                "Select notes or documents"
+              end %>
+              <%= form.submit initial_button_label, class: "milestone-source-submit rounded-full bg-orange-600 px-4 py-2.5 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50", disabled: planning_source_count > 1, data: { generation_form_target: "button", note_selection_target: "button" } %>
+              <%= render "shared/generation_loading", title: "Turning sources into milestones", message: "AI is reviewing the selected notes and documents with your existing milestones, then preparing suggestions for you to approve." %>
+            <% end %>
+          </div>
+        <% end %>
+        <% if planning_documents.any? %>
+          <div class="mt-6 grid gap-3 border-t border-orange-200 pt-6" data-testid="milestone-source-documents">
+            <div><p class="text-sm font-black">Project documents</p><p class="mt-1 text-xs text-stone-600">Supported for milestone planning: PDF and CSV.</p></div>
+            <% planning_documents.each do |document| %>
+              <label class="flex cursor-pointer flex-wrap items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 has-[:checked]:ring-4 has-[:checked]:ring-blue-200 sm:flex-nowrap">
+                <% if @project.creator == current_user || @project.collaborator?(current_user) %>
+                  <%= check_box_tag "document_ids[]", document.id, planning_source_count == 1, id: "proposal_document_#{document.id}", form: "milestone-proposal-form", class: "size-4 shrink-0 accent-orange-600", data: { note_selection_target: "note", source_kind: "document", action: "note-selection#update" } %>
+                <% end %>
+                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-700 text-xs font-black text-white"><%= document.filename.extension_without_delimiter.to_s.upcase %></span>
+                <span class="min-w-0 flex-1"><span class="block truncate text-sm font-black"><%= document.filename %></span><span class="mt-1 block text-xs text-blue-800">Ready to use for milestone planning</span></span>
+                <% if @used_milestone_document_ids.include?(document.id) %><span class="ml-auto shrink-0 border border-emerald-700 bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-800" data-testid="used-milestone-source">✓ Already used to generate milestones</span><% end %>
+              </label>
             <% end %>
           </div>
         <% end %>
@@ -61,9 +87,9 @@
             <article class="rounded-2xl border border-amber-200 bg-amber-50 p-4" data-testid="saved-project-note" data-controller="dialog">
               <div class="flex items-start gap-3">
                 <% if @project.creator == current_user || @project.collaborator?(current_user) %>
-                  <%= check_box_tag "note_ids[]", note.id, @project.project_notes.one?, id: "proposal_note_#{note.id}", form: "milestone-proposal-form", class: "mt-0.5 size-4 shrink-0 accent-orange-600", aria: { label: "Select Note from #{note.created_at.in_time_zone.strftime('%B %-d, %Y')}" }, data: { note_selection_target: "note", action: "note-selection#update" } %>
+                  <%= check_box_tag "note_ids[]", note.id, planning_source_count == 1, id: "proposal_note_#{note.id}", form: "milestone-proposal-form", class: "mt-0.5 size-4 shrink-0 accent-orange-600", aria: { label: "Select Note from #{note.created_at.in_time_zone.strftime('%B %-d, %Y')}" }, data: { note_selection_target: "note", source_kind: "note", action: "note-selection#update" } %>
                 <% end %>
-                <div class="min-w-0 flex-1"><div class="flex items-start justify-between gap-3"><div><p class="text-xs font-black uppercase tracking-[0.14em] text-amber-800"><%= note.user.display_name %></p><p class="mt-1 text-xs font-bold text-amber-700"><%= note.created_at.in_time_zone.strftime("%B %-d, %Y at %-I:%M %p %Z") %></p></div><button type="button" class="text-xs font-bold text-red-600 hover:underline" data-action="dialog#open">Delete</button></div>
+                <div class="min-w-0 flex-1"><div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-black uppercase tracking-[0.14em] text-amber-800"><%= note.user.display_name %></p><p class="mt-1 text-xs font-bold text-amber-700"><%= note.created_at.in_time_zone.strftime("%B %-d, %Y at %-I:%M %p %Z") %></p></div><div class="flex flex-wrap items-center justify-end gap-2"><% if @used_milestone_note_ids.include?(note.id) %><span class="border border-emerald-700 bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-800" data-testid="used-milestone-source">✓ Already used to generate milestones</span><% end %><button type="button" class="text-xs font-bold text-red-600 hover:underline" data-action="dialog#open">Delete</button></div></div>
               <details class="group mt-3" data-testid="saved-project-note-details">
                 <summary class="cursor-pointer list-none rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-amber-300">
                   <span class="line-clamp-1 whitespace-pre-wrap text-sm leading-6 text-stone-800 group-open:hidden"><%= note.body %></span>
@@ -89,68 +115,57 @@
           <% end %>
         </div>
       <% else %>
-        <p class="mt-5 border-t border-orange-200 pt-5 text-sm text-stone-600">Add your first note above. Once it is saved, you can ask AI to turn it into milestone suggestions.</p>
+        <p class="mt-5 border-t border-orange-200 pt-5 text-sm text-stone-600">Add a note above or upload a PDF/CSV in Project resources. Then you can ask AI to turn it into milestone suggestions.</p>
       <% end %>
-    </section>
+    </details>
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
-      <div class="space-y-5" data-testid="project-main-column">
+    <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div class="min-w-0 space-y-5" data-testid="project-main-column">
         <% if (@project.creator == current_user || @project.collaborator?(current_user)) && @project.milestones.none? %>
           <section class="internal-panel border-2 border-orange-400 bg-orange-50 p-6">
             <p class="text-xs font-black uppercase tracking-[0.15em] text-orange-700">AI milestone planning</p>
-            <% requirements_document = @project.resources.attachments.find { |attachment| attachment.blob.content_type == Project::MATERIAL_PDF_TYPE } %>
+            <% requirements_documents = @project.persisted_resource_attachments.select { |attachment| Project.supported_document?(attachment) } %>
             <h2 class="mt-2 text-2xl font-black">Build your first milestones</h2>
-            <% if requirements_document %>
+            <% if requirements_documents.any? %>
                 <div class="mt-4 flex items-center gap-3 rounded-2xl border-2 border-orange-500 bg-white px-4 py-3" data-testid="requirements-ready-callout">
                   <span class="grid size-10 shrink-0 place-items-center rounded-full bg-orange-600 text-2xl font-black text-white" aria-hidden="true">→</span>
                   <div class="min-w-0">
                     <p class="font-black text-orange-800">Your requirements are ready</p>
-                    <p class="mt-0.5 truncate text-xs font-bold text-stone-600"><%= requirements_document.filename %></p>
+                    <p class="mt-0.5 truncate text-xs font-bold text-stone-600"><%= requirements_documents.map { |document| document.filename.to_s }.to_sentence %></p>
                   </div>
                 </div>
-                <p class="mt-3 text-sm leading-6 text-stone-600">Try AI generation to turn the uploaded requirements into a milestone plan you can review.</p>
+                <p class="mt-3 text-sm leading-6 text-stone-600">Choose one document or combine several to generate a milestone plan you can review.</p>
                 <%= link_to "Generate milestones from requirements →", new_project_project_plan_path(@project), class: "mt-4 inline-flex rounded-full bg-orange-600 px-5 py-2.5 text-sm font-black text-white", data: { turbo_frame: "_top" } %>
             <% else %>
-                <p class="mt-2 text-sm leading-6 text-stone-600">Use notes, requirements, or an uploaded PDF to create your starting project plan.</p>
+                <p class="mt-2 text-sm leading-6 text-stone-600">Use notes, requirements, or uploaded PDF and CSV documents to create your starting project plan.</p>
                 <%= link_to "Generate milestones with AI", new_project_project_plan_path(@project), class: "mt-4 inline-flex rounded-full bg-orange-600 px-5 py-2.5 text-sm font-black text-white", data: { turbo_frame: "_top" } %>
             <% end %>
           </section>
         <% end %>
         <% @project.milestones.each_with_index do |milestone, index| %>
           <% status_classes = { "completed" => "border-stone-950 bg-white", "current" => "border-blue-600 bg-blue-100", "upcoming" => "border-stone-200 bg-white" } %>
-          <div class="relative pl-12" data-testid="milestone-order-wrapper">
+          <div class="relative min-w-0 pl-12" data-testid="milestone-order-wrapper">
             <div class="absolute left-0 top-5 flex flex-col gap-1" aria-label="Reorder <%= milestone.name %>">
               <%= button_to "↑", move_project_milestone_path(@project, milestone), method: :patch, params: { direction: "up" }, disabled: index.zero?, class: "grid size-9 place-items-center rounded-full border-2 border-stone-950 bg-white text-base font-black hover:bg-stone-100 disabled:cursor-not-allowed disabled:border-stone-300 disabled:text-stone-300", aria: { label: "Move #{milestone.name} up" } %>
               <%= button_to "↓", move_project_milestone_path(@project, milestone), method: :patch, params: { direction: "down" }, disabled: index == @project.milestones.length - 1, class: "grid size-9 place-items-center rounded-full border-2 border-stone-950 bg-white text-base font-black hover:bg-stone-100 disabled:cursor-not-allowed disabled:border-stone-300 disabled:text-stone-300", aria: { label: "Move #{milestone.name} down" } %>
             </div>
-            <details id="milestone-<%= milestone.id %>" class="internal-milestone group overflow-hidden border-2 <%= status_classes.fetch(milestone.status) %>" data-testid="creator-milestone" data-workspace-milestone="<%= milestone.id %>" <%= "open" if milestone.current? || params[:open_milestone].to_i == milestone.id %>>
+            <details id="milestone-<%= milestone.id %>" class="internal-milestone group min-w-0 overflow-hidden border-2 <%= status_classes.fetch(milestone.status) %>" data-testid="creator-milestone" data-workspace-milestone="<%= milestone.id %>" <%= "open" if params[:open_milestone].to_i == milestone.id %>>
             <summary class="flex cursor-pointer list-none items-center justify-between gap-5 p-6 transition hover:bg-white/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200 sm:p-7">
-              <div class="min-w-0"><p class="text-sm font-black uppercase tracking-[0.14em] <%= milestone.current? ? "text-orange-700" : milestone.completed? ? "text-stone-950" : "text-stone-500" %>">Milestone <%= index + 1 %> · <%= milestone.status %></p><h2 class="mt-2 truncate text-2xl font-black"><%= milestone.name %></h2></div>
+              <div class="min-w-0"><p class="text-sm font-black uppercase tracking-[0.14em] <%= milestone.current? ? "text-orange-700" : milestone.completed? ? "text-stone-950" : "text-stone-500" %>">Milestone <%= index + 1 %> · <%= milestone.status %></p><h2 class="mt-2 truncate text-xl font-semibold"><%= milestone.name %></h2><%= render "projects/activity_attribution", project: @project, trackable: milestone %></div>
               <div class="flex shrink-0 items-center gap-3"><span class="hidden rounded-full bg-white/80 px-3 py-1.5 text-xs font-black text-stone-600 sm:inline"><%= milestone.milestone_items.count(&:completed?) %>/<%= milestone.milestone_items.size %> done</span><span class="grid size-10 place-items-center rounded-full bg-white text-xl font-black text-stone-500 shadow-sm transition group-open:rotate-180">⌄</span></div>
             </summary>
             <div class="border-t border-black/5">
-            <header class="flex flex-col gap-5 border-b border-black/5 p-6 sm:flex-row sm:items-start sm:justify-between">
-              <div class="flex gap-4">
-                <span class="grid size-11 shrink-0 place-items-center rounded-full <%= milestone.completed? ? "bg-stone-950 text-white" : milestone.current? ? "bg-orange-600 text-white" : "bg-stone-200 text-stone-500" %> font-black"><%= milestone.completed? ? "✓" : "M#{index + 1}" %></span>
-                <div>
-                  <p class="text-xs font-bold uppercase tracking-[0.15em] <%= milestone.current? ? "text-orange-700" : milestone.completed? ? "text-stone-950" : "text-stone-500" %>">Milestone <%= index + 1 %> · <%= milestone.status %></p>
-                  <h2 class="mt-1 text-2xl font-black"><%= milestone.name %></h2>
-                  <%= render "projects/activity_attribution", project: @project, trackable: milestone %>
-                </div>
-              </div>
-              <div class="shrink-0">
-                <% if milestone.completed? %>
-                  <%= button_to "Reopen milestone", project_milestone_path(@project, milestone), method: :patch, params: { milestone: { status: :current } }, class: "rounded-full border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-stone-600" %>
-                <% else %>
-                  <%= button_to "Mark milestone complete", project_milestone_path(@project, milestone), method: :patch, params: { milestone: { status: :completed } }, class: "rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500" %>
-                <% end %>
-              </div>
-            </header>
-
-            <section class="bg-white/60 p-6" aria-labelledby="milestone-<%= milestone.id %>-deliverables">
-              <div class="flex items-center justify-between gap-4">
+            <section class="milestone-workspace-detail bg-white/60 p-6" aria-labelledby="milestone-<%= milestone.id %>-deliverables">
+              <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div><p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Work checklist</p><h3 id="milestone-<%= milestone.id %>-deliverables" class="mt-1 text-lg font-black">Milestone Items / Deliverables</h3></div>
-                <span class="rounded-full bg-stone-100 px-3 py-1.5 text-xs font-bold text-stone-500"><%= milestone.milestone_items.count(&:completed?) %>/<%= milestone.milestone_items.size %> done</span>
+                <div class="flex shrink-0 flex-wrap items-center gap-3">
+                  <span class="rounded-full bg-stone-100 px-3 py-1.5 text-xs font-bold text-stone-500"><%= milestone.milestone_items.count(&:completed?) %>/<%= milestone.milestone_items.size %> done</span>
+                  <% if milestone.completed? %>
+                    <%= button_to "Reopen milestone", project_milestone_path(@project, milestone), method: :patch, params: { milestone: { status: :current } }, class: "rounded-full border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-stone-600" %>
+                  <% else %>
+                    <%= button_to "Mark milestone complete", project_milestone_path(@project, milestone), method: :patch, params: { milestone: { status: :completed } }, class: "rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500" %>
+                  <% end %>
+                </div>
               </div>
 
               <% if milestone.milestone_items.any? %><div class="mt-3 flex flex-wrap gap-2"><%= button_to "Check all", bulk_update_project_milestone_milestone_items_path(@project, milestone), method: :patch, params: { completed: true }, class: "rounded-full border border-emerald-700 bg-white px-3 py-1.5 text-xs font-black text-emerald-700" %><%= button_to "Uncheck all", bulk_update_project_milestone_milestone_items_path(@project, milestone), method: :patch, params: { completed: false }, class: "rounded-full border border-stone-400 bg-white px-3 py-1.5 text-xs font-black text-stone-600" %></div><% end %>
@@ -158,14 +173,20 @@
 
               <div class="mt-4 space-y-2" data-controller="milestone-item-sort" data-milestone-item-sort-url-value="<%= reorder_project_milestone_milestone_items_path(@project, milestone) %>" data-action="dragover->milestone-item-sort#dragover drop->milestone-item-sort#drop">
                 <% milestone.milestone_items.each do |item| %>
-                  <div class="rounded-xl border transition <%= item.completed? ? "border-emerald-200 bg-emerald-100" : "border-stone-200 bg-white" %>" data-milestone-item-sort-target="item" data-item-id="<%= item.id %>">
+                  <div class="milestone-item-disclosure min-w-0 rounded-xl border transition <%= item.completed? ? "border-emerald-200 bg-emerald-100" : "border-stone-200 bg-white" %>" data-controller="milestone-item-disclosure" data-action="click->milestone-item-disclosure#toggleFromRow" data-milestone-item-sort-target="item" data-item-id="<%= item.id %>">
                     <div class="flex items-center gap-3 px-4 py-3">
                       <button type="button" draggable="<%= milestone.milestone_items.many? %>" <%= "disabled" unless milestone.milestone_items.many? %> class="cursor-grab touch-none select-none text-lg font-black tracking-[-0.3em] text-stone-400 hover:text-stone-700 active:cursor-grabbing disabled:cursor-default disabled:opacity-30" aria-label="Drag <%= item.name %> to reorder" title="Drag to reorder. You can also use the arrow keys." data-action="dragstart->milestone-item-sort#dragstart dragend->milestone-item-sort#dragend keydown->milestone-item-sort#keydown">⋮⋮</button>
                       <%= button_to project_milestone_milestone_item_path(@project, milestone, item), method: :patch, params: { milestone_item: { completed: !item.completed } }, class: "shrink-0", aria: { label: item.completed? ? "Mark #{item.name} incomplete" : "Mark #{item.name} complete" } do %><span class="grid size-6 place-items-center rounded-md border-2 <%= item.completed? ? "border-emerald-600 bg-emerald-600 text-white" : "border-stone-300 bg-white" %> text-xs font-black"><%= "✓" if item.completed? %></span><% end %>
-                      <div class="min-w-0 flex-1"><p class="truncate text-sm font-bold <%= item.completed? ? "text-emerald-900" : "text-stone-700" %>"><%= item.name %></p><%= render "projects/activity_attribution", project: @project, trackable: item %></div>
+                      <button type="button" class="flex min-w-0 flex-1 items-center justify-between gap-3 text-left" aria-expanded="false" aria-controls="milestone-item-<%= item.id %>-details" data-action="click->milestone-item-disclosure#toggle" data-milestone-item-disclosure-target="button">
+                        <span class="min-w-0"><span class="block truncate text-sm font-bold leading-6 <%= item.completed? ? "text-emerald-900" : "text-stone-700" %>" data-milestone-item-disclosure-target="text"><%= item.name %></span><span class="mt-1 block text-xs font-bold text-stone-500" data-milestone-item-disclosure-target="cue">View details</span></span>
+                        <span class="shrink-0 text-lg font-black text-stone-400 transition" aria-hidden="true" data-milestone-item-disclosure-target="icon">⌄</span>
+                      </button>
                       <% if item.completed? %><span class="rounded-full bg-emerald-600 px-2.5 py-1 text-[0.6rem] font-black uppercase tracking-wider text-white">Done</span><% end %>
                       <details class="relative"><summary class="cursor-pointer list-none rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-bold text-stone-600">Edit</summary><div class="absolute right-0 top-9 z-20 w-72 rounded-xl border border-stone-200 bg-white p-3 shadow-xl"><%= form_with model: [@project, milestone, item], class: "grid gap-2" do |form| %><%= form.text_field :name, required: true, class: "w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" %><%= form.submit "Save deliverable", class: "cursor-pointer rounded-full bg-stone-950 px-3 py-2 text-xs font-bold text-white" %><% end %></div></details>
                       <%= button_to "×", project_milestone_milestone_item_path(@project, milestone, item), method: :delete, class: "text-lg text-stone-400 hover:text-red-600", aria: { label: "Delete #{item.name}" } %>
+                    </div>
+                    <div id="milestone-item-<%= item.id %>-details" hidden data-milestone-item-disclosure-target="panel">
+                      <% if @project.latest_activity_for(item) %><div class="px-16 pb-3 pr-4"><%= render "projects/activity_attribution", project: @project, trackable: item %></div><% end %>
                     </div>
                   </div>
                 <% end %>
@@ -205,7 +226,6 @@
           <%= form_with model: [@project, Milestone.new], class: "mt-4 grid gap-3 sm:grid-cols-2" do |form| %>
             <%= form.text_field :name, required: true, placeholder: "Milestone name", class: "rounded-xl border border-stone-300 px-4 py-3" %>
             <%= form.date_field :due_date, class: "rounded-xl border border-stone-300 px-4 py-3" %>
-            <%= form.url_field :video_url, placeholder: "Video link (optional, e.g. YouTube)", class: "rounded-xl border border-stone-300 px-4 py-3 sm:col-span-2" %>
             <%= form.submit "+ Add milestone", class: "cursor-pointer rounded-full bg-stone-950 px-5 py-3 font-bold text-white sm:w-fit" %>
           <% end %>
         </section>
@@ -213,7 +233,7 @@
         <%= render "shared/hire_cta", subtle: true unless @project.opportunity? || @project.source_application.present? %>
       </div>
 
-      <aside class="space-y-5">
+      <aside class="min-w-0 space-y-5">
         <% if @project.opportunity? %>
           <section class="internal-side-panel border-2 border-orange-600 bg-orange-50 p-5" aria-labelledby="participants-heading"><p class="text-xs font-black uppercase tracking-wider text-orange-700"><%= @project.job_posting? ? "Applicants" : "Participants" %></p><h2 id="participants-heading" class="mt-1 text-lg font-black"><%= pluralize(@project.project_applications.size, @project.job_posting? ? "applicant" : "participant") %></h2><%= link_to "Open participant link ↗", client_project_path(@project.share_token), target: "_blank", rel: "noopener", class: "mt-3 block break-all text-sm font-black text-orange-700 hover:underline" %><p class="mt-2 text-xs text-stone-500">Share this link on LinkedIn, X, an LMS, or a job board.</p><% if @project.project_applications.any? %><div class="mt-4 grid gap-3"><% @project.project_applications.includes(:user, :participant_project).each do |application| %><article class="border border-orange-200 bg-white p-3"><div class="flex items-start justify-between gap-2"><div><p class="font-black"><%= application.user.full_name %></p><p class="text-xs text-stone-500"><%= application.user.email %></p></div><span class="rounded-full <%= application.completed? ? "bg-emerald-100 text-emerald-800" : "bg-stone-100 text-stone-600" %> px-2 py-1 text-[0.65rem] font-black uppercase"><%= application.status.humanize %></span></div><p class="mt-3 text-sm font-bold"><%= application.participant_project.progress_percentage %>% complete</p><div class="mt-1 h-1.5 overflow-hidden rounded-full bg-stone-100"><div class="h-full bg-orange-600" style="width: <%= application.participant_project.progress_percentage %>%"></div></div><div class="mt-3 flex gap-3"><%= link_to "View project", friendly_project_path(application.user.username, application.participant_project.slug), class: "text-xs font-black text-orange-700 hover:underline" %><% if application.resume.attached? %><%= link_to "Resume ↗", rails_blob_path(application.resume, disposition: "attachment"), class: "text-xs font-black text-stone-600 hover:underline" %><% end %></div></article><% end %></div><% end %></section>
         <% end %>
@@ -254,9 +274,9 @@
             </div>
           <% end %>
           <% if current_user.demo_account? %><p class="mt-3 rounded-xl bg-stone-100 p-3 text-center text-xs font-bold text-stone-500">Uploads are disabled in the demo.</p><% else %><%= form_with model: @project, class: "mt-4", data: { turbo_frame: "project-workspace" } do |form| %>
-            <%= form.file_field :resources, multiple: true, accept: ".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf", class: "sr-only", onchange: "if (this.files.length) this.form.requestSubmit()" %>
+            <%= form.file_field :resources, multiple: true, accept: ".jpg,.jpeg,.png,.webp,.pdf,.csv,image/jpeg,image/png,image/webp,application/pdf,text/csv,application/csv", class: "sr-only", onchange: "if (this.files.length) this.form.requestSubmit()" %>
             <%= form.label :resources, "Upload project resources", class: "block cursor-pointer rounded-full bg-stone-950 px-4 py-2.5 text-center text-sm font-bold text-white hover:bg-orange-600" %>
-            <p class="mt-2 text-center text-xs leading-5 text-stone-500">Images and PDFs. Up to 5 images and 1 PDF, 10 MB each. Add hosted video links to the relevant milestone.</p>
+            <p class="mt-2 text-center text-xs leading-5 text-stone-500"><strong>Supported:</strong> JPEG, PNG, WebP, PDF, and CSV. Up to 5 images and <%= Project::MATERIAL_MAX_DOCUMENTS %> documents, 10 MB each. Add hosted video links to the relevant milestone.</p>
           <% end %><% end %>
         </section>
 
@@ -285,7 +305,7 @@
           </section>
         <% end %>
         <% end %>
-        <% else %><section class="internal-callout border-2 border-stone-950 p-5"><p class="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Private workspace</p><p class="mt-3 text-sm leading-6 text-stone-700">This is an individual project. Change its type in project settings to Co-op or Client when you are ready to invite someone.</p><%= link_to "Change project type", edit_project_path(@project, highlight: "project_type", anchor: "change-project-type"), class: "mt-4 inline-flex text-sm font-bold text-orange-700 hover:underline", data: { turbo_frame: "_top" } %></section><% end %>
+        <% else %><section class="private-workspace-callout internal-callout border-2 border-stone-950 p-5"><p class="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Private workspace</p><p class="mt-3 text-sm leading-6 text-stone-700">This is an individual project. Change its type in project settings to Co-op or Client when you are ready to invite someone.</p><%= link_to "Change project type", edit_project_path(@project, highlight: "project_type", anchor: "change-project-type"), class: "mt-4 inline-flex text-sm font-bold text-orange-700 hover:underline", data: { turbo_frame: "_top" } %></section><% end %>
 
         <% if @project.project_activities.any? %>
           <section class="internal-side-panel flex max-h-[28rem] flex-col overflow-hidden border-2 border-stone-950 bg-white" aria-labelledby="project-activity-heading" data-testid="project-activity-panel">

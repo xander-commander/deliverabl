@@ -91,6 +91,8 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /Xander|Xander M\.|independent SaaS founder|workflow I wanted/, count: 0
     assert_select "[data-testid='how-it-works']", text: /idea, co-op, client, or take-home.*applicant pool/m
     assert_select "section[aria-labelledby='keep-tools-heading']", text: /Keep the tools you already use.*Jira.*Linear.*GitHub.*No migration/m
+    assert_operator response.body.index("smart-help-heading"), :<, response.body.index("keep-tools-heading")
+    assert_operator response.body.index("keep-tools-heading"), :<, response.body.index("pricing-heading")
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Elena M\./
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Sam R\..*Independent SaaS founder/m
     assert_select "body", text: /Collab/, count: 0

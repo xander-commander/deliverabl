@@ -36,10 +36,12 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_response :success
+    assert_select "button.theme-toggle[data-action='theme#toggle']", count: 1
+    assert_select "aside.demo-countdown-banner[data-controller='demo-countdown'].bg-lime-200.text-stone-950", count: 1
     assert_select "h1", "Projects"
     assert_select "article", count: 6
     assert_select "a[href='#{notifications_path}']", text: /Notifications\d+/
-    assert_select "a[href='#{new_project_path}']", text: /New project/
+    assert_select "a.dashboard-new-project-action[href='#{new_project_path}']", text: /New project/
     assert_select "[data-demo-countdown-target='time'][role='timer']", text: /\A\d+:\d{2}\z/
     assert_select "body", text: /Expires in about 1 hour/, count: 0
   end
@@ -81,24 +83,43 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
 
     demo_user.accessible_projects.find_each do |project|
       assert project.resources.any? { |resource| resource.content_type == Project::MATERIAL_PDF_TYPE }
-      assert project.resources.any?(&:image?)
+      if project.name == "Launch my SaaS"
+        assert_not project.resources.any?(&:image?)
+      else
+        assert project.resources.any?(&:image?)
+      end
     end
 
     launch_project = demo_user.projects.find_by!(name: "Launch my SaaS")
     requirements = launch_project.resources.find { |resource| resource.filename.to_s == "saas_app_requirements_test.pdf" }
+    jira_import = launch_project.resources.find { |resource| resource.filename.to_s == "signalnest_jira_import.csv" }
     assert requirements
+    assert jira_import
     assert_equal Rails.root.join("db/demo/saas_app_requirements_test.pdf").binread, requirements.download
+    assert_equal Rails.root.join("db/demo/signalnest_jira_import.csv").binread, jira_import.download
+    assert_equal "text/csv", jira_import.content_type
+    assert_not launch_project.resources.any? { |resource| resource.filename.to_s == "project-preview.png" }
+    assert_equal DemosController::LAUNCH_SAAS_NOTE, launch_project.project_notes.sole.body
+    assert_includes launch_project.project_notes.sole.body, "need bulk tagging eventually"
+    assert_includes launch_project.project_notes.sole.body, "maybe dark mode later not important"
     assert_empty launch_project.milestones
+    assert_equal [
+      "created a project note",
+      "uploaded CSV “signalnest_jira_import.csv”",
+      "uploaded PDF “saas_app_requirements_test.pdf”",
+      "created the project “Launch my SaaS”"
+    ], launch_project.project_activities.first(4).map(&:sentence)
 
     get friendly_project_url(demo_user.username, launch_project.slug)
     assert_response :success
-    assert_select "[data-testid='requirements-ready-callout']", text: /Your requirements are ready.*saas_app_requirements_test\.pdf/m
+    assert_select "[data-testid='requirements-ready-callout']", text: /Your requirements are ready.*saas_app_requirements_test\.pdf.*signalnest_jira_import\.csv/m
     assert_select "a[href='#{new_project_project_plan_path(launch_project)}']", text: "Generate milestones from requirements →"
 
     get new_project_project_plan_url(launch_project)
     assert_response :success
-    assert_select "input[name='requirements_document_id'][checked]", count: 1
+    assert_select "input[name='requirements_document_ids[]'][type='checkbox']", count: 2
     assert_select "body", text: /saas_app_requirements_test\.pdf/
+    assert_select "body", text: /signalnest_jira_import\.csv/
 
     project = demo_user.projects.client_project.first
     assert_not project.resources.any? { |resource| resource.content_type == "video/mp4" }
@@ -108,6 +129,34 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /Project media/, count: 0
     assert_select "img[alt='project-preview.png']", count: 0
     assert_select "video[controls]", count: 0
+  end
+
+  test "opening an existing Launch my SaaS demo repairs its seeded resources" do
+    get demo_dashboard_url
+    demo_user = User.where(demo_account: true, full_name: "Demo Builder").order(:created_at).last
+    launch_project = demo_user.projects.find_by!(name: "Launch my SaaS")
+    launch_project.resources.find { |resource| resource.filename.to_s == "signalnest_jira_import.csv" }.purge
+    launch_project.resources.attach(
+      io: StringIO.new("old preview"), filename: "project-preview.png", content_type: "image/png"
+    )
+    launch_project.project_notes.sole.update!(body: DemosController::DEFAULT_NOTE)
+    launch_project.project_activities.where(action: "uploaded", subject: [ "PDF", "CSV" ]).or(
+      launch_project.project_activities.where(action: "created", subject: "note")
+    ).delete_all
+
+    get friendly_project_url(demo_user.username, launch_project.slug)
+
+    assert_response :success
+    launch_project.reload
+    assert launch_project.resources.any? { |resource| resource.filename.to_s == "signalnest_jira_import.csv" }
+    assert_not launch_project.resources.any? { |resource| resource.filename.to_s == "project-preview.png" }
+    assert_equal DemosController::LAUNCH_SAAS_NOTE, launch_project.project_notes.sole.body
+    assert_equal [ "CSV", "PDF" ], launch_project.project_activities.where(action: "uploaded").limit(2).pluck(:subject)
+    assert_equal "created a project note", launch_project.project_activities.find_by!(action: "created", subject: "note").sentence
+    assert_select "body", text: /signalnest_jira_import\.csv/
+    assert_select "body", text: /need to add resend invite option if someone never accepts/
+    assert_select "body", text: /Demo B\..*created a project note.*uploaded CSV.*signalnest_jira_import\.csv.*uploaded PDF.*saas_app_requirements_test\.pdf.*created the project.*Launch my SaaS/m
+    assert_select "body", text: /project-preview\.png/, count: 0
   end
 
   test "logging out and reopening the demo resumes the same temporary workspace" do
@@ -131,6 +180,18 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     assert_equal 4, first_demo.projects.count
     assert_equal 2, first_demo.shared_projects.count
     assert first_demo.notifications.exists?
+  end
+
+  test "an existing demo proposal marks its seeded documents as already used" do
+    get demo_dashboard_url
+    demo_user = User.where(demo_account: true, full_name: "Demo Builder").order(:created_at).last
+    launch_project = demo_user.projects.find_by!(name: "Launch my SaaS")
+    launch_project.record_activity(demo_user, "applied", "AI milestone proposal")
+
+    get friendly_project_url(demo_user.username, launch_project.slug)
+
+    assert_response :success
+    assert_select "[data-testid='used-milestone-source']", text: /Already used to generate milestones/, count: 3
   end
 
   test "demo co-op shows creator and collaborator attribution on the workspace and tracker" do

@@ -2,8 +2,14 @@ module Ai
   class Generation
     private
 
-    def with_quota(feature, document_bytes: nil, extracted_text_characters: nil)
-      generation = Quota.reserve!(project: project, user: user, feature: feature)
+    def with_quota(feature, document_bytes: nil, extracted_text_characters: nil, source_note_ids: [], source_document_ids: [])
+      generation = Quota.reserve!(
+        project: project,
+        user: user,
+        feature: feature,
+        source_note_ids: source_note_ids,
+        source_document_ids: source_document_ids
+      )
       data, result = yield
       usage = result.usage || {}
       generation.update!(

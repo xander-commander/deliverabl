@@ -131,6 +131,65 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[value='Requirements approved']"
   end
 
+  test "creator can combine PDF and CSV documents in one project plan" do
+    sign_in users(:one)
+    project = users(:one).projects.create!(name: "Combined requirements", project_kind: :personal_project)
+    project.resources.attach(
+      io: StringIO.new("placeholder"), filename: "brief.pdf", content_type: "application/pdf"
+    )
+    pdf = project.resources.attachments.last
+    pdf.blob.update!(metadata: pdf.blob.metadata.merge(
+      Ai::ExtractDocumentText::CACHE_VERSION_KEY => Ai::ExtractDocumentText::CACHE_VERSION,
+      Ai::ExtractDocumentText::CACHE_TEXT_KEY => "Build client approvals"
+    ))
+    project.resources.attach(
+      io: StringIO.new("Feature,Priority\nCSV exports,High"), filename: "backlog.csv", content_type: "text/csv"
+    )
+    csv = project.resources.attachments.last
+
+    get new_project_project_plan_url(project)
+    assert_select "input[name='requirements_document_ids[]'][type='checkbox']", count: 2
+    assert_select "body", text: /Supported imports: PDF and CSV/
+
+    client = CapturingClient.new({
+      "project_title" => nil,
+      "milestones" => [ { "name" => "Requirements delivered", "items" => [] } ]
+    }, nil, 0)
+    with_ai_client(client) do
+      post project_project_plan_url(project), params: { requirements_document_ids: [ pdf.id, csv.id ], requirements: "" }
+    end
+
+    assert_response :success
+    assert_includes client.input, "Build client approvals"
+    assert_includes client.input, "CSV exports | High"
+  end
+
+  test "uploaded CSV can create later milestone proposals without a saved note" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    project.resources.attach(
+      io: StringIO.new("Task,Owner\nPrepare launch email,Marketing"), filename: "follow-up.csv", content_type: "text/csv"
+    )
+    document = project.resources.attachments.last
+    client = CapturingClient.new({
+      "actionable_note_items" => [ { "id" => 1, "note_index" => 1, "text" => "Prepare launch email" } ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [ { "name" => "Launch communications", "items" => [ { "name" => "Prepare launch email", "source_item_ids" => [ 1 ] } ] } ],
+      "already_represented" => []
+    }, nil, 0)
+
+    with_ai_client(client) do
+      post project_milestone_proposal_url(project), params: { document_ids: [ document.id ] }
+    end
+
+    assert_response :success
+    assert_includes client.input, "DOCUMENT 1"
+    assert_includes client.input, "follow-up.csv"
+    assert_includes client.input, "Prepare launch email | Marketing"
+    assert_select "input[value='Launch communications']"
+    assert_equal [ document.id ], project.ai_generations.last.source_document_ids
+  end
+
   test "project plan cannot use a document belonging to another project" do
     sign_in users(:one)
     project = users(:one).projects.create!(name: "Local plan", project_kind: :personal_project)
@@ -192,6 +251,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes client.input, unselected_note.body
     assert_select "body", text: /Existing milestone.*Project setup/m
     assert_select "input[value='Write launch email']"
+    assert_select "input.proposal-apply-action[type='submit'][value='Apply proposal']", count: 1
 
     assert_difference("Milestone.count", 1) do
       assert_difference("MilestoneItem.count", 2) do

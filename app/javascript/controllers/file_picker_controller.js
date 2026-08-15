@@ -8,5 +8,8 @@ export default class extends Controller {
 
     this.filenameTarget.textContent = file ? file.name : "No file selected"
     this.submitTarget.disabled = !file
+    if (file) {
+      this.submitTarget.value = file.name.toLowerCase().endsWith(".csv") ? "Upload CSV" : "Upload PDF"
+    }
   }
 }

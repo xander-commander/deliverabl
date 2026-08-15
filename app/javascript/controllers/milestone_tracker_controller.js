@@ -11,11 +11,14 @@ export default class extends Controller {
 
   select(event) {
     const tab = event.currentTarget
-    this.show(Number(tab.dataset.index))
-    this.scrollToVerticalTab(tab)
+    const wasSelected = tab.getAttribute("aria-selected") === "true"
+
+    this.show(wasSelected ? -1 : Number(tab.dataset.index))
+    if (!wasSelected) this.scrollToVerticalTab(tab)
   }
 
   show(index) {
+    const hasSelection = this.tabTargets.some((tab) => Number(tab.dataset.index) === index)
     this.panelTargets.forEach((panel) => panel.hidden = Number(panel.dataset.index) !== index)
     this.tabTargets.forEach((tab) => {
       const selected = Number(tab.dataset.index) === index
@@ -27,8 +30,10 @@ export default class extends Controller {
         tab.classList.toggle("shadow-xl", selected)
       }
       const cue = tab.querySelector("[data-milestone-tracker-target='cue']")
-      const arrow = "↓"
-      if (cue) cue.textContent = `${selected ? "Viewing details" : "View details"} ${arrow}`
+      if (cue) {
+        const label = selected ? "Hide details" : !hasSelection && tab.classList.contains("client-tracker-current") ? "Start here → View details" : "View details"
+        cue.textContent = `${label} ${selected ? "↑" : "↓"}`
+      }
     })
   }
 

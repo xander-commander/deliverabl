@@ -43,18 +43,22 @@ class ProjectTest < ActiveSupport::TestCase
     assert another_user_project.valid?
   end
 
-  test "project materials allow at most five images and one pdf" do
+  test "project materials allow at most five images and ten PDF or CSV documents" do
     project = users(:one).projects.build(name: "Material limits", project_kind: :personal_project)
     6.times do |index|
       project.resources.attach(io: StringIO.new("image"), filename: "image-#{index}.png", content_type: "image/png")
     end
-    2.times do |index|
-      project.resources.attach(io: StringIO.new("pdf"), filename: "brief-#{index}.pdf", content_type: "application/pdf")
+    11.times do |index|
+      if index.even?
+        project.resources.attach(io: StringIO.new("pdf"), filename: "brief-#{index}.pdf", content_type: "application/pdf")
+      else
+        project.resources.attach(io: StringIO.new("Task\nItem #{index}"), filename: "brief-#{index}.csv", content_type: "text/csv")
+      end
     end
 
     assert_not project.valid?
     assert_includes project.errors[:resources], "can include at most 5 images per project"
-    assert_includes project.errors[:resources], "can include at most 1 PDF per project"
+    assert_includes project.errors[:resources], "can include at most 10 PDF or CSV documents per project"
   end
 
   test "project link must use http or https" do

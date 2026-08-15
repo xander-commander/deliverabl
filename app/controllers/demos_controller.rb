@@ -4,6 +4,50 @@ require "digest"
 class DemosController < ApplicationController
   DEMO_WORKSPACE_COOKIE = :deliverabl_demo_workspace
   DEMO_VIDEO = Base64.decode64("AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQAAAAhtZGF0AAAA1m1vb3YAAABsbXZoZAAAAAAAAAAAAAAAAAAAA+gAAAAAAAEAAAEAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAABidWR0YQAAAFptZXRhAAAAAAAAACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAAC1pbHN0AAAAJal0b28AAAAdZGF0YQAAAAEAAAAATGF2ZjU3LjQxLjEwMA==").freeze
+  DEFAULT_NOTE = "Demo notes are saved here just like they are in a real project.".freeze
+  LAUNCH_SAAS_NOTE = <<~NOTE.strip.freeze
+    need to add resend invite option if someone never accepts
+
+    workspace owner should probably be able to rename the workspace too
+
+    feedback search needs a clear button to reset all the filters
+
+    would be nice to duplicate a feedback entry sometimes
+
+    need bulk tagging eventually, selecting a few feedback items and adding the same tag
+
+    theme page should probably show newest feedback first
+
+    customer profile needs last feedback date somewhere
+
+    also maybe show total number of feedback entries for that customer
+
+    mentions need an unread indicator
+
+    need mark notification as read too
+
+    billing page should show when the next payment is
+
+    need a better message when a payment fails
+
+    mobile feedback filters are kinda annoying right now
+
+    empty customer profile looks weird, needs a proper empty state
+
+    need to test password reset before launch
+
+    also test inviting someone and removing them again
+
+    favicon needs updating
+
+    need to setup s3 for uploads
+
+    probably need error monitoring before production
+
+    maybe dark mode later not important
+
+    footer still needs privacy and terms links
+  NOTE
   PERSONAL_PROJECT = {
     "project_name" => "Launch my SaaS",
     "context_name" => "Personal project",
@@ -313,7 +357,7 @@ class DemosController < ApplicationController
       {
         project_id: projects.dig(spec.fetch(:key), "id"),
         user_id: spec.dig(:owner, "id"),
-        body: "Demo notes are saved here just like they are in a real project.",
+        body: spec.fetch(:key) == :personal ? LAUNCH_SAAS_NOTE : DEFAULT_NOTE,
         created_at: now,
         updated_at: now
       }
@@ -389,10 +433,18 @@ class DemosController < ApplicationController
     end
     project_rows = specs.map do |spec|
       project = projects.fetch(spec.fetch(:key))
-      activity_row(project.fetch("id"), spec.dig(:owner, "id"), "created", "project", spec.dig(:source, "project_name"), now)
+      occurred_at = spec.fetch(:key) == :personal ? now - 3.seconds : now
+      activity_row(project.fetch("id"), spec.dig(:owner, "id"), "created", "project", spec.dig(:source, "project_name"), now, occurred_at: occurred_at)
     end
+    personal_spec = specs.find { |spec| spec.fetch(:key) == :personal }
+    personal_project = projects.fetch(:personal)
+    personal_activity_rows = [
+      activity_row(personal_project.fetch("id"), personal_spec.dig(:owner, "id"), "uploaded", "PDF", "saas_app_requirements_test.pdf", now, occurred_at: now - 2.seconds),
+      activity_row(personal_project.fetch("id"), personal_spec.dig(:owner, "id"), "uploaded", "CSV", "signalnest_jira_import.csv", now, occurred_at: now - 1.second),
+      activity_row(personal_project.fetch("id"), personal_spec.dig(:owner, "id"), "created", "note", nil, now, occurred_at: now)
+    ]
     ProjectActivity.insert_all!(
-      milestone_rows + item_rows + project_rows,
+      milestone_rows + item_rows + project_rows + personal_activity_rows,
       returning: %w[id project_id user_id action subject detail occurred_at]
     ).to_a
   end
@@ -447,6 +499,7 @@ class DemosController < ApplicationController
   def attach_demo_resources(projects, now)
     preview_image = Rails.root.join("public/icon.png").binread
     saas_requirements = Rails.root.join("db/demo/saas_app_requirements_test.pdf").binread
+    saas_jira_import = Rails.root.join("db/demo/signalnest_jira_import.csv").binread
     resource_specs = projects.flat_map do |key, project|
       project_id = project.fetch("id")
       requirements = if key == :personal
@@ -455,9 +508,14 @@ class DemosController < ApplicationController
         { filename: "project-requirements.pdf", content: demo_requirements_pdf(project.fetch("slug").humanize) }
       end
       specs = [
-        { project_id: project_id, filename: "project-preview.png", content_type: "image/png", content: preview_image },
         { project_id: project_id, filename: requirements.fetch(:filename), content_type: "application/pdf", content: requirements.fetch(:content) }
       ]
+      unless key == :personal
+        specs.unshift({ project_id: project_id, filename: "project-preview.png", content_type: "image/png", content: preview_image })
+      end
+      if key == :personal
+        specs << { project_id: project_id, filename: "signalnest_jira_import.csv", content_type: "text/csv", content: saas_jira_import }
+      end
       specs
     end
 

@@ -4,6 +4,9 @@ export default class extends Controller {
   static targets = ["all", "note", "button"]
 
   connect() {
+    if (this.element.matches("details[data-testid='milestone-planning-disclosure']")) {
+      this.element.open = false
+    }
     this.update()
   }
 
@@ -17,7 +20,8 @@ export default class extends Controller {
   update() {
     if (!this.hasButtonTarget) return
 
-    const selectedCount = this.noteTargets.filter((checkbox) => checkbox.checked).length
+    const selected = this.noteTargets.filter((checkbox) => checkbox.checked)
+    const selectedCount = selected.length
     const allSelected = selectedCount === this.noteTargets.length
 
     if (this.hasAllTarget) {
@@ -25,8 +29,10 @@ export default class extends Controller {
       this.allTarget.indeterminate = selectedCount > 0 && !allSelected
     }
     this.buttonTarget.disabled = selectedCount === 0
+    const sourceKinds = [...new Set(selected.map((checkbox) => checkbox.dataset.sourceKind))]
+    const sourceLabel = sourceKinds.length === 1 ? sourceKinds[0] : "source"
     this.buttonTarget.value = selectedCount === 0
-      ? "Select notes to create milestones"
-      : `Create milestones from ${selectedCount} ${selectedCount === 1 ? "note" : "notes"}`
+      ? "Select notes or documents"
+      : `Create milestones from ${selectedCount} ${sourceLabel}${selectedCount === 1 ? "" : "s"}`
   }
 }

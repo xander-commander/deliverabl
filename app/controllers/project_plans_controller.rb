@@ -7,12 +7,12 @@ class ProjectPlansController < ApplicationController
   end
 
   def create
-    document = selected_requirements_document
+    documents = selected_requirements_documents
     @plan = Ai::GenerateProjectPlan.new(
       project: @project,
       user: current_user,
       requirements: params[:requirements],
-      document: document,
+      documents: documents,
       client: ai_client
     ).call
     render :review
@@ -30,14 +30,14 @@ class ProjectPlansController < ApplicationController
 
     upload = params[:requirements_document]
     if upload.blank?
-      redirect_to new_project_project_plan_path(@project), alert: "Choose a PDF to upload."
+      redirect_to new_project_project_plan_path(@project), alert: "Choose a PDF or CSV to upload."
       return
     end
 
     @project.resources.attach(upload)
     if @project.save
       document = @project.resources.attachments.last
-      Ai::ExtractDocumentText.new(document.blob).call if document&.blob&.content_type == Project::MATERIAL_PDF_TYPE
+      Ai::ExtractDocumentText.new(document.blob).call if document && Project.supported_document?(document)
       redirect_to new_project_project_plan_path(@project), notice: "Requirements document uploaded."
     else
       redirect_to new_project_project_plan_path(@project), alert: @project.errors[:resources].to_sentence
@@ -70,20 +70,20 @@ class ProjectPlansController < ApplicationController
 
   def load_requirements_documents
     @requirements_documents = @project.persisted_resource_attachments.select do |attachment|
-      attachment.blob.content_type == Project::MATERIAL_PDF_TYPE
+      Project.supported_document?(attachment)
     end
   end
 
-  def selected_requirements_document
-    id = params[:requirements_document_id]
-    return if id.blank?
+  def selected_requirements_documents
+    ids = Array(params[:requirements_document_ids].presence || params[:requirements_document_id]).reject(&:blank?).map(&:to_s).uniq
+    return [] if ids.empty?
 
-    attachment = @project.persisted_resource_attachments.find_by(id: id)
-    unless attachment&.blob&.content_type == Project::MATERIAL_PDF_TYPE
-      raise ActiveRecord::RecordNotFound, "Choose a PDF uploaded to this project."
+    attachments = @project.persisted_resource_attachments.where(id: ids).to_a
+    unless attachments.size == ids.size && attachments.all? { |attachment| Project.supported_document?(attachment) }
+      raise ActiveRecord::RecordNotFound, "Choose a PDF uploaded to this project, or select one or more uploaded CSV documents."
     end
 
-    attachment
+    ids.map { |id| attachments.find { |attachment| attachment.id.to_s == id } }
   end
 
   def normalize_plan(plan)

@@ -2,6 +2,7 @@ module Ai
   class GenerateProjectPlan < Generation
     require "base64"
     MAX_CONTEXT_LENGTH = 20_000
+    MAX_DOCUMENT_BYTES = 50.megabytes
     MAX_OUTPUT_TOKENS = 4_000
     MAX_MILESTONES = 20
     MAX_ITEMS_PER_MILESTONE = 50
@@ -56,23 +57,32 @@ module Ai
 
     attr_reader :project, :user
 
-    def initialize(project:, user:, requirements:, document: nil, client: nil)
+    def initialize(project:, user:, requirements:, documents: nil, document: nil, client: nil)
       @project = project
       @user = user
       @requirements = requirements.to_s.strip
-      @document = document
+      @documents = Array(documents.presence || document).compact
       @client = client || Client.new(model: Rails.application.config.x.ai.project_plan_model)
     end
 
     def call
-      raise Error, "Add requirements or select an uploaded document before generating a plan." if @requirements.blank? && @document.blank?
+      raise Error, "Add requirements or select at least one uploaded document before generating a plan." if @requirements.blank? && @documents.empty?
       raise Error, "Requirements must be #{MAX_CONTEXT_LENGTH.to_fs(:delimited)} characters or fewer." if @requirements.length > MAX_CONTEXT_LENGTH
 
-      @document_text = ExtractDocumentText.new(@document.blob).call.text if @document
+      @document_texts = @documents.to_h { |selected_document| [ selected_document, ExtractDocumentText.new(selected_document.blob).call.text ] }
+      extracted_text_characters = @document_texts.values.compact.sum(&:length)
+      document_bytes = @documents.sum { |selected_document| selected_document.blob.byte_size }
+      raise Error, "The selected documents must total 50 MB or less." if document_bytes > MAX_DOCUMENT_BYTES
+      document_bytes_metric = document_bytes.positive? ? document_bytes : nil
+      extracted_text_metric = extracted_text_characters.positive? ? extracted_text_characters : nil
+      if @requirements.length + extracted_text_characters > MAX_CONTEXT_LENGTH
+        raise Error, "The selected requirements and documents are too long. Select fewer documents and try again."
+      end
       with_quota(
         :project_plan,
-        document_bytes: @document&.blob&.byte_size,
-        extracted_text_characters: @document_text&.length
+        document_bytes: document_bytes_metric,
+        extracted_text_characters: extracted_text_metric,
+        source_document_ids: @documents.map(&:id)
       ) do
         result = @client.generate(
           instructions: INSTRUCTIONS,
@@ -81,8 +91,8 @@ module Ai
           schema: SCHEMA,
           feature: :project_plan,
           max_output_tokens: MAX_OUTPUT_TOKENS,
-          document_bytes: @document&.blob&.byte_size,
-          extracted_text_characters: @document_text&.length
+          document_bytes: document_bytes_metric,
+          extracted_text_characters: extracted_text_metric
         )
         [ normalize(result.data), result ]
       end
@@ -93,18 +103,22 @@ module Ai
     def generation_input
       text = "Current project name: #{project.name}"
       text += "\n\nUser context:\n#{@requirements}" if @requirements.present?
-      return text unless @document
-      return "#{text}\n\nRequirements document text:\n#{@document_text}" if @document_text.present?
+      extracted = @document_texts.filter_map do |selected_document, document_text|
+        "Document: #{selected_document.filename}\n#{document_text}" if document_text.present?
+      end
+      unextracted = @document_texts.filter_map { |selected_document, document_text| selected_document if document_text.blank? }
+      text += "\n\nRequirements document text:\n#{extracted.join("\n\n")}" if extracted.any?
+      return text if unextracted.empty?
 
       [
         {
           role: "user",
           content: [
-            {
+            *unextracted.map { |selected_document| {
               type: "input_file",
-              filename: @document.filename.to_s,
-              file_data: "data:#{@document.blob.content_type};base64,#{Base64.strict_encode64(@document.download)}"
-            },
+              filename: selected_document.filename.to_s,
+              file_data: "data:#{selected_document.blob.content_type};base64,#{Base64.strict_encode64(selected_document.download)}"
+            } },
             { type: "input_text", text: text }
           ]
         }

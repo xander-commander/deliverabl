@@ -5,25 +5,25 @@
     <%= link_to "← Back to project", friendly_project_path(@project.creator.username, @project.slug), class: "internal-text-link text-sm font-black" %>
     <p class="mt-7 text-xs font-bold uppercase tracking-[0.18em] text-orange-600">AI planning assistant</p>
     <h1 class="mt-3 text-4xl font-black tracking-tight">Generate a project plan</h1>
-    <p class="mt-3 leading-7 text-stone-600">Add notes or use an uploaded project requirements document and we’ll turn the context into a suggested project plan.</p>
+    <p class="mt-3 leading-7 text-stone-600">Add notes or select one or more uploaded requirements documents and we’ll turn the combined context into a suggested project plan.</p>
     <p class="mt-3 text-sm font-bold leading-6 text-blue-700" data-testid="ai-requirements-tip"><span class="mr-1 text-orange-600" aria-hidden="true">✱</span> The more specific your requirements and language are, the more useful and accurate your AI-generated milestone plan will be.</p>
 
     <section class="internal-panel mt-8 border-2 border-stone-950 bg-white p-6 sm:p-9" aria-labelledby="requirements-documents-heading">
       <div class="grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(17rem,0.9fr)] sm:items-start">
         <div>
           <h2 id="requirements-documents-heading" class="text-lg font-black">Project requirements documents</h2>
-          <p class="mt-1 text-sm leading-6 text-stone-600">Upload a PDF here, then select it below when generating the plan.</p>
+          <p class="mt-1 text-sm leading-6 text-stone-600">Supported imports: <strong>PDF and CSV</strong>. Upload documents here, then choose one or several below.</p>
         </div>
         <%= form_with url: upload_document_project_project_plan_path(@project), multipart: true, class: "grid w-full gap-3", data: { controller: "file-picker" } do |upload_form| %>
           <p class="text-sm font-black">Upload requirements</p>
-          <%= upload_form.file_field :requirements_document, accept: ".pdf,application/pdf", required: true, class: "sr-only", data: { file_picker_target: "input", action: "change->file-picker#update" } %>
+          <%= upload_form.file_field :requirements_document, accept: ".pdf,.csv,application/pdf,text/csv,application/csv", required: true, class: "sr-only", data: { file_picker_target: "input", action: "change->file-picker#update" } %>
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
             <%= upload_form.label :requirements_document, "Select file", class: "internal-secondary-action shrink-0 cursor-pointer border-2 border-stone-950 bg-white px-4 py-2 text-center text-sm font-black" %>
             <span class="min-w-0 truncate text-sm text-stone-500" data-file-picker-target="filename" aria-live="polite">No file selected</span>
           </div>
           <div class="flex flex-wrap items-center gap-3">
             <%= upload_form.submit "Upload PDF", disabled: true, class: "internal-secondary-action cursor-pointer border-2 border-stone-950 bg-white px-4 py-2 text-sm font-black disabled:cursor-not-allowed disabled:opacity-40", data: { file_picker_target: "submit" } %>
-            <p class="text-xs text-stone-500">PDF, up to 10 MB</p>
+            <p class="text-xs text-stone-500">PDF or CSV · up to 10 MB each · up to <%= Project::MATERIAL_MAX_DOCUMENTS %> documents</p>
           </div>
         <% end %>
       </div>
@@ -40,15 +40,19 @@
           </span>
         </legend>
         <% if @requirements_documents.any? %>
-          <p class="mt-2 text-sm text-emerald-800">✓ Your requirements are uploaded and ready to use.</p>
+          <p class="mt-2 text-sm text-emerald-800">✓ Your requirements are uploaded and ready to use. Choose one document or combine several for this plan.</p>
           <div class="mt-3 grid gap-2">
             <% @requirements_documents.each do |document| %>
               <label class="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 px-4 py-3 has-[:checked]:ring-4 has-[:checked]:ring-emerald-100">
-                <%= radio_button_tag :requirements_document_id, document.id, @requirements_documents.one?, class: "size-4 accent-orange-600" %>
+                <% if @requirements_documents.one? %>
+                  <%= radio_button_tag :requirements_document_id, document.id, true, class: "size-4 accent-orange-600" %>
+                <% else %>
+                  <%= check_box_tag "requirements_document_ids[]", document.id, Array(params[:requirements_document_ids]).map(&:to_s).include?(document.id.to_s), id: "requirements_document_#{document.id}", class: "size-4 accent-orange-600" %>
+                <% end %>
                 <span class="grid size-7 shrink-0 place-items-center rounded-full bg-emerald-700 text-sm font-black text-white" aria-hidden="true">✓</span>
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-sm font-black"><%= document.filename %></span>
-                  <span class="mt-0.5 block text-xs font-bold text-emerald-800">Uploaded and ready for AI planning</span>
+                  <span class="mt-0.5 block text-xs font-bold text-emerald-800"><%= document.filename.extension_without_delimiter.to_s.upcase %> · Uploaded and ready for AI planning</span>
                 </span>
               </label>
             <% end %>
@@ -61,7 +65,7 @@
       <div>
         <%= form.label :requirements, "Or add requirements, a brief, or notes", class: "text-sm font-black" %>
         <%= form.text_area :requirements, value: params[:requirements], rows: 12, maxlength: ::Ai::GenerateProjectPlan::MAX_CONTEXT_LENGTH, placeholder: "Paste a brief, rough bullet points, meeting notes, or a numbered list…", class: "mt-2 w-full rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" %>
-        <p class="mt-2 text-xs text-stone-500">Use typed notes, an uploaded PDF, or both.</p>
+        <p class="mt-2 text-xs text-stone-500">Use typed notes, one or more PDF/CSV documents, or both.</p>
       </div>
       <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <%= link_to "Cancel", friendly_project_path(@project.creator.username, @project.slug), class: "internal-secondary-action border-2 border-stone-950 bg-white px-6 py-3 text-center font-black" %>

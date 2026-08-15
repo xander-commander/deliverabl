@@ -33,4 +33,17 @@ class Ai::ExtractDocumentTextTest < ActiveSupport::TestCase
     assert_equal 1, calls
     assert_equal Ai::ExtractDocumentText::CACHE_VERSION, blob.reload.metadata[Ai::ExtractDocumentText::CACHE_VERSION_KEY]
   end
+
+  test "extracts readable rows from CSV files" do
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new("Feature,Owner,Status\r\nClient portal,Sam,Planned\r\n\"Reports, exports\",Lee,Next\r\n\"Quoted \"\"name\"\"\",\"Line one\nLine two\",Later"),
+      filename: "roadmap.csv",
+      content_type: "text/csv"
+    )
+
+    result = Ai::ExtractDocumentText.new(blob).call
+
+    assert_equal "Feature | Owner | Status\nClient portal | Sam | Planned\nReports, exports | Lee | Next\nQuoted \"name\" | Line one\nLine two | Later", result.text
+    assert_not result.cache_hit
+  end
 end

@@ -7,12 +7,16 @@ class ProjectsController < ApplicationController
   before_action :set_shared_project_for_signup, only: :client_signup
 
   def show
+    sync_launch_saas_demo_content
+    load_used_milestone_sources
   end
 
   def friendly
     creator = User.find_by!("lower(username) = ?", params[:username].to_s.downcase)
     scope = current_user.admin? ? current_user.projects : current_user.accessible_projects
     @project = project_workspace_scope(scope).find_by!(creator: creator, slug: params[:project_slug])
+    sync_launch_saas_demo_content
+    load_used_milestone_sources
     render :show
   end
 
@@ -159,6 +163,54 @@ class ProjectsController < ApplicationController
   end
 
   private
+
+  def sync_launch_saas_demo_content
+    return unless current_user.demo_account? && @project.creator == current_user && @project.name == "Launch my SaaS"
+
+    updated_notes = @project.project_notes.where(body: DemosController::DEFAULT_NOTE).update_all(body: DemosController::LAUNCH_SAAS_NOTE, updated_at: Time.current)
+    @project.project_notes.reload if updated_notes.positive?
+    @project.resources.attachments.select { |resource| resource.filename.to_s == "project-preview.png" }.each(&:purge)
+    unless @project.resources.attachments.any? { |resource| resource.filename.to_s == "signalnest_jira_import.csv" }
+      File.open(Rails.root.join("db/demo/signalnest_jira_import.csv"), "rb") do |file|
+        @project.resources.attach(io: file, filename: "signalnest_jira_import.csv", content_type: "text/csv")
+      end
+    end
+
+    sync_launch_saas_demo_activities
+  end
+
+  def load_used_milestone_sources
+    source_ids = @project.ai_generations
+      .succeeded
+      .where(feature: %i[project_plan milestone_proposal])
+      .pluck(:source_note_ids, :source_document_ids)
+    @used_milestone_note_ids = source_ids.flat_map(&:first).map(&:to_i).uniq
+    @used_milestone_document_ids = source_ids.flat_map(&:second).map(&:to_i).uniq
+
+    return unless current_user.demo_account? && @project.name == "Launch my SaaS"
+    return unless @project.project_activities.exists?(action: "applied", subject: "AI milestone proposal")
+
+    @used_milestone_document_ids |= @project.persisted_resource_attachments
+      .select { |attachment| Project.supported_document?(attachment) }
+      .map(&:id)
+    @used_milestone_note_ids |= @project.project_notes.map(&:id)
+  end
+
+  def sync_launch_saas_demo_activities
+    created_at = @project.project_activities.find_by(action: "created", subject: "project")&.occurred_at || @project.created_at
+    events = [
+      [ "uploaded", "PDF", "saas_app_requirements_test.pdf" ],
+      [ "uploaded", "CSV", "signalnest_jira_import.csv" ],
+      [ "created", "note", nil ]
+    ]
+    events.each_with_index do |(action, subject, detail), index|
+      @project.project_activities.find_or_create_by!(action: action, subject: subject, detail: detail) do |activity|
+        activity.user = current_user
+        activity.occurred_at = created_at + index + 1.second
+      end
+    end
+    @project.project_activities.reload
+  end
 
   def set_project
     scope = current_user.admin? && action_name == "destroy" ? Project.all : current_user.projects

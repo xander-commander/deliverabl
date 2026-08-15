@@ -13,6 +13,17 @@
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
+    <% if user_signed_in? %>
+      <script>
+        try {
+          const savedTheme = localStorage.getItem("workspace-theme")
+          document.documentElement.dataset.theme = savedTheme === "dark" || savedTheme === "light"
+            ? savedTheme
+            : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+        } catch (_) {}
+      </script>
+    <% end %>
+
     <%= yield :head %>
 
     <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
@@ -29,7 +40,7 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="bg-[#F8FAFC] text-stone-900 antialiased">
+  <body class="bg-[#F8FAFC] text-stone-900 antialiased" data-controller="<%= "theme" if user_signed_in? %>" data-authenticated="<%= user_signed_in? %>">
     <%= render "layouts/flash" %>
     <%= yield %>
   </body>

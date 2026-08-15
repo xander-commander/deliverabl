@@ -93,6 +93,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     generation = project.ai_generations.last
     assert_equal extracted_text.length, generation.extracted_text_characters
     assert_equal document.blob.byte_size, generation.document_bytes
+    assert_equal [ document.id ], generation.source_document_ids
   end
 
   test "project plan prompt favors concise outcomes without inventing implementation details" do
@@ -164,6 +165,8 @@ class Ai::GenerationTest < ActiveSupport::TestCase
 
     Ai::GenerateMilestoneProposal.new(project: project, user: users(:one), notes: [ note ], client: client).call
 
+    assert_equal [ note.id ], project.ai_generations.last.source_note_ids
+
     assert_match(/cross-cutting concerns/, client.instructions)
     assert_match(/items within relevant milestones or launch\/readiness work/, client.instructions)
     assert_match(/implementation-neutral language/, client.instructions)
@@ -194,7 +197,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_equal Ai::GenerateMilestoneProposal::MAX_OUTPUT_TOKENS, client.max_output_tokens
   end
 
-  test "milestone proposal requires every extracted actionable item to be accounted for" do
+  test "milestone proposal recovers extracted actionable items omitted from the model's accounting" do
     project = projects(:public_website)
     note = project.project_notes.create!(user: users(:one), body: "Set up Loops\nSet up S3 storage\nFix billing alignment\nMaybe add dark mode")
     complete_payload = {
@@ -230,17 +233,16 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     incomplete_payload = complete_payload.deep_dup
     incomplete_payload["new_milestones"].first["items"].last["source_item_ids"] = []
 
-    error = assert_raises(Ai::InvalidResponseError) do
-      Ai::GenerateMilestoneProposal.new(
-        project: project,
-        user: users(:one),
-        notes: [ note ],
-        client: FakeClient.new(incomplete_payload, 0)
-      ).call
-    end
+    recovered_proposal = Ai::GenerateMilestoneProposal.new(
+      project: project,
+      user: users(:one),
+      notes: [ note ],
+      client: FakeClient.new(incomplete_payload, 0)
+    ).call
 
-    assert_equal "OpenAI returned an incomplete proposal. Please try again.", error.message
-    assert project.ai_generations.last.failed?
+    assert_equal "Other actionable work", recovered_proposal[:new_milestones].last[:name]
+    assert_equal [ "Maybe add dark mode" ], recovered_proposal[:new_milestones].last[:items].pluck(:name)
+    assert project.ai_generations.last.succeeded?
   end
 
   test "milestone proposal accounts for notes already represented by existing work without a duplicate" do

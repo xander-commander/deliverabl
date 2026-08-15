@@ -5,6 +5,7 @@
     <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
       <div class="min-w-0"><p class="text-xs font-black uppercase tracking-[0.14em] text-orange-700">Project resource</p><h1 class="mt-1 truncate text-lg font-black"><%= @resource.filename %></h1></div>
       <div class="flex shrink-0 flex-wrap justify-end gap-2">
+        <%= render "shared/theme_toggle" %>
         <% if current_user == @project.creator %><%= link_to "Back to project", friendly_project_path(@project.creator.username, @project.slug), class: "internal-secondary-action border-2 border-stone-950 px-4 py-2 text-sm font-black text-stone-950" %><% end %>
         <% if @project.shareable? %><%= link_to "Back to tracker", client_project_path(@project.share_token), class: "internal-secondary-action border-2 border-stone-950 bg-lime-100 px-4 py-2 text-sm font-black text-stone-950" %><% end %>
         <%= link_to "Download", rails_blob_path(@resource, disposition: "attachment"), class: "internal-dark-action px-4 py-2 text-sm font-black text-white" %>

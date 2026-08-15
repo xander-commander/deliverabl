@@ -15,6 +15,7 @@ class ProjectResourcesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1", "icon.png"
+    assert_select "button.theme-toggle[data-action='theme#toggle']", count: 1
     assert_select "a[href='#{friendly_project_path(project.creator.username, project.slug)}']", text: "Back to project"
     assert_select "a[href='#{client_project_path(project.share_token)}']", text: "Back to tracker"
     assert_select "img"

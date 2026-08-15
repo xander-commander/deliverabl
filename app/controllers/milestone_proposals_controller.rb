@@ -15,7 +15,7 @@ class MilestoneProposalsController < ApplicationController
     @proposal = normalize_proposal(proposal_params.to_h.deep_symbolize_keys)
     Ai::ApplyMilestoneProposal.new(project: @project, proposal: @proposal).call
     @project.record_activity(current_user, "applied", "AI milestone proposal")
-    notice = @proposal_kind == :additional_milestone ? "New milestone added. You can keep editing it anytime." : "Milestone proposal applied. Your saved notes are unchanged."
+    notice = @proposal_kind == :additional_milestone ? "New milestone added. You can keep editing it anytime." : "Milestone proposal applied. Your selected notes and documents are unchanged."
     redirect_to project_location, notice: notice
   rescue Ai::Error, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => error
     flash.now[:alert] = error.is_a?(ActiveRecord::RecordNotFound) ? "A selected milestone is not part of this project." : error.message
@@ -32,13 +32,13 @@ class MilestoneProposalsController < ApplicationController
     if @proposal_kind == :additional_milestone
       Ai::GenerateAdditionalMilestone.new(project: @project, user: current_user, client: ai_client)
     else
-      Ai::GenerateMilestoneProposal.new(project: @project, user: current_user, notes: selected_notes, client: ai_client)
+      Ai::GenerateMilestoneProposal.new(project: @project, user: current_user, notes: selected_notes, documents: selected_documents, client: ai_client)
     end
   end
 
   def selected_notes
     requested_values = Array(params[:note_ids]).reject(&:blank?)
-    raise Ai::Error, "Select at least one saved note to generate a milestone proposal." if requested_values.empty?
+    return [] if requested_values.empty?
 
     requested_ids = requested_values.map { |value| Integer(value.to_s, 10) }
     requested_ids.uniq!
@@ -51,6 +51,29 @@ class MilestoneProposalsController < ApplicationController
     notes
   rescue ArgumentError
     raise Ai::Error, "One or more selected notes are not part of this project."
+  end
+
+  def selected_documents
+    requested_values = Array(params[:document_ids]).reject(&:blank?)
+    if requested_values.empty?
+      if Array(params[:note_ids]).reject(&:blank?).empty?
+        message = @project.persisted_resource_attachments.any? { |attachment| Project.supported_document?(attachment) } ?
+          "Select at least one saved note or PDF/CSV document to generate a milestone proposal." :
+          "Select at least one saved note to generate a milestone proposal."
+        raise Ai::Error, message
+      end
+      return []
+    end
+
+    requested_ids = requested_values.map { |value| Integer(value.to_s, 10) }.uniq
+    documents = @project.persisted_resource_attachments.where(id: requested_ids).to_a
+    unless documents.size == requested_ids.size && documents.all? { |document| Project.supported_document?(document) }
+      raise Ai::Error, "One or more selected documents are not part of this project."
+    end
+
+    requested_ids.map { |id| documents.find { |document| document.id == id } }
+  rescue ArgumentError
+    raise Ai::Error, "One or more selected documents are not part of this project."
   end
 
   def set_project

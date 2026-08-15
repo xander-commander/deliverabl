@@ -89,7 +89,9 @@ class MilestonesController < ApplicationController
   end
 
   def milestone_params
-    params.require(:milestone).permit(:name, :status, :due_date, :video_url, screenshots: [])
+    permitted = params.require(:milestone).permit(:name, :status, :due_date, :video_url, screenshots: [])
+    permitted.delete(:video_url) if action_name == "create"
+    permitted
   end
 
   def promote_next_milestone!
