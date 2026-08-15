@@ -36,6 +36,7 @@ class MilestoneItemsController < ApplicationController
     items = @milestone.milestone_items
     was_complete = @project.complete?
     items.update_all(completed: completed, updated_at: Time.current)
+    @milestone.synchronize_status_from_items!
     @project.record_activity(current_user, completed ? "completed" : "reopened", "items", "#{items.count} items")
     @project.source_application&.sync_completion!
     redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "All milestone items marked #{completed ? 'complete' : 'incomplete'}."

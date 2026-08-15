@@ -30,8 +30,9 @@
     <div class="mt-10"><p class="text-xs font-black uppercase tracking-[0.16em] text-stone-500">Manage the work</p><h2 class="mt-2 text-3xl font-black">Project workspace</h2><p class="mt-2 text-stone-600">Update milestones, deliverables, notes, and project resources below.</p></div>
 
     <% planning_documents = @project.persisted_resource_attachments.select { |attachment| Project.supported_document?(attachment) } %>
+    <% project_images = @project.persisted_resource_attachments.select { |attachment| Project::MATERIAL_IMAGE_TYPES.include?(attachment.blob.content_type) } %>
     <% planning_source_count = @project.project_notes.size + planning_documents.size %>
-    <details class="internal-panel group mt-6 border-2 border-orange-400 bg-orange-50 p-6" aria-labelledby="project-notes-heading" data-testid="project-notes-disclosure">
+    <details class="internal-panel group mt-6 border-2 border-orange-400 bg-orange-50 p-6" aria-labelledby="project-notes-heading" data-testid="project-notes-disclosure" <%= "open" if params[:open_notes] == "1" %>>
       <summary class="flex cursor-pointer list-none items-center justify-between gap-5 outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
         <h2 id="project-notes-heading" class="min-w-0"><span class="block text-xs font-black uppercase tracking-[0.15em] text-orange-700">Working notes</span><span class="mt-1 block font-sans text-lg font-normal">Ideas, decisions, and next steps</span></h2>
         <span class="grid size-10 shrink-0 place-items-center border-2 border-stone-950 bg-white text-xl font-black text-stone-700 transition group-open:rotate-180" aria-hidden="true">⌄</span>
@@ -134,6 +135,24 @@
       </details>
     <% end %>
 
+    <% if project_images.any? %>
+      <section class="internal-panel mt-4 border-2 border-stone-950 bg-white p-6" aria-labelledby="project-images-heading" data-testid="project-images">
+        <p class="text-xs font-black uppercase tracking-[0.15em] text-blue-700">Visual references</p>
+        <h2 id="project-images-heading" class="mt-1 text-lg font-black">Project images</h2>
+        <p class="mt-2 text-sm leading-6 text-stone-600">Images uploaded to this project. These are shown for reference and are not included in AI milestone planning.</p>
+        <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <% project_images.each do |image_resource| %>
+            <%= link_to project_project_resource_path(@project, image_resource), target: "_blank", rel: "noopener", class: "group/image overflow-hidden border-2 border-stone-950 bg-stone-50" do %>
+              <%= image_tag image_resource, alt: image_resource.filename.to_s, loading: "lazy", class: "aspect-video w-full object-cover transition group-hover/image:scale-[1.02]" %>
+              <span class="flex min-w-0 items-center justify-between gap-3 border-t-2 border-stone-950 px-4 py-3 text-sm font-black">
+                <span class="truncate"><%= image_resource.filename %></span><span class="shrink-0 text-blue-700">View ↗</span>
+              </span>
+            <% end %>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+
     <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div class="min-w-0 space-y-5" data-testid="project-main-column">
         <% if (@project.creator == current_user || @project.collaborator?(current_user)) && @project.milestones.none? %>
@@ -201,6 +220,7 @@
                     </div>
                     <div id="milestone-item-<%= item.id %>-details" hidden data-milestone-item-disclosure-target="panel">
                       <% if @project.latest_activity_for(item) %><div class="px-16 pb-3 pr-4"><%= render "projects/activity_attribution", project: @project, trackable: item %></div><% end %>
+                      <% if item.source_references.any? %><div class="px-16 pb-4 pr-4 text-xs leading-5 text-stone-500" data-testid="deliverable-source"><p class="font-black uppercase tracking-wider text-stone-600">Source</p><% item.source_references.each do |source| %><p><%= source["filename"] %> · row <%= source["row_number"] %> · “<%= source["source_item"] %>”<% if source["imported_status"].present? %> · imported status: <%= source["imported_status"] %><% end %></p><% end %></div><% end %>
                     </div>
                   </div>
                 <% end %>
@@ -297,7 +317,7 @@
         <section class="internal-side-panel border-2 border-stone-950 bg-white p-5">
           <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Project summary</p>
           <dl class="mt-4 grid gap-4 text-sm">
-            <div><dt class="text-stone-500">Deadline</dt><dd class="mt-1 font-bold"><%= @project.deadline&.to_fs(:long) || "Not set" %></dd></div>
+            <div><dt class="text-stone-500">Deadline</dt><dd class="mt-1 font-bold" data-testid="project-deadline"><%= @project.deadline&.to_fs(:long) || "Not set" %><% if @project.deadline.present? %><span class="mt-1 block text-xs font-bold text-blue-700"><%= deadline_distance_label(@project.deadline) %></span><% end %></dd></div>
           </dl>
         </section>
 

@@ -46,4 +46,18 @@ class Ai::ExtractDocumentTextTest < ActiveSupport::TestCase
     assert_equal "Feature | Owner | Status\nClient portal | Sam | Planned\nReports, exports | Lee | Next\nQuoted \"name\" | Line one\nLine two | Later", result.text
     assert_not result.cache_hit
   end
+
+  test "normalizes only explicit CSV completion statuses" do
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new("Summary,Status\nOne,Done\nTwo,Complete\nThree,Completed\nFour,Closed\nFive,In Review\nSix,Resolved\nSeven,To Do"),
+      filename: "status-import.csv",
+      content_type: "text/csv"
+    )
+
+    items = Ai::ExtractDocumentText.new(blob).call.source_items
+
+    assert_equal [ true, true, true, true, false, false, false ], items.map { |item| item.fetch("completed") }
+    assert_equal [ 2, 3, 4, 5, 6, 7, 8 ], items.map { |item| item.fetch("row_number") }
+    assert_equal "In Review", items.fifth.fetch("imported_status")
+  end
 end

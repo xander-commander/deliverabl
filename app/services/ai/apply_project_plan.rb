@@ -13,19 +13,12 @@ module Ai
       raise Error, "Keep at least one milestone in your plan." if milestones.empty?
 
       Project.transaction do
-        @project.update!(name: required_name(@plan[:project_title], 120, "project title"))
-        next_position = @project.milestones.maximum(:position).to_i + 1
-        activate_first_milestone = @project.milestones.current.none?
-        milestones.each_with_index do |milestone_data, milestone_index|
-          milestone = @project.milestones.create!(
-            name: required_name(milestone_data[:name], 120, "milestone name"),
-            position: next_position + milestone_index,
-            status: activate_first_milestone && milestone_index.zero? ? :current : :upcoming
-          )
-          collection(milestone_data[:items]).first(MAX_ITEMS_PER_MILESTONE).each_with_index do |item_data, item_index|
-            milestone.milestone_items.create!(name: required_name(item_data[:name], 160, "milestone item name"), position: item_index)
-          end
-        end
+        # Applying AI planning changes project work, not project identity. The
+        # suggested title remains review-only until a user explicitly renames it.
+        ApplyMilestoneProposal.new(
+          project: @project,
+          proposal: { existing_milestone_suggestions: [], new_milestones: milestones }
+        ).call
       end
       @project
     end

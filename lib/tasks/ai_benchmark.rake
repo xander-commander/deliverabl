@@ -69,7 +69,10 @@ def valid_project_plan?(data)
     milestone.is_a?(Hash) && milestone.keys.sort == %w[items name] &&
       valid_benchmark_name?(milestone["name"], 120) &&
       milestone["items"].is_a?(Array) && milestone["items"].size <= Ai::GenerateProjectPlan::MAX_ITEMS_PER_MILESTONE &&
-      milestone["items"].all? { |item| item.is_a?(Hash) && item.keys == [ "name" ] && valid_benchmark_name?(item["name"], 160) }
+      milestone["items"].all? do |item|
+        item.is_a?(Hash) && (item.keys - %w[name source_item_ids]).empty? && item.key?("name") &&
+          valid_benchmark_name?(item["name"], 160) && Array(item["source_item_ids"]).all? { |id| id.is_a?(Integer) }
+      end
   end
 end
 

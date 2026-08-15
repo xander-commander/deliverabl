@@ -166,11 +166,29 @@ class MilestonesControllerTest < ActionDispatch::IntegrationTest
     patch project_milestone_url(project, milestone), params: { milestone: { status: "completed" } }
 
     assert project.reload.complete?
+    assert milestone.milestone_items.reload.all?(&:completed?)
     assert_redirected_to friendly_project_url(project.creator.username, project.slug, celebrate: "1", open_milestone: milestone.id, anchor: "milestone-#{milestone.id}")
     follow_redirect!
     assert_select "[data-controller='celebration'].dollar-celebration", count: 1
     assert_select "[role='status']", text: /Project complete! You did it\./
     assert_select "details#milestone-#{milestone.id}[open]"
+  end
+
+
+  test "reopening a completed milestone reopens its deliverables and remains consistent after refresh" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    milestone = milestones(:setup)
+    assert_predicate milestone, :completed?
+
+    patch project_milestone_url(project, milestone), params: { milestone: { status: "current" } }
+
+    assert_predicate milestone.reload, :current?
+    assert milestone.milestone_items.reload.none?(&:completed?)
+    get friendly_project_url(project.creator.username, project.slug, open_milestone: milestone.id)
+    assert_response :success
+    assert_select "details#milestone-#{milestone.id}", text: /0\/1 done/
+    assert_operator project.reload.progress_percentage, :<, 100
   end
 
   test "completing the current milestone promotes the next upcoming milestone" do

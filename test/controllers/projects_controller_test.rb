@@ -37,6 +37,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-label='Milestone progress tracker']", count: 0
     assert_select "h2", "Project setup"
     assert_select "body", text: /Project summary/
+    assert_select "[data-testid='project-deadline']", text: /September 18, 2026.*(?:days away|Today|days ago)/m
     assert_select "body", text: /Delete project/, count: 0
     assert_select "input[name='project[resources][]'][type='file'][multiple]"
     assert_select "input[name='project[resources][]'][onchange*='requestSubmit']"
@@ -60,6 +61,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "details[data-testid='project-notes-disclosure'] [data-note-selection-target]", count: 0
     assert_select "details[data-testid='project-notes-disclosure'] [data-testid='milestone-source-documents']", count: 0
     assert_select "details[data-testid='milestone-planning-disclosure']", count: 0
+    assert_select "[data-testid='project-images']", count: 0
     assert_select "input[name='source'][value='project']", count: 0
     assert_select "input[type='submit'][value='Generate one new milestone']", count: 0
     assert_select "a[href='#{new_project_project_plan_path(project)}']", count: 0
@@ -186,10 +188,11 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
       post project_project_notes_url(project), params: { project_note: { body: "Confirm the launch checklist." } }
     end
 
-    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug, open_notes: 1)
     assert_equal [ "Confirm the launch checklist.", "Call the client after QA." ], project.project_notes.pluck(:body)
     assert_equal "note", project.project_activities.first.subject
     follow_redirect!
+    assert_select "[data-testid='project-notes-disclosure'][open]", count: 1
     assert_select "[data-testid='saved-project-note']", count: 2
     assert_select "[data-testid='saved-project-notes']", text: /Call the client after QA\..*Confirm the launch checklist\.|Confirm the launch checklist\..*Call the client after QA\./m
     assert_select "[data-testid='saved-project-note-details']", count: 2
@@ -218,7 +221,9 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
       delete project_project_note_url(project, note)
     end
 
-    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug, open_notes: 1)
+    follow_redirect!
+    assert_select "[data-testid='project-notes-disclosure'][open]", count: 1
   end
 
   test "friendly project url resolves through username and project slug" do
@@ -260,6 +265,9 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     get project_url(project)
     assert_select "a[href='#{project_project_resource_path(project, attachment)}'][target='_blank']", text: /View/
     assert_select "button[aria-label='Delete icon.png']"
+    assert_select "[data-testid='project-images']", count: 1
+    assert_select "[data-testid='project-images'] img[alt='icon.png']", count: 2
+    assert_select "[data-testid='project-images'] a[href='#{project_project_resource_path(project, attachment)}'][target='_blank']", count: 1
 
     sign_out users(:one)
     sign_in users(:two)

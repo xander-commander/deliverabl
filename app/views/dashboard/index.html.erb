@@ -43,6 +43,11 @@
     ].each do |heading, anchor, projects, owned, empty_message| %>
       <section id="<%= anchor %>" class="scroll-mt-6 pt-10" aria-labelledby="<%= anchor %>-heading">
         <div class="flex items-center gap-3"><h2 id="<%= anchor %>-heading" class="text-2xl font-black"><%= heading %></h2><span class="rounded-lg border border-stone-200 bg-white px-3 py-1 text-xs font-bold text-stone-500"><%= projects.count %></span></div>
+        <% if anchor == "shared-with-you" %>
+          <p class="mt-2 max-w-2xl text-sm font-semibold text-stone-600" data-testid="shared-projects-client-view-note">
+            Client view: these cards open the same project tracker your client or collaborator sees.
+          </p>
+        <% end %>
         <% if projects.any? %>
           <div class="mt-5 grid gap-5 lg:grid-cols-2">
             <%= render partial: "project_card", collection: projects, as: :project, locals: { owned: owned } %>

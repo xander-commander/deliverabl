@@ -177,13 +177,9 @@ class Project < ApplicationRecord
   def progress_percentage
     return 0 if milestones.empty?
 
-    total_units = milestones.sum { |milestone| 1 + milestone.milestone_items.size }
+    total_units = milestones.sum { |milestone| [ milestone.milestone_items.size, 1 ].max }
     completed_units = milestones.sum do |milestone|
-      if milestone.completed?
-        1 + milestone.milestone_items.size
-      else
-        milestone.milestone_items.count(&:completed?)
-      end
+      milestone.milestone_items.empty? ? (milestone.completed? ? 1 : 0) : milestone.milestone_items.count(&:completed?)
     end
 
     ((completed_units.to_f / total_units) * 100).round

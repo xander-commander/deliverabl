@@ -5,7 +5,7 @@ class DemosController < ApplicationController
   DEMO_WORKSPACE_COOKIE = :deliverabl_demo_workspace
   DEMO_VIDEO = Base64.decode64("AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQAAAAhtZGF0AAAA1m1vb3YAAABsbXZoZAAAAAAAAAAAAAAAAAAAA+gAAAAAAAEAAAEAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAABidWR0YQAAAFptZXRhAAAAAAAAACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAAC1pbHN0AAAAJal0b28AAAAdZGF0YQAAAAEAAAAATGF2ZjU3LjQxLjEwMA==").freeze
   DEFAULT_NOTE = "Demo notes are saved here just like they are in a real project.".freeze
-  LAUNCH_SAAS_NOTE = <<~NOTE.strip.freeze
+  SIGNALNEST_NOTE = <<~NOTE.strip.freeze
     need to add resend invite option if someone never accepts
 
     workspace owner should probably be able to rename the workspace too
@@ -49,7 +49,7 @@ class DemosController < ApplicationController
     footer still needs privacy and terms links
   NOTE
   PERSONAL_PROJECT = {
-    "project_name" => "Launch my SaaS",
+    "project_name" => "SignalNest",
     "context_name" => "Personal project",
     "role_type" => "developer",
     "deadline" => 30.days.from_now.to_date.iso8601,
@@ -368,7 +368,7 @@ class DemosController < ApplicationController
       {
         project_id: projects.dig(spec.fetch(:key), "id"),
         user_id: spec.dig(:owner, "id"),
-        body: spec.fetch(:key) == :personal ? LAUNCH_SAAS_NOTE : DEFAULT_NOTE,
+        body: spec.fetch(:key) == :personal ? SIGNALNEST_NOTE : DEFAULT_NOTE,
         created_at: now,
         updated_at: now
       }
@@ -509,6 +509,7 @@ class DemosController < ApplicationController
 
   def attach_demo_resources(projects, now)
     preview_image = Rails.root.join("public/icon.png").binread
+    signalnest_dashboard = Rails.root.join("db/demo/signalnest-dashboard.png").binread
     saas_requirements = Rails.root.join("db/demo/saas_app_requirements_test.pdf").binread
     saas_jira_import = Rails.root.join("db/demo/signalnest_jira_import.csv").binread
     resource_specs = projects.flat_map do |key, project|
@@ -525,6 +526,7 @@ class DemosController < ApplicationController
         specs.unshift({ project_id: project_id, filename: "project-preview.png", content_type: "image/png", content: preview_image })
       end
       if key == :personal
+        specs.unshift({ project_id: project_id, filename: "signalnest-dashboard.png", content_type: "image/png", content: signalnest_dashboard })
         specs << { project_id: project_id, filename: "signalnest_jira_import.csv", content_type: "text/csv", content: saas_jira_import }
       end
       specs

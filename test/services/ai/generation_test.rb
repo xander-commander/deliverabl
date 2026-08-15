@@ -400,6 +400,77 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_equal 1, project.milestones.current.count
   end
 
+  test "CSV completion and provenance survive generation and repeated application without renaming or duplication" do
+    project = users(:one).projects.create!(name: "Launch my SaaS", project_kind: :personal_project)
+    project.resources.attach(
+      io: StringIO.new("Summary,Status,Description\nBuild email and password authentication,Done,Secure sign in\nAdd password reset flow,Completed,Reset access\nAdd workspace invitations,In Review,Invite teammates"),
+      filename: "signalnest.csv",
+      content_type: "text/csv"
+    )
+    document = project.resources.attachments.last
+    first_client = FakeClient.new({
+      "project_title" => "AI renamed project",
+      "milestones" => [ {
+        "name" => "Account access",
+        "items" => [
+          { "name" => "Email/password authentication", "source_item_ids" => [ 1 ] },
+          { "name" => "Password reset", "source_item_ids" => [ 2 ] },
+          { "name" => "Workspace invitations", "source_item_ids" => [ 3 ] }
+        ]
+      } ]
+    }, 0)
+
+    first_plan = Ai::GenerateProjectPlan.new(project: project, user: users(:one), requirements: "", documents: [ document ], client: first_client).call
+    assert_equal [ true, true, false ], first_plan[:milestones].first[:items].pluck(:completed)
+    assert_equal [ 2, 3, 4 ], first_plan[:milestones].first[:items].map { |item| item[:source_references].sole[:row_number] }
+
+    Ai::ApplyProjectPlan.new(project: project, plan: first_plan).call
+    milestone_count = project.milestones.count
+    item_count = project.milestones.joins(:milestone_items).count
+    progress = project.progress_percentage
+    original_slug = project.slug
+
+    second_plan = first_plan.deep_dup
+    second_plan[:project_title] = "Another implicit rename"
+    second_plan[:milestones].first[:name] = "Authentication and team access"
+    second_plan[:milestones].first[:items].first[:name] = "Secure authentication with email and password"
+    Ai::ApplyProjectPlan.new(project: project, plan: second_plan).call
+    Ai::ApplyProjectPlan.new(project: project, plan: second_plan).call
+
+    assert_equal milestone_count, project.milestones.count
+    assert_equal item_count, project.milestones.joins(:milestone_items).count
+    assert_equal progress, project.progress_percentage
+    assert_equal "Launch my SaaS", project.name
+    assert_equal original_slug, project.slug
+    assert_equal [ true, true, false ], project.milestones.first.milestone_items.pluck(:completed)
+    assert_equal "signalnest.csv", project.milestones.first.milestone_items.first.source_references.sole.fetch("filename")
+  end
+
+  test "regenerating a completed milestone keeps existing truth and still adds legitimate new work" do
+    project = users(:one).projects.create!(name: "Stable regeneration", project_kind: :personal_project)
+    reference = { document_id: 91, filename: "work.csv", row_number: 2, source_item: "Authentication", imported_status: "Done", completed: true }
+    original = {
+      project_title: "Ignored",
+      milestones: [ { name: "Account access", items: [ { name: "Authentication", source_references: [ reference ] } ] } ]
+    }
+    Ai::ApplyProjectPlan.new(project: project, plan: original).call
+    milestone = project.milestones.sole
+    assert_predicate milestone, :completed?
+
+    Ai::ApplyProjectPlan.new(project: project, plan: original).call
+    assert_predicate milestone.reload, :completed?
+    assert_equal 1, milestone.milestone_items.count
+
+    expanded = original.deep_dup
+    expanded[:milestones].first[:items] << { name: "Add recovery codes" }
+    Ai::ApplyProjectPlan.new(project: project, plan: expanded).call
+
+    assert_equal 1, project.milestones.count
+    assert_equal 2, milestone.reload.milestone_items.count
+    assert_predicate milestone.milestone_items.find_by!(name: "Authentication"), :completed?
+    assert_predicate milestone, :current?
+  end
+
   test "an AI milestone proposal starts its first milestone when nothing is current" do
     project = users(:one).projects.create!(name: "Unstarted plan", project_kind: :personal_project)
 

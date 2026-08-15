@@ -7,9 +7,9 @@ class ProjectNotesController < ApplicationController
     note = @project.project_notes.new(note_params.merge(user: current_user))
     if note.save
       @project.record_activity(current_user, "created", "note")
-      redirect_to project_location, notice: "Note saved."
+      redirect_to project_location(open_notes: true), notice: "Note saved."
     else
-      redirect_to project_location, alert: note.errors.full_messages.to_sentence
+      redirect_to project_location(open_notes: true), alert: note.errors.full_messages.to_sentence
     end
   end
 
@@ -21,7 +21,7 @@ class ProjectNotesController < ApplicationController
 
     @note.destroy!
     @project.record_activity(current_user, "removed", "note")
-    redirect_to project_location, notice: "Note deleted."
+    redirect_to project_location(open_notes: true), notice: "Note deleted."
   end
 
   private
@@ -41,7 +41,7 @@ class ProjectNotesController < ApplicationController
     params.require(:project_note).permit(:body)
   end
 
-  def project_location
-    friendly_project_path(@project.creator.username, @project.slug)
+  def project_location(open_notes: false)
+    friendly_project_path(@project.creator.username, @project.slug, open_notes: open_notes ? 1 : nil)
   end
 end

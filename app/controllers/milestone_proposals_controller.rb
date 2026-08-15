@@ -85,8 +85,8 @@ class MilestoneProposalsController < ApplicationController
 
   def proposal_params
     params.require(:proposal).permit(
-      existing_milestone_suggestions: [ :milestone_id, :milestone_name, items: [ :name ] ],
-      new_milestones: [ :name, items: [ :name ] ]
+      existing_milestone_suggestions: [ :milestone_id, :milestone_name, :change_kind, items: [ :name, :source_references_json ] ],
+      new_milestones: [ :name, :change_kind, items: [ :name, :source_references_json ] ]
     )
   end
 

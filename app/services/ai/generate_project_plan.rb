@@ -29,8 +29,11 @@ module Ai
               items: {
                 type: "array", maxItems: MAX_ITEMS_PER_MILESTONE,
                 items: {
-                  type: "object", additionalProperties: false, required: %w[name],
-                  properties: { name: { type: "string", pattern: ITEM_PATTERN } }
+                  type: "object", additionalProperties: false, required: %w[name source_item_ids],
+                  properties: {
+                    name: { type: "string", pattern: ITEM_PATTERN },
+                    source_item_ids: { type: "array", maxItems: 50, items: { type: "integer", minimum: 1 } }
+                  }
                 }
               }
             }
@@ -52,6 +55,8 @@ module Ai
 
       Keep the project title and each milestone title between 1 and 120 characters. Keep each milestone item between 1 and 160 characters. Use concise phrases and never return blank names.
 
+      CSV rows are supplied as numbered CSV SOURCE ITEM records. Preserve each row's source_item_id on the milestone item that represents it. Do not combine completed and unfinished CSV rows into one milestone item. A source status of Done, Complete, Completed, or Closed is completed work; do not infer completion from ambiguous statuses. Existing project structure is authoritative: do not propose work that is already represented there.
+
       Return only data matching the supplied schema.
     PROMPT
 
@@ -69,7 +74,9 @@ module Ai
       raise Error, "Add requirements or select at least one uploaded document before generating a plan." if @requirements.blank? && @documents.empty?
       raise Error, "Requirements must be #{MAX_CONTEXT_LENGTH.to_fs(:delimited)} characters or fewer." if @requirements.length > MAX_CONTEXT_LENGTH
 
-      @document_texts = @documents.to_h { |selected_document| [ selected_document, ExtractDocumentText.new(selected_document.blob).call.text ] }
+      @document_results = @documents.to_h { |selected_document| [ selected_document, ExtractDocumentText.new(selected_document.blob).call ] }
+      @document_texts = @document_results.transform_values(&:text)
+      @source_items = build_source_items
       extracted_text_characters = @document_texts.values.compact.sum(&:length)
       document_bytes = @documents.sum { |selected_document| selected_document.blob.byte_size }
       raise Error, "The selected documents must total 50 MB or less." if document_bytes > MAX_DOCUMENT_BYTES
@@ -102,12 +109,23 @@ module Ai
 
     def generation_input
       text = "Current project name: #{project.name}"
+      existing = project.milestones.includes(:milestone_items).map do |milestone|
+        items = milestone.milestone_items.map { |item| "- #{item.name} (#{item.completed? ? 'completed' : 'unfinished'})" }.join("\n")
+        "#{milestone.name} (#{milestone.status})\n#{items}"
+      end.join("\n\n")
+      text += "\n\nExisting project structure (do not duplicate):\n#{existing}" if existing.present?
       text += "\n\nUser context:\n#{@requirements}" if @requirements.present?
       extracted = @document_texts.filter_map do |selected_document, document_text|
         "Document: #{selected_document.filename}\n#{document_text}" if document_text.present?
       end
       unextracted = @document_texts.filter_map { |selected_document, document_text| selected_document if document_text.blank? }
       text += "\n\nRequirements document text:\n#{extracted.join("\n\n")}" if extracted.any?
+      if @source_items.any?
+        source_context = @source_items.map do |item|
+          "CSV SOURCE ITEM #{item[:id]} | file: #{item[:filename]} | row: #{item[:row_number]} | item: #{item[:item]} | imported status: #{item[:imported_status].presence || '(none)'} | completed: #{item[:completed]}"
+        end.join("\n")
+        text += "\n\nStructured CSV source items:\n#{source_context}"
+      end
       return text if unextracted.empty?
 
       [
@@ -132,12 +150,52 @@ module Ai
       {
         project_title: data["project_title"].present? ? normalized_name(data["project_title"], maximum: 120) : project.name,
         milestones: milestones.map do |milestone|
-          {
+          normalized_milestone = {
             name: normalized_name(milestone["name"], maximum: 120),
-            items: Array(milestone["items"]).map { |item| { name: normalized_name(item["name"], maximum: 160) } }
+            items: Array(milestone["items"]).map { |item| normalize_item(item, milestone["name"]) }
           }
+          normalized_milestone.merge(change_kind: classify_milestone(normalized_milestone))
         end
       }
+    end
+
+    def build_source_items
+      next_id = 0
+      @document_results.flat_map do |document, result|
+        Array(result.source_items).map do |item|
+          next_id += 1
+          item.symbolize_keys.merge(id: next_id, document_id: document.id, filename: document.filename.to_s)
+        end
+      end
+    end
+
+    def normalize_item(item, milestone_name)
+      name = normalized_name(item["name"], maximum: 160)
+      requested_ids = Array(item["source_item_ids"]).select { |id| id.is_a?(Integer) }
+      sources = @source_items.select { |source| requested_ids.include?(source[:id]) }
+      if sources.empty?
+        sources = @source_items.select do |source|
+          Ai::WorkNormalizer.similar?(name, source[:item]) || Ai::WorkNormalizer.similar?(name, source[:description])
+        end
+      end
+      references = sources.map do |source|
+        {
+          document_id: source[:document_id], filename: source[:filename], row_number: source[:row_number],
+          source_item: source[:item], imported_status: source[:imported_status], completed: source[:completed],
+          reason: "Included from the CSV and grouped under #{milestone_name.to_s.squish}"
+        }
+      end
+      { name: name, completed: references.any? && references.all? { |reference| reference[:completed] }, source_references: references }
+    end
+
+    def classify_milestone(milestone)
+      existing_milestone = project.milestones.detect { |existing| WorkNormalizer.similar?(existing.name, milestone[:name], threshold: 0.6) }
+      return "Merged" if existing_milestone
+
+      existing_items = project.milestones.includes(:milestone_items).flat_map(&:milestone_items)
+      return "Existing" if milestone[:items].any? && milestone[:items].all? { |item| existing_items.any? { |existing| WorkNormalizer.similar?(existing.name, item[:name], threshold: 0.65) } }
+
+      "New"
     end
   end
 end

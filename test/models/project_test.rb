@@ -25,11 +25,12 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal 50, projects(:public_website).progress_percentage
   end
 
-  test "completing a deliverable increases progress before the milestone is complete" do
+  test "completing the last deliverable completes its milestone and project progress" do
     project = projects(:public_website)
     milestone_items(:login).update!(completed: true)
 
-    assert_equal 75, project.reload.progress_percentage
+    assert_predicate milestones(:authentication).reload, :completed?
+    assert_equal 100, project.reload.progress_percentage
   end
 
   test "project names create friendly slugs that are unique per creator" do

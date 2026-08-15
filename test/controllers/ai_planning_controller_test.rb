@@ -227,10 +227,55 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
-    assert_redirected_to friendly_project_url(project.creator.username, "approved-plan")
+    assert_redirected_to friendly_project_url(project.creator.username, "draft-plan")
+    assert_equal "Draft plan", project.reload.name
     assert_equal [ 1, 2 ], project.reload.milestones.pluck(:position)
     assert_predicate project.milestones.first, :current?
     assert_predicate project.milestones.second, :upcoming?
+  end
+
+  test "applying the same sourced roadmap repeatedly is idempotent and refresh-stable" do
+    sign_in users(:one)
+    project = users(:one).projects.create!(name: "Launch my SaaS", project_kind: :personal_project)
+    source = [ {
+      document_id: 44, filename: "signalnest_jira_import.csv", row_number: 2,
+      source_item: "Email/password authentication", imported_status: "Done", completed: true,
+      reason: "Included from the CSV and grouped under Account access"
+    } ]
+    params = {
+      plan: {
+        project_title: "Unapproved AI title",
+        milestones: {
+          "0" => { name: "Account access", items: { "0" => { name: "Email/password authentication", source_references_json: source.to_json } } }
+        }
+      }
+    }
+
+    post apply_project_project_plan_url(project), params: params
+    assert_redirected_to friendly_project_url(project.creator.username, "launch-my-saas")
+    counts = [ project.reload.milestones.count, project.milestones.joins(:milestone_items).count ]
+    progress = project.progress_percentage
+
+    assert_no_difference([ "Milestone.count", "MilestoneItem.count" ]) do
+      post apply_project_project_plan_url(project), params: params
+    end
+
+    assert_equal counts, [ project.reload.milestones.count, project.milestones.joins(:milestone_items).count ]
+    assert_equal progress, project.progress_percentage
+    assert_equal "Launch my SaaS", project.name
+    assert_predicate project.milestones.sole, :completed?
+    assert_predicate project.milestones.sole.milestone_items.sole, :completed?
+
+    2.times do
+      get friendly_project_url(project.creator.username, project.slug, open_milestone: project.milestones.sole.id)
+      assert_response :success
+      assert_select "[data-testid='deliverable-source']", text: /signalnest_jira_import\.csv.*row 2.*Email\/password authentication.*Done/m
+      assert_select "body", text: /1\/1 done/
+      get client_project_url(project.share_token)
+      assert_response :success
+      assert_select "[role='progressbar'][aria-valuenow='100']"
+      assert_select "body", text: /Email\/password authentication.*Done/m
+    end
   end
 
   test "saved notes generate a review and remain after applying it" do

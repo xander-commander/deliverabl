@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_15_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_15_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -109,6 +109,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_15_000001) do
     t.bigint "milestone_id", null: false
     t.string "name", null: false
     t.integer "position", default: 0, null: false
+    t.jsonb "source_references", default: [], null: false
     t.datetime "updated_at", null: false
     t.index ["milestone_id", "position"], name: "index_milestone_items_on_milestone_id_and_position"
     t.index ["milestone_id"], name: "index_milestone_items_on_milestone_id"

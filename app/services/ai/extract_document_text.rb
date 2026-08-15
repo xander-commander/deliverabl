@@ -2,12 +2,14 @@ require "pdf-reader"
 
 module Ai
   class ExtractDocumentText
-    CACHE_VERSION = 1
+    CACHE_VERSION = 2
     CACHE_VERSION_KEY = "deliverabl_ai_text_version"
     CACHE_TEXT_KEY = "deliverabl_ai_text"
+    CACHE_SOURCE_ITEMS_KEY = "deliverabl_ai_source_items"
     MAX_CHARACTERS = GenerateProjectPlan::MAX_CONTEXT_LENGTH
+    COMPLETED_STATUSES = %w[done complete completed closed].freeze
 
-    Result = Data.define(:text, :cache_hit)
+    Result = Data.define(:text, :cache_hit, :source_items)
 
     def initialize(blob)
       @blob = blob
@@ -16,21 +18,21 @@ module Ai
     def call
       metadata = @blob.metadata
       if metadata[CACHE_VERSION_KEY] == CACHE_VERSION && metadata.key?(CACHE_TEXT_KEY)
-        return Result.new(text: metadata[CACHE_TEXT_KEY].presence, cache_hit: true)
+        return Result.new(text: metadata[CACHE_TEXT_KEY].presence, cache_hit: true, source_items: Array(metadata[CACHE_SOURCE_ITEMS_KEY]))
       end
 
-      text = extract_text
-      @blob.update!(metadata: metadata.merge(CACHE_VERSION_KEY => CACHE_VERSION, CACHE_TEXT_KEY => text.to_s))
-      Result.new(text: text, cache_hit: false)
+      text, source_items = extract_content
+      @blob.update!(metadata: metadata.merge(CACHE_VERSION_KEY => CACHE_VERSION, CACHE_TEXT_KEY => text.to_s, CACHE_SOURCE_ITEMS_KEY => source_items))
+      Result.new(text: text, cache_hit: false, source_items: source_items)
     rescue StandardError => error
       Rails.logger.warn({ event: "ai.document_text_extraction", success: false, error_class: error.class.name, document_bytes: @blob.byte_size }.to_json)
-      Result.new(text: nil, cache_hit: false)
+      Result.new(text: nil, cache_hit: false, source_items: [])
     end
 
     private
 
-    def extract_text
-      return extract_csv_text if csv?
+    def extract_content
+      return extract_csv_content if csv?
 
       text = +""
       @blob.open do |file|
@@ -42,15 +44,40 @@ module Ai
           text << "\n" if text.length < MAX_CHARACTERS
         end
       end
-      text.encode("UTF-8", invalid: :replace, undef: :replace).strip.presence
+      [ text.encode("UTF-8", invalid: :replace, undef: :replace).strip.presence, [] ]
     end
 
-    def extract_csv_text
+    def extract_csv_content
       source = @blob.download.encode("UTF-8", invalid: :replace, undef: :replace).delete_prefix("\uFEFF")
-      parse_csv_rows(source).filter_map do |row|
+      rows = parse_csv_rows(source)
+      text = rows.filter_map do |row|
         values = row.map { |value| value.to_s.strip }
         values.join(" | ") if values.any?(&:present?)
       end.join("\n").first(MAX_CHARACTERS).strip.presence
+      [ text, csv_source_items(rows) ]
+    end
+
+    def csv_source_items(rows)
+      headers = Array(rows.first).map { |value| value.to_s.strip }
+      normalized_headers = headers.map { |header| header.downcase.gsub(/[^a-z0-9]+/, "_").delete_suffix("_") }
+      status_index = normalized_headers.index("status")
+      item_index = %w[summary name title task item].filter_map { |name| normalized_headers.index(name) }.first || 0
+      description_index = normalized_headers.index("description")
+
+      Array(rows.drop(1)).each_with_index.filter_map do |row, index|
+        item = row[item_index].to_s.strip
+        next if item.blank?
+
+        imported_status = status_index ? row[status_index].to_s.strip.presence : nil
+        normalized_status = imported_status.to_s.downcase.gsub(/[^a-z]+/, " ").squish
+        {
+          "row_number" => index + 2,
+          "item" => item,
+          "description" => description_index ? row[description_index].to_s.strip.presence : nil,
+          "imported_status" => imported_status,
+          "completed" => COMPLETED_STATUSES.include?(normalized_status)
+        }
+      end
     end
 
     def parse_csv_rows(source)

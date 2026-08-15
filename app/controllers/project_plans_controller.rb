@@ -65,7 +65,7 @@ class ProjectPlansController < ApplicationController
   end
 
   def plan_params
-    params.require(:plan).permit(:project_title, milestones: [ :name, items: [ :name ] ])
+    params.require(:plan).permit(:project_title, milestones: [ :name, :change_kind, items: [ :name, :source_references_json ] ])
   end
 
   def load_requirements_documents
