@@ -1,6 +1,7 @@
 module Admin
   class DashboardController < BaseController
     def index
+      @privacy_mode = PrivacyMode.enabled?
       @stats = {
         users: User.where(demo_account: false).count,
         creators: User.where(demo_account: false).joins(:projects).distinct.count,

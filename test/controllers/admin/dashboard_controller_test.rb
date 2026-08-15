@@ -15,6 +15,26 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "select[name='feedback[status]'] option", text: "Resolved", minimum: 1
     assert_select "a[href='#{hire_path}']", text: "Hire Us page", minimum: 1
     assert_select "section[aria-label='Admin metrics']", text: /User-created projects/
+    assert_select "section[aria-labelledby='privacy-mode-heading'] [role='switch'][aria-checked='false']"
+  end
+
+  test "admin can turn privacy mode on and off" do
+    sign_in users(:admin)
+
+    patch admin_privacy_mode_url, params: { enabled: true }
+    assert_redirected_to admin_root_url
+    assert SiteSetting.current.privacy_mode?
+
+    get privacy_url
+    assert_response :success
+    assert_empty response.body
+
+    patch admin_privacy_mode_url, params: { enabled: false }
+    assert_redirected_to admin_root_url
+    assert_not SiteSetting.current.privacy_mode?
+
+    get privacy_url
+    assert_select "h1", text: "Privacy Policy"
   end
 
   test "creator cannot access admin dashboard" do

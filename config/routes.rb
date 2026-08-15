@@ -46,6 +46,7 @@ Rails.application.routes.draw do
   get "/feedbacks", to: redirect("/requests")
   namespace :admin do
     root "dashboard#index"
+    resource :privacy_mode, only: :update
     resources :feedbacks, only: [ :update, :destroy ]
     resources :users, only: [ :index, :destroy ]
   end

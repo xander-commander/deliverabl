@@ -9,6 +9,27 @@
       <div class="flex flex-wrap gap-3"><%= link_to "Hire Us page", hire_path, class: "internal-primary-action px-5 py-3 text-center text-sm font-black text-white" %><%= link_to "Edit profile", edit_user_registration_path, class: "internal-secondary-action border-2 border-stone-950 bg-white px-5 py-3 text-center text-sm font-black" %></div>
     </div>
 
+    <section class="internal-panel mt-10 flex flex-col gap-5 border-2 border-stone-950 bg-white p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8" aria-labelledby="privacy-mode-heading">
+      <div>
+        <p class="text-xs font-black uppercase tracking-[0.16em] <%= @privacy_mode ? "text-orange-700" : "text-stone-500" %>">Public visibility</p>
+        <h2 id="privacy-mode-heading" class="mt-2 text-2xl font-black">Privacy Mode</h2>
+        <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-600">
+          <%= @privacy_mode ? "On: public marketing, signup, hire, and privacy pages are concealed. The application remains available after login." : "Off: public pages use their normal content." %>
+        </p>
+      </div>
+      <div class="flex shrink-0 items-center gap-3">
+        <span class="text-sm font-black"><%= @privacy_mode ? "On" : "Off" %></span>
+        <%= button_to admin_privacy_mode_path,
+          method: :patch,
+          params: { enabled: !@privacy_mode },
+          role: "switch",
+          aria: { checked: @privacy_mode, label: "Toggle Privacy Mode" },
+          class: "relative h-8 w-14 cursor-pointer rounded-full border-2 border-stone-950 #{@privacy_mode ? "bg-orange-600" : "bg-stone-300"}" do %>
+          <span class="absolute top-1/2 size-5 -translate-y-1/2 rounded-full border-2 border-stone-950 bg-white transition-all <%= @privacy_mode ? "right-1" : "left-1" %>"></span>
+        <% end %>
+      </div>
+    </section>
+
     <section class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Admin metrics">
       <%= link_to admin_users_path, class: "internal-stat-card border-2 border-stone-950 bg-white p-6" do %><p class="text-sm font-bold text-stone-500">Total users</p><p class="mt-2 text-4xl font-black"><%= @stats[:users] %></p><p class="mt-2 text-xs font-bold text-orange-700">View users →</p><% end %>
       <% [["Project creators", @stats[:creators]], ["Invited users", @stats[:invitees]], ["Invitees who created projects", @stats[:invitees_who_created]], ["User-created projects", @stats[:user_projects]], ["Projects shared", @stats[:projects_sent]]].each do |label, value| %><article class="internal-stat-card border-2 border-stone-950 bg-white p-6"><p class="text-sm font-bold text-stone-500"><%= label %></p><p class="mt-2 text-4xl font-black"><%= value %></p></article><% end %>

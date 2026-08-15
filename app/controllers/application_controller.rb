@@ -1,5 +1,6 @@
 class ApplicationController < ActionController::Base
   rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
+  before_action :apply_privacy_mode
   before_action :configure_permitted_parameters, if: :devise_controller?
   before_action :expire_demo_session
   around_action :use_user_time_zone
@@ -11,6 +12,20 @@ class ApplicationController < ActionController::Base
   stale_when_importmap_changes
 
   protected
+
+  def apply_privacy_mode
+    surface = PrivacyMode.surface_for(controller_path, action_name)
+    return unless surface && PrivacyMode.enabled?
+
+    case surface
+    when :landing
+      render "privacy_mode/home", layout: "privacy_mode"
+    when :login
+      render "privacy_mode/login", layout: "privacy_mode"
+    when :blank
+      head :ok
+    end
+  end
 
   def expire_demo_session
     return unless current_user&.demo_account? && current_user.demo_expires_at&.past?

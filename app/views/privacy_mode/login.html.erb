@@ -1,0 +1,21 @@
+<% content_for :title, "Login | Deliverabl" %>
+
+<main>
+  <div class="privacy-mode-stack">
+    <%= link_to "Deliverabl", root_path, class: "privacy-mode-brand" %>
+
+    <%= form_with scope: :user, url: user_session_path, class: "privacy-mode-form" do |form| %>
+      <%= form.label :email do %>
+        Email
+        <%= form.email_field :email, autofocus: true, autocomplete: "email", required: true %>
+      <% end %>
+
+      <%= form.label :password do %>
+        Password
+        <%= form.password_field :password, autocomplete: "current-password", required: true %>
+      <% end %>
+
+      <%= form.submit "Login" %>
+    <% end %>
+  </div>
+</main>

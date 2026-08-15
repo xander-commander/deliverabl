@@ -84,7 +84,7 @@ class User < ApplicationRecord
   end
 
   def promote_first_user
-    self.role = :admin unless User.exists?
+    self.role = :admin unless demo_account? || User.where(demo_account: false).exists?
   end
 
   def move_private_project_access
