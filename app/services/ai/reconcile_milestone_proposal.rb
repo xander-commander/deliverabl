@@ -1,6 +1,9 @@
 module Ai
   class ReconcileMilestoneProposal
     ITEM_OPERATIONS = %w[New Existing Updated Merged].freeze
+    GENERIC_ITEM_TOKENS = %w[
+      account can customer entry feedback item member owner people product project team user workspace
+    ].to_set.freeze
 
     def initialize(project:, proposal:)
       @project = project
@@ -24,6 +27,7 @@ module Ai
 
         group[:change_kind] = "Updated"
         collection(group[:items]).each { |item| annotate_item(item, milestone) }
+        consolidate_targeted_items!(group)
       end
     end
 
@@ -31,6 +35,7 @@ module Ai
       collection(@proposal[:new_milestones]).each do |group|
         milestone = matching_milestone(group)
         collection(group[:items]).each { |item| annotate_item(item, milestone) }
+        consolidate_targeted_items!(group)
         operations = collection(group[:items]).map { |item| item[:operation] }
         target_ids = collection(group[:items]).filter_map { |item| item[:target_milestone_id] }.uniq
         if operations.any? && operations.none? { |operation| operation == "New" }
@@ -58,16 +63,13 @@ module Ai
 
     def matching_milestone(group)
       name = group[:name].to_s
-      incoming_items = collection(group[:items])
+      ranked = @milestones.map { |milestone| [ milestone, semantic_rank(milestone.name, name) ] }
+        .select { |_milestone, rank| rank.first >= 0.5 }
+        .sort_by { |_milestone, rank| [ -rank.first, -rank.second ] }
+      return if ranked.empty?
+      return if ranked.second && ranked.first.last == ranked.second.last
 
-      # A semantic milestone-name match is safe only when the incoming work is
-      # unsourced, or when a child has deterministic identity in that milestone.
-      @milestones.find do |milestone|
-        next false unless WorkNormalizer.similar?(milestone.name, name, threshold: 0.75)
-
-        incoming_items.empty? || incoming_items.all? { |item| source_keys(item).empty? } ||
-          incoming_items.any? { |item| deterministic_item_match(item, milestone.milestone_items) }
-      end
+      ranked.first.first
     end
 
     def annotate_item(item, preferred_milestone)
@@ -97,19 +99,106 @@ module Ai
     end
 
     def semantic_item_match(item, preferred_milestone)
-      incoming_keys = source_keys(item)
-      candidates = preferred_milestone ? preferred_milestone.milestone_items.to_a : @items
-      name = item[:name].to_s
+      preferred = preferred_milestone ? preferred_milestone.milestone_items.to_a : @items
+      match = best_semantic_item_match(item, preferred, threshold: 0.5)
+      return match if match
+      return unless preferred_milestone
 
-      candidates.find do |candidate|
+      best_semantic_item_match(item, @items - preferred, threshold: 0.5)
+    end
+
+    def best_semantic_item_match(item, candidates, threshold:)
+      incoming_keys = source_keys(item)
+      ranked = candidates.filter_map do |candidate|
         existing_keys = WorkNormalizer.source_keys(candidate.source_references)
         # Known, distinct provenance is a hard boundary. Semantic similarity is
         # only a fallback when at least one side has no stable identity.
-        next false if incoming_keys.any? && existing_keys.any?
+        next if incoming_keys.any? && existing_keys.any?
 
-        threshold = incoming_keys.empty? && existing_keys.empty? ? 0.65 : 0.8
-        WorkNormalizer.similar?(candidate.name, name, threshold: threshold)
+        rank = best_semantic_item_rank(candidate, item, threshold: threshold)
+        [ candidate, rank ] if rank
+      end.sort_by { |_candidate, rank| rank.map { |value| -value } }
+      return if ranked.empty?
+      return if ranked.second && ranked.first.last == ranked.second.last
+
+      ranked.first.first
+    end
+
+    def semantic_item_rank(left, right)
+      left_tokens = WorkNormalizer.tokens(left)
+      right_tokens = WorkNormalizer.tokens(right)
+      intersection = left_tokens & right_tokens
+      distinctive = intersection.reject { |token| GENERIC_ITEM_TOKENS.include?(token) }
+      union = left_tokens | right_tokens
+      minimum = [ left_tokens.length, right_tokens.length ].min
+      [
+        distinctive.length,
+        right_tokens.any? ? distinctive.length.to_f / right_tokens.length : 0.0,
+        union.any? ? intersection.length.to_f / union.length : 0.0,
+        minimum.positive? ? intersection.length.to_f / minimum : 0.0
+      ]
+    end
+
+    def qualified_semantic_item_rank?(left, right, rank, threshold:)
+      return true if rank.first >= 2
+      return true if rank.first == 1 && WorkNormalizer.similarity_score(left, right) >= 0.75
+
+      minimum = [ WorkNormalizer.tokens(left).length, WorkNormalizer.tokens(right).length ].min
+      rank.first == 1 && minimum <= 2 && rank.last >= threshold
+    end
+
+    def best_semantic_item_rank(candidate, item, threshold:)
+      return if validation_work?(candidate.name) != validation_work?(item[:name])
+
+      direct = semantic_item_rank(candidate.name, item[:name])
+      if qualified_semantic_item_rank?(candidate.name, item[:name], direct, threshold: threshold)
+        return [ 1, *direct ]
       end
+
+      incoming_texts = references(item).filter_map { |reference| reference.with_indifferent_access[:source_item] }.uniq
+      existing_texts = Array(candidate.source_references).filter_map { |reference| reference.with_indifferent_access[:source_item] }.uniq
+      ranks = incoming_texts.product(existing_texts).filter_map do |left, right|
+        rank = semantic_item_rank(left, right)
+        [ 0, *rank ] if qualified_semantic_item_rank?(left, right, rank, threshold: threshold)
+      end
+      ranks.max { |left, right| left <=> right }
+    end
+
+    def validation_work?(name)
+      name.to_s.match?(/\b(?:automate(?:d)?|coverage|test(?:ing)?|validat(?:e|ion)|verif(?:y|ication))\b/i)
+    end
+
+    def semantic_rank(left, right)
+      left_tokens = WorkNormalizer.tokens(left)
+      right_tokens = WorkNormalizer.tokens(right)
+      intersection = (left_tokens & right_tokens).length
+      union = (left_tokens | right_tokens).length
+      [ WorkNormalizer.similarity_score(left, right), union.positive? ? intersection.to_f / union : 0.0 ]
+    end
+
+    def consolidate_targeted_items!(group)
+      consolidated = []
+      collection(group[:items]).each do |item|
+        target_id = item[:target_item_id].presence
+        completed = completed_from(references(item))
+        existing = target_id && consolidated.find do |candidate|
+          candidate[:target_item_id].to_s == target_id.to_s && completed_from(references(candidate)) == completed
+        end
+        unless existing
+          consolidated << item
+          next
+        end
+
+        combined = (references(existing) + references(item)).uniq do |reference|
+          WorkNormalizer.source_key(reference) || reference.to_json
+        end
+        existing[:source_references] = combined
+        existing.delete(:source_references_json)
+        existing[:name] = existing[:merge_target_name].presence || item[:merge_target_name].presence || existing[:name]
+        existing[:changes] = (Array(existing[:changes]) + Array(item[:changes]) + [ "source" ]).uniq
+        existing[:operation] = "Merged"
+      end
+      group[:items] = consolidated
     end
 
     def changes_for(existing, item)

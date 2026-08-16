@@ -9,7 +9,7 @@ export default class extends Controller {
 
   toggle() {
     const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
-    try { localStorage.setItem("workspace-theme", nextTheme) } catch (_) {}
+    try { localStorage.setItem(this.storageKey, nextTheme) } catch (_) {}
     this.applyTheme(nextTheme)
   }
 
@@ -28,9 +28,13 @@ export default class extends Controller {
 
   get preferredTheme() {
     let savedTheme
-    try { savedTheme = localStorage.getItem("workspace-theme") } catch (_) {}
+    try { savedTheme = localStorage.getItem(this.storageKey) } catch (_) {}
     if (savedTheme === "dark" || savedTheme === "light") return savedTheme
 
     return "light"
+  }
+
+  get storageKey() {
+    return this.element.dataset.themeStorageKey || "workspace-theme"
   }
 }

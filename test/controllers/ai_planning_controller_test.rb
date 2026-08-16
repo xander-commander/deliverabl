@@ -83,7 +83,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     project = projects(:public_website)
     get new_project_project_plan_url(project)
     assert_response :success
-    assert_select "[data-testid='ai-requirements-tip'].text-blue-700", text: /more specific your requirements and language.*more useful and accurate.*milestone plan/i
+    assert_select "[data-testid='ai-requirements-tip'].text-blue-700", text: /clearer your project sources and notes.*more useful and accurate.*milestone plan/i
     assert_select "form[action='#{project_project_plan_path(project)}'][data-turbo='false'][data-controller='generation-form']" do
       assert_select "[data-generation-form-target='overlay'][role='status'][hidden]", text: /Generating your project plan/
       assert_select "input[type='submit'][data-generation-form-target='button']"
@@ -92,12 +92,12 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "textarea[name='requirements'][maxlength='#{Ai::GenerateProjectPlan::MAX_CONTEXT_LENGTH}']"
     assert_select "textarea[name='requirements'][required]", count: 0
-    assert_select "body", text: /No documents uploaded\./
+    assert_select "body", text: /No project sources uploaded\./
     assert_select "form[data-controller='file-picker']" do
       assert_select "input[name='requirements_document'][type='file'][accept*='application\/pdf'].sr-only"
       assert_select "label[for='requirements_document']", text: "Select file"
       assert_select "[data-file-picker-target='filename']", text: "No file selected"
-      assert_select "input[type='submit'][value='Upload PDF'][disabled]"
+      assert_select "input[type='submit'][value='Upload source'][disabled]"
     end
   end
 
@@ -116,9 +116,9 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "input[name='requirements_document_id'][value='#{document.id}'][checked]"
     assert_select "body", text: /project-requirements\.pdf/
-    assert_select "body", text: /1 document uploaded/
-    assert_select "body", text: /Your requirements are uploaded and ready to use/
-    assert_select "body", text: /Uploaded and ready for AI planning/
+    assert_select "body", text: /1 source uploaded/
+    assert_select "body", text: /Your project sources are uploaded and ready to use/
+    assert_select "body", text: /Ready for AI planning/
 
     client = FakeClient.new({
       "project_title" => nil,
@@ -150,7 +150,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
     get new_project_project_plan_url(project)
     assert_select "input[name='requirements_document_ids[]'][type='checkbox']", count: 2
-    assert_select "body", text: /Supported imports: PDF and CSV/
+    assert_select "body", text: /Supported sources: PDF, CSV, and images/
 
     client = CapturingClient.new({
       "project_title" => nil,
@@ -163,6 +163,35 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes client.input, "Build client approvals"
     assert_includes client.input, "CSV exports | High"
+  end
+
+  test "creator can use an uploaded image as an initial project planning source" do
+    sign_in users(:one)
+    project = users(:one).projects.create!(name: "Image-backed plan", project_kind: :personal_project)
+    upload = Rack::Test::UploadedFile.new(Rails.root.join("public/icon.png"), "image/png")
+
+    assert_difference("project.resources.count", 1) do
+      post upload_document_project_project_plan_url(project), params: { requirements_document: upload }
+    end
+
+    image = project.reload.resources.attachments.last
+    get new_project_project_plan_url(project)
+    assert_response :success
+    assert_select "input[name='requirements_document_id'][value='#{image.id}'][checked]"
+    assert_select "body", text: /icon\.png.*PNG · Ready for AI planning/m
+
+    client = CapturingClient.new({
+      "project_title" => nil,
+      "milestones" => [ { "name" => "Visible product experience", "items" => [ { "name" => "Build the visible interface", "source_item_ids" => [] } ] } ]
+    }, nil, 0)
+    with_ai_client(client) do
+      post project_project_plan_url(project), params: { requirements_document_id: image.id, requirements: "" }
+    end
+
+    assert_response :success
+    image_input = client.input.first.fetch(:content).find { |entry| entry[:type] == "input_image" }
+    assert_match(/\Adata:image\/png;base64,/, image_input.fetch(:image_url))
+    assert_select "input[value='Visible product experience']"
   end
 
   test "uploaded CSV can create later milestone proposals without a saved note" do
@@ -203,7 +232,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "input[name='document_ids[]'][value='#{image.id}'][form='milestone-proposal-form']"
     assert_select "body", text: /Ready as supporting visual evidence/
-    assert_select "body", text: /can be selected above as supporting visual evidence/
+    assert_select "body", text: /Images provide supporting visual evidence/
 
     client = CapturingClient.new({
       "unified_work_items" => [
@@ -248,7 +277,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     }
 
     assert_response :unprocessable_content
-    assert_select "body", text: /Choose a PDF uploaded to this project/
+    assert_select "body", text: /Choose one or more PDF, CSV, or image sources uploaded to this project/
   end
 
   test "reviewed project plan is applied transactionally as normal records" do

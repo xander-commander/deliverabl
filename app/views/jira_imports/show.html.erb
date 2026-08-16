@@ -1,0 +1,79 @@
+<% content_for :title, "Import from Jira | deliverabl" %>
+
+<section class="internal-shell min-h-screen">
+  <%= render "layouts/app_header" %>
+  <main class="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
+    <%= link_to "← Back to project", friendly_project_path(@project.creator.username, @project.slug), class: "internal-text-link text-sm font-black" %>
+
+    <p class="mt-7 text-xs font-bold uppercase tracking-[0.18em] text-blue-700">Bring in existing work</p>
+    <h1 class="mt-3 text-4xl font-black tracking-tight sm:text-5xl">Import from Jira</h1>
+    <p class="mt-3 max-w-2xl text-base leading-7 text-stone-600">Export the issues you want from Jira as a CSV, then upload the file here. deliverabl will keep the imported issue names, statuses, and source references available for milestone planning.</p>
+
+    <section class="internal-panel mt-8 border-2 border-stone-950 bg-white p-6 sm:p-8" aria-labelledby="jira-export-heading">
+      <p class="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Step 1</p>
+      <h2 id="jira-export-heading" class="mt-2 text-2xl font-black">Export a CSV from Jira</h2>
+      <ol class="mt-6 grid gap-7 text-base leading-6 text-stone-700">
+        <li class="border-2 border-stone-950 bg-stone-50 p-5 shadow-[6px_6px_0_#3b82f6] sm:p-6">
+          <div class="flex gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full bg-blue-700 text-sm font-black text-white">1</span><span>Navigate to <strong>Jira.com</strong>, then select your space from either the sidebar or the <strong>Spaces</strong> area.</span></div>
+          <%= render "jira_imports/step_image", image: "jira_import/step_1_jira.png", alt: "Jira Spaces page with a space highlighted" %>
+        </li>
+        <li class="border-2 border-stone-950 bg-stone-50 p-5 shadow-[6px_6px_0_#3b82f6] sm:p-6">
+          <div class="flex gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full bg-blue-700 text-sm font-black text-white">2</span><span>Click <strong>List</strong> near the top of the project.</span></div>
+          <%= render "jira_imports/step_image", image: "jira_import/step_2_jira.png", alt: "Jira project with the List tab highlighted" %>
+        </li>
+        <li class="border-2 border-stone-950 bg-stone-50 p-5 shadow-[6px_6px_0_#3b82f6] sm:p-6">
+          <div class="flex gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full bg-blue-700 text-sm font-black text-white">3</span><span>In List view, click the <strong>•••</strong> menu in the upper-right area.</span></div>
+          <%= render "jira_imports/step_image", image: "jira_import/step_3_jira.png", alt: "Jira List view with the upper-right More menu highlighted" %>
+        </li>
+        <li class="border-2 border-stone-950 bg-stone-50 p-5 shadow-[6px_6px_0_#3b82f6] sm:p-6">
+          <div class="flex gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full bg-blue-700 text-sm font-black text-white">4</span><span>Choose <strong>Export</strong>.</span></div>
+          <%= render "jira_imports/step_image", image: "jira_import/step_4_jira.png", alt: "Jira More menu with Export highlighted" %>
+        </li>
+        <li class="border-2 border-stone-950 bg-stone-50 p-5 shadow-[6px_6px_0_#3b82f6] sm:p-6">
+          <div class="flex gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full bg-blue-700 text-sm font-black text-white">5</span><span>Select <strong>CSV – all fields</strong>.</span></div>
+          <%= render "jira_imports/step_image", image: "jira_import/step_5_jira.png", alt: "Jira Export submenu with CSV all fields highlighted" %>
+        </li>
+        <li class="border-2 border-stone-950 bg-stone-50 p-5 shadow-[6px_6px_0_#3b82f6] sm:p-6">
+          <div class="flex gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full bg-blue-700 text-sm font-black text-white">6</span><span>Jira will create the CSV file and prompt you to save it somewhere on your computer. Save the file.</span></div>
+          <%= render "jira_imports/step_image", image: "jira_import/step_6_jira.png", alt: "Save dialog for the Jira CSV file" %>
+        </li>
+      </ol>
+    </section>
+
+    <section class="internal-panel mt-5 border-2 border-blue-600 bg-blue-50 p-6 sm:p-8" aria-labelledby="jira-upload-heading">
+      <p class="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Step 2</p>
+      <h2 id="jira-upload-heading" class="mt-2 text-2xl font-black">Upload your Jira CSV</h2>
+      <p class="mt-2 text-base leading-6 text-stone-600">CSV only · up to 10 MB. Your file stays attached to this project as a planning source.</p>
+
+      <% if current_user.demo_account? %>
+        <p class="mt-5 border-2 border-stone-950 bg-white p-4 text-sm font-bold text-stone-600">Uploads are disabled in the demo.</p>
+      <% else %>
+        <%= form_with url: project_jira_import_path(@project), multipart: true, class: "mt-5 grid gap-4", data: { controller: "file-picker", file_picker_submit_label_value: "Upload Jira CSV" } do |form| %>
+          <%= form.file_field :jira_csv, accept: ".csv,text/csv,application/csv", required: true, class: "sr-only", data: { file_picker_target: "input", action: "change->file-picker#update" } %>
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <%= form.label :jira_csv, "Select Jira CSV", class: "internal-secondary-action shrink-0 cursor-pointer border-2 border-stone-950 bg-white px-5 py-3 text-center text-sm font-black" %>
+            <span class="min-w-0 truncate text-sm text-stone-500" data-file-picker-target="filename" aria-live="polite">No file selected</span>
+          </div>
+          <%= form.submit "Upload Jira CSV", disabled: true, class: "internal-primary-action w-fit cursor-pointer px-6 py-3 font-black text-white disabled:cursor-not-allowed disabled:opacity-40", data: { file_picker_target: "submit" } %>
+        <% end %>
+      <% end %>
+    </section>
+
+    <% if @jira_imports.any? %>
+      <section class="internal-panel mt-5 border-2 border-emerald-700 bg-emerald-50 p-6 sm:p-8" aria-labelledby="imported-jira-heading" data-testid="imported-jira-files">
+        <p class="text-xs font-black uppercase tracking-[0.16em] text-emerald-700">Ready to use</p>
+        <h2 id="imported-jira-heading" class="mt-2 text-2xl font-black">Imported Jira files</h2>
+        <div class="mt-4 grid gap-2">
+          <% @jira_imports.each do |document| %>
+            <div class="flex min-w-0 items-center gap-3 border border-emerald-300 bg-white px-4 py-3">
+              <span class="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-700 text-xs font-black text-white">CSV</span>
+              <span class="min-w-0 flex-1 truncate text-sm font-black"><%= document.filename %></span>
+              <span class="shrink-0 text-xs font-black text-emerald-800">Ready</span>
+            </div>
+          <% end %>
+        </div>
+        <%= link_to "Use imported work to create milestones →", new_project_project_plan_path(@project), class: "mt-5 inline-flex rounded-full bg-emerald-700 px-5 py-2.5 text-sm font-black text-white", data: { turbo_frame: "_top" } %>
+      </section>
+    <% end %>
+  </main>
+</section>

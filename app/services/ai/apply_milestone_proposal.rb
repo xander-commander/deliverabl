@@ -89,6 +89,9 @@ module Ai
       existing = MilestoneItem.joins(:milestone).where(milestones: { project_id: @project.id }).find_by(id: item_data[:target_item_id])
       raise Error, "The reviewed deliverable reconciliation target no longer exists." unless existing
 
+      if item_data[:target_milestone_id].to_s == milestone.id.to_s && existing.milestone_id != milestone.id
+        existing.update!(milestone: milestone, position: milestone.milestone_items.maximum(:position).to_i + 1)
+      end
       update_existing_item(existing, item_data, operation)
     end
 
@@ -109,12 +112,14 @@ module Ai
         raise Error, "Distinct sourced deliverables cannot be merged. Generate a fresh review."
       end
 
-      updates = { name: required_name(item_data[:name], 160, "milestone item name") }
+      preserve_sourced_truth = operation == "Merged" && incoming_keys.empty? && existing_keys.any?
+      updates = {}
+      updates[:name] = required_name(item_data[:name], 160, "milestone item name") unless preserve_sourced_truth
       if incoming.any?
         retained = Array(existing.source_references).reject { |reference| incoming_keys.include?(WorkNormalizer.source_key(reference)) }
         updates[:source_references] = (retained + incoming).uniq { |reference| WorkNormalizer.source_key(reference) || reference.to_json }
-        updates[:completed] = item_completed?(item_data)
-      elsif operation == "Merged" && existing_keys.any?
+        updates[:completed] = item_completed?(item_data) unless preserve_sourced_truth
+      elsif preserve_sourced_truth
         # Unsourced semantic wording never changes sourced completion/provenance.
         updates.delete(:completed)
       end
@@ -162,6 +167,7 @@ module Ai
         reference.to_h.stringify_keys.slice(
           "document_id", "note_id", "filename", "row_number", "source_issue_key", "source_item",
           "source_kind", "source_evidence_id", "imported_status", "planning_state", "planning_priority",
+          "description", "item_type", "priority", "labels", "parent_key", "parent_item", "container",
           "completed", "reason"
         )
       end

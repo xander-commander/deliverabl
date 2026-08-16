@@ -115,7 +115,11 @@ class Project < ApplicationRecord
   end
 
   def self.supported_document?(attachment)
-    MATERIAL_DOCUMENT_TYPES.include?(attachment.blob.content_type) || attachment.filename.extension_without_delimiter.to_s.casecmp?("csv")
+    attachment.blob.content_type == MATERIAL_PDF_TYPE || csv_resource?(attachment)
+  end
+
+  def self.csv_resource?(attachment)
+    MATERIAL_CSV_TYPES.include?(attachment.blob.content_type) || attachment.filename.extension_without_delimiter.to_s.casecmp?("csv")
   end
 
   def self.supported_planning_source?(attachment)

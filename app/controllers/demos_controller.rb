@@ -193,6 +193,7 @@ class DemosController < ApplicationController
     demo_user = User.transaction { provision_demo_workspace }
     remember_demo_workspace(demo_user)
     sign_in(demo_user)
+    session[:reset_demo_theme] = true
     redirect_to dashboard_path, notice: "Welcome to your private demo workspace. Invitations and uploads are disabled."
   end
 
@@ -451,7 +452,7 @@ class DemosController < ApplicationController
     personal_project = projects.fetch(:personal)
     personal_activity_rows = [
       activity_row(personal_project.fetch("id"), personal_spec.dig(:owner, "id"), "uploaded", "PDF", "saas_app_requirements_test.pdf", now, occurred_at: now - 2.seconds),
-      activity_row(personal_project.fetch("id"), personal_spec.dig(:owner, "id"), "uploaded", "CSV", "signalnest_jira_import.csv", now, occurred_at: now - 1.second),
+      activity_row(personal_project.fetch("id"), personal_spec.dig(:owner, "id"), "uploaded", "CSV", "Jira-export.csv", now, occurred_at: now - 1.second),
       activity_row(personal_project.fetch("id"), personal_spec.dig(:owner, "id"), "created", "note", nil, now, occurred_at: now)
     ]
     ProjectActivity.insert_all!(
@@ -511,7 +512,7 @@ class DemosController < ApplicationController
     preview_image = Rails.root.join("public/icon.png").binread
     signalnest_dashboard = Rails.root.join("db/demo/signalnest-dashboard.png").binread
     saas_requirements = Rails.root.join("db/demo/saas_app_requirements_test.pdf").binread
-    saas_jira_import = Rails.root.join("db/demo/signalnest_jira_import.csv").binread
+    saas_jira_import = Rails.root.join("db/demo/Jira-export.csv").binread
     resource_specs = projects.flat_map do |key, project|
       project_id = project.fetch("id")
       requirements = if key == :personal
@@ -527,7 +528,7 @@ class DemosController < ApplicationController
       end
       if key == :personal
         specs.unshift({ project_id: project_id, filename: "signalnest-dashboard.png", content_type: "image/png", content: signalnest_dashboard })
-        specs << { project_id: project_id, filename: "signalnest_jira_import.csv", content_type: "text/csv", content: saas_jira_import }
+        specs << { project_id: project_id, filename: "Jira-export.csv", content_type: "text/csv", content: saas_jira_import }
       end
       specs
     end

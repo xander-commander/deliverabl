@@ -1,6 +1,6 @@
 module Ai
   class GenerateMilestoneProposal < Generation
-    MAX_NOTES_CONTEXT_LENGTH = 30_000
+    MAX_NOTES_CONTEXT_LENGTH = 60_000
     MAX_OUTPUT_TOKENS = 8_000
     MAX_GROUPS = 8
     MAX_ITEMS_PER_GROUP = 8
@@ -160,11 +160,13 @@ module Ai
       Build unified_work_items before creating milestones. Each unified item is one underlying requirement or body of work, with every supporting source_evidence_id attached. Do not independently turn each source into more work. When a PDF, CSV row, note, and image refer to the same concept, create one unified item with all relevant evidence.
       Source roles are authoritative in different ways:
       - Structured CSV current state controls operational facts such as Done, In Review, and In Progress. Ambiguous PDF wording must not recreate completed or reviewed CSV work as New.
+      - Structured fields such as descriptions, priorities, labels, item types, and parent relationships are evidence. Parent/container rows organize their child work; when children represent the actual work, attach the parent context to those concepts or classify it as context instead of creating a redundant parent deliverable.
       - Project notes may contain newer decisions, deferments, priority changes, clarifications, and new requirements. Explicit decisions such as "later", "defer", or "not important" must set state/priority to deferred rather than becoming roadmap milestones.
       - Requirements documents establish intended scope, including launch, security, testing, data isolation, and auditability requirements even when no CSV row exists.
-      - Images are supporting visual evidence. They may corroborate that navigation, workflows, actions, or UI states are represented, but visible elements are not automatically requirements.
+      - Images are supporting visual evidence when notes, PDFs, or CSV work are also selected. They may corroborate that navigation, workflows, actions, or UI states are represented, but visible elements are not automatically requirements.
+      - When every selected source is an image, treat the images as primary visual planning input. Convert concrete visible screens, controls, states, content structures, and workflows into conservative planned work. Do not invent hidden backend behavior, integrations, security rules, or unrelated product scope that the images do not support.
       Account for every supplied EVIDENCE ID in at least one unified item. Requirement documents are divided into evidence sections so launch and cross-cutting requirements cannot disappear merely because they have no matching CSV row. Several evidence sections may support one unified item, and non-actionable headings, exclusions, or background may be grouped into state=context items.
-      For every image evidence, attach its ID to the unified items that the visible UI genuinely corroborates. If it corroborates no work, create a state=context item that concisely describes what the image contributes. Never silently ignore a selected image and never infer major functionality from visual plausibility alone.
+      For every image evidence, attach its ID to the unified items that the visible UI genuinely corroborates. If non-image evidence is also selected and the image corroborates no work, create a state=context item that concisely describes what the image contributes. For image-only input, create planned unified work items for concrete visible capabilities and use context only for genuinely non-actionable visual details. Never silently ignore a selected image and never infer major functionality from visual plausibility alone.
       Split a prose requirement when one part is already completed in CSV and another part remains unfinished. For example, completed password reset and still-required email verification are separate unified items. Never combine completed and unfinished structured work into one unified item.
       Classify each unified item as completed, in_review, in_progress, planned, deferred, or context. Context is non-actionable evidence and must not become a deliverable.
 
@@ -196,7 +198,7 @@ module Ai
       @document_results = documents.map { |document| @unified_context.document_results[document.id] }
       @document_texts = @document_results.map { |result| result&.text.to_s }
       sources_context = @unified_context.text
-      raise Error, "Select at least one saved note or document before generating a milestone proposal." if sources_context.blank?
+      raise Error, "Select at least one saved note, document, or image before generating a milestone proposal." if sources_context.blank?
       if sources_context.length > MAX_NOTES_CONTEXT_LENGTH
         message = documents.empty? ?
           "The selected notes are too long to generate a proposal. Select fewer notes and try again." :
@@ -353,10 +355,11 @@ module Ai
       already_represented = normalize_already_represented(data) + applied_unstructured_mappings
       raise InvalidResponseError, "OpenAI did not find any new work to propose." if existing.empty? && new_milestones.empty? && already_represented.empty?
 
-      ReconcileMilestoneProposal.new(
+      proposal = ReconcileMilestoneProposal.new(
         project: project,
         proposal: { existing_milestone_suggestions: existing, new_milestones: new_milestones, already_represented: already_represented }
       ).call
+      realign_reconciled_project_structure!(proposal)
     end
 
     def normalize_unified(data)
@@ -408,11 +411,63 @@ module Ai
           visual_context: normalize_visual_context(work_items.values)
         }
       ).call
+      realign_reconciled_project_structure!(proposal)
       if proposal[:existing_milestone_suggestions].empty? && proposal[:new_milestones].empty? &&
           proposal[:already_represented].empty? && proposal[:deferred_work_items].empty? && proposal[:unclassified_work_items].empty?
         raise InvalidResponseError, "OpenAI did not find any project work to propose."
       end
 
+      proposal
+    end
+
+    def realign_reconciled_project_structure!(proposal)
+      groups = Array(proposal[:existing_milestone_suggestions])
+      groups_by_milestone = groups.index_by { |group| group[:milestone_id].to_i }
+      displaced = []
+
+      groups.each do |group|
+        current = project.milestones.find_by(id: group[:milestone_id])
+        group[:items] = Array(group[:items]).reject do |item|
+          desired = roadmap_item_concept({ "name" => item[:name] }, {})
+          target = project.milestones.find_by(id: item[:target_milestone_id])
+          target_item = target&.milestone_items&.find_by(id: item[:target_item_id])
+          structured_only_target = target_item && Array(target_item.source_references).any? &&
+            Array(target_item.source_references).all? do |reference|
+              source = reference.with_indifferent_access
+              source[:source_kind] == "structured_work" || source[:imported_status].present?
+            end
+          destination = if target && desired && roadmap_group_concept(target.name) != desired && structured_only_target
+            project.milestones.find { |milestone| roadmap_group_concept(milestone.name) == desired }
+          elsif target
+            target
+          elsif desired && roadmap_group_concept(current&.name) != desired
+            project.milestones.find { |milestone| roadmap_group_concept(milestone.name) == desired }
+          end
+          next false unless destination
+
+          if item[:target_item_id].present? && target&.id != destination.id
+            item[:target_milestone_id] = destination.id
+          end
+          next false if destination.id == current&.id
+
+          displaced << [ item, destination ]
+          true
+        end
+      end
+
+      displaced.each do |item, destination|
+        target_group = groups_by_milestone[destination.id] ||= begin
+          group = {
+            milestone_id: destination.id, milestone_name: destination.name,
+            items: [], change_kind: "Updated"
+          }
+          groups << group
+          group
+        end
+        target_group[:items] << item
+      end
+      groups.reject! { |group| Array(group[:items]).empty? }
+      proposal[:existing_milestone_suggestions] = groups
       proposal
     end
 
@@ -465,7 +520,7 @@ module Ai
 
     def conceptually_same_structured_work?(references)
       references.combination(2).all? do |left, right|
-        WorkNormalizer.similar?(structured_reference_text(left), structured_reference_text(right), threshold: 0.6)
+        WorkNormalizer.tokens(left[:source_item]) == WorkNormalizer.tokens(right[:source_item])
       end
     end
 
@@ -496,7 +551,9 @@ module Ai
     def unified_completed?(work)
       evidence_by_id = @unified_context.evidence.index_by { |source| source[:id] }
       structured = Array(work["source_evidence_ids"]).filter_map { |id| evidence_by_id[id] }
-        .select { |source| source[:kind] == :structured_work }
+        .select do |source|
+          source[:kind] == :structured_work && !ActiveModel::Type::Boolean.new.cast(source[:container])
+        end
       return structured.all? { |source| ActiveModel::Type::Boolean.new.cast(source[:completed]) } if structured.any?
 
       work["state"] == "completed"
@@ -626,6 +683,7 @@ module Ai
       split_distinct_structured_identities!(completed)
       collapse_duplicate_unstructured_names!(completed)
       split_mixed_structured_completion!(completed)
+      demote_structured_containers!(completed)
       ensure_critical_requirement_coverage!(completed)
       ensure_deferred_note_decisions!(completed)
       extract_misgrouped_billing_outcome!(completed)
@@ -796,7 +854,7 @@ module Ai
       return :collaboration if value.match?(/collaboration|comments?|notifications?/i)
       return :customer if value.match?(/customer (?:profile|context)/i)
       return :insights if value.match?(/themes?|insights?|analysis|dashboard/i)
-      return :access if value.match?(/authentication|account access|workspace (?:access|membership|member)|membership|invite flows?/i)
+      return :access if value.match?(/authentication|account access|user accounts?|onboarding|workspace (?:access|membership|member)|membership|invite flows?/i)
       return :readiness if readiness_group?({ "name" => value })
       :feedback if value.match?(/feedback capture|feedback management|capture and manage/i)
     end
@@ -899,7 +957,7 @@ module Ai
         group[:items] = Array(group[:items]).filter_map do |item|
           concepts = feature_concepts(item[:name])
           duplicate = concepts.filter_map { |concept| seen[[ concept, item[:completed] ]] }.first
-          if duplicate && concise_feature_item?(item[:name], concepts)
+          if duplicate && concise_feature_item?(item[:name], concepts) && safe_normalized_merge?(duplicate, item)
             merge_normalized_item!(duplicate, item)
             next
           end
@@ -942,12 +1000,30 @@ module Ai
         next if compatible.length < 2
 
         target = compatible.first
+        mergeable = compatible.drop(1).select { |item| safe_normalized_merge?(target, item) }
+        next if mergeable.empty?
+
         target[:name] = name
-        compatible.drop(1).each do |item|
+        mergeable.each do |item|
           merge_normalized_item!(target, item)
           items.delete(item)
         end
       end
+    end
+
+    def safe_normalized_merge?(left, right)
+      left_keys = structured_identity_keys(left)
+      right_keys = structured_identity_keys(right)
+      return true if left_keys.empty? && right_keys.empty?
+
+      left_keys.any? && left_keys == right_keys
+    end
+
+    def structured_identity_keys(item)
+      Array(item[:source_references]).filter_map do |reference|
+        source = reference.with_indifferent_access
+        WorkNormalizer.source_key(source) if source[:source_kind] == "structured_work" || source[:imported_status].present?
+      end.sort
     end
 
     def merge_normalized_item!(target, source)
@@ -1161,7 +1237,7 @@ module Ai
     end
 
     def actionable_source_evidence?(source)
-      return true if source[:kind] == :structured_work
+      return !ActiveModel::Type::Boolean.new.cast(source[:container]) if source[:kind] == :structured_work
       return false unless source[:kind] == :note
 
       source[:content].to_s.match?(/\b(?:add|allow|build|create|defer|enable|fix|implement|improve|need|remove|set up|setup|show|test|update)\b/i)
@@ -1182,6 +1258,9 @@ module Ai
 
     def evidence_priority(source)
       return "deferred" if evidence_state(source) == "deferred"
+      return "critical" if source[:priority].to_s.match?(/highest|critical|urgent/i)
+      return "high" if source[:priority].to_s.match?(/high/i)
+      return "low" if source[:priority].to_s.match?(/low|lowest/i)
       return "critical" if evidence_name(source).match?(/before launch|critical|security/i)
       return "high" if evidence_state(source).in?(%w[in_progress in_review])
 
@@ -1196,7 +1275,9 @@ module Ai
 
       work_items.each do |work|
         selected = Array(work["source_evidence_ids"]).filter_map { |id| evidence_by_id[id] }
-        structured = selected.select { |source| source[:kind] == :structured_work }
+        structured = selected.select do |source|
+          source[:kind] == :structured_work && !ActiveModel::Type::Boolean.new.cast(source[:container])
+        end
         completion_groups = structured.group_by { |source| ActiveModel::Type::Boolean.new.cast(source[:completed]) }
         if completion_groups.length < 2
           if structured.any?
@@ -1257,6 +1338,19 @@ module Ai
       end
 
       data["unified_work_items"] = expanded + additions
+    end
+
+    def demote_structured_containers!(data)
+      evidence_by_id = @unified_context.evidence.index_by { |source| source[:id] }
+      Array(data["unified_work_items"]).each do |work|
+        selected = Array(work["source_evidence_ids"]).filter_map { |id| evidence_by_id[id] }
+        structured = selected.select { |source| source[:kind] == :structured_work }
+        next if structured.empty?
+        next unless structured.all? { |source| ActiveModel::Type::Boolean.new.cast(source[:container]) }
+
+        work["state"] = "context"
+        work["priority"] = "normal"
+      end
     end
 
     def distinct_unfinished_evidence?(source, selected)

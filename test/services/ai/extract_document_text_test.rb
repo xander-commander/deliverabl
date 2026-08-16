@@ -60,4 +60,25 @@ class Ai::ExtractDocumentTextTest < ActiveSupport::TestCase
     assert_equal [ 2, 3, 4, 5, 6, 7, 8 ], items.map { |item| item.fetch("row_number") }
     assert_equal "In Review", items.fifth.fetch("imported_status")
   end
+
+  test "preserves generic structured context and identifies referenced parent rows" do
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new(<<~CSV),
+        Title,Key,Type,Status,Priority,Tags,Tags,Parent Key,Parent Title,Description
+        Create access form,WORK-2,Story,Done,High,access,mvp,WORK-1,Account access,People can sign in.
+        Account access,WORK-1,Epic,In Progress,Highest,access,,,,Coordinate account access work.
+      CSV
+      filename: "structured-work.csv",
+      content_type: "text/csv"
+    )
+
+    child, parent = Ai::ExtractDocumentText.new(blob).call.source_items
+
+    assert_equal "High", child.fetch("priority")
+    assert_equal %w[access mvp], child.fetch("labels")
+    assert_equal "WORK-1", child.fetch("parent_key")
+    assert_equal "Account access", child.fetch("parent_item")
+    assert_not child.fetch("container")
+    assert parent.fetch("container")
+  end
 end

@@ -1,0 +1,13 @@
+<div class="mt-4" data-controller="dialog">
+  <button type="button" class="group relative block w-full cursor-zoom-in text-left outline-none focus-visible:ring-4 focus-visible:ring-blue-300" data-action="dialog#open" aria-label="View larger: <%= alt %>">
+    <%= image_tag image, alt: alt, class: "h-auto w-full border border-stone-300", loading: "lazy", decoding: "async" %>
+    <span class="pointer-events-none absolute left-1/2 top-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-stone-950 bg-yellow-300 text-3xl font-black leading-none text-stone-950 opacity-0 shadow-[3px_3px_0_#1c1917] transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">+</span>
+  </button>
+
+  <dialog class="m-auto max-h-[calc(100vh-2rem)] max-w-[calc(100vw-2rem)] border-0 bg-transparent p-0 backdrop:bg-stone-950/80" data-dialog-target="dialog" data-action="click->dialog#closeOnBackdrop" aria-label="Enlarged screenshot: <%= alt %>">
+    <div class="relative">
+      <button type="button" class="absolute right-3 top-3 z-10 grid size-11 place-items-center rounded-full border-2 border-stone-950 bg-yellow-300 text-2xl font-black text-stone-950 shadow-[3px_3px_0_#1c1917]" data-action="dialog#close" aria-label="Close enlarged screenshot">×</button>
+      <%= image_tag image, alt: alt, class: "max-h-[calc(100vh-2rem)] max-w-[calc(100vw-2rem)] object-contain", decoding: "async" %>
+    </div>
+  </dialog>
+</div>

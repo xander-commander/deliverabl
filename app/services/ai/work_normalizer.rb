@@ -1,7 +1,10 @@
 module Ai
   module WorkNormalizer
-    STOP_WORDS = %w[a an and for from in into of on the to with add allow build create implement make provide set show support].to_set.freeze
-    TOKEN_ALIASES = { "invitations" => "invite", "invitation" => "invite", "inviting" => "invite", "teammate" => "member", "teammates" => "member" }.freeze
+    STOP_WORDS = %w[a an and for from in into of on the to up with add allow build create implement make provide set show support].to_set.freeze
+    TOKEN_ALIASES = {
+      "failed" => "fail", "failure" => "fail", "invitations" => "invite", "invitation" => "invite",
+      "inviting" => "invite", "messaging" => "message", "teammate" => "member", "teammates" => "member"
+    }.freeze
 
     module_function
 

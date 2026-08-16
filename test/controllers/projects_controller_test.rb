@@ -73,9 +73,12 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='project-main-column'] aside a[href='#{hire_path}']", text: /Explore build services/
     assert_select "[data-testid='project-activity-panel'][aria-labelledby='project-activity-heading']"
     assert_select "[data-testid='project-activity-scroll'].overflow-y-auto"
+    assert_select "[data-testid='jira-import-card'] a[href='#{project_jira_import_path(project)}']", text: "Import Jira CSV →"
+    assert_operator response.body.index("id=\"project-resources\""), :<, response.body.index("id=\"jira-import\"")
+    assert_operator response.body.index("id=\"jira-import\""), :<, response.body.index("id=\"project-summary\"")
   end
 
-  test "creator does not see additional milestone generation before creating a milestone" do
+  test "creator does not see milestone generation callout before creating a milestone" do
     project = users(:one).projects.create!(name: "No milestones yet", project_kind: :personal_project)
     sign_in users(:one)
 
@@ -86,8 +89,8 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type='submit'][value='Generate one new milestone']", count: 0
     assert_select "details[data-testid='project-notes-disclosure'][aria-labelledby='project-notes-heading']", text: /Working notes.*Ideas, decisions, and next steps/m
     assert_select "details[data-testid='milestone-planning-disclosure']", count: 0
-    assert_select "h2", text: "Build your first milestones with AI"
-    assert_select "a[href='#{new_project_project_plan_path(project)}']", text: "Start planning →"
+    assert_select "h2", text: "Build your first milestones with AI", count: 0
+    assert_select "[data-testid='requirements-ready-callout']", count: 0
   end
 
   test "an explicit milestone link opens only the requested milestone" do
@@ -114,8 +117,8 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     get friendly_project_url(project.creator.username, project.slug)
 
     assert_response :success
-    assert_select "[data-testid='requirements-ready-callout']", text: /1 document ready.*project-requirements\.pdf/m
-    assert_select "a[href='#{new_project_project_plan_path(project)}']", text: "Create milestone plan →"
+    assert_select "[data-testid='requirements-ready-callout']", count: 0
+    assert_select "body", text: /Build your first milestones with AI/, count: 0
   end
 
   test "project notes and documents show when they have already been used for milestone generation" do
@@ -138,6 +141,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
       feature: :milestone_proposal,
       status: :succeeded,
       generated_at: Time.current,
+      applied_at: Time.current,
       source_note_ids: [ used_note.id ],
       source_document_ids: [ used_document.id ]
     )
@@ -152,6 +156,31 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='milestone-source-notes'] label", text: /Used launch note.*Already used to generate milestones|Already used to generate milestones.*Used launch note/m, count: 1
     assert_select "[data-testid='milestone-source-notes'] label", text: /Unused launch note.*Already used to generate milestones|Already used to generate milestones.*Unused launch note/m, count: 0
     assert_select "[data-testid='saved-project-note'] [data-testid='used-milestone-source']", count: 0
+  end
+
+  test "project notes and documents are not marked as used when a generated proposal is abandoned" do
+    project = projects(:public_website)
+    note = project.project_notes.create!(user: users(:one), body: "Draft proposal note")
+    project.resources.attach(
+      io: StringIO.new("Task,Owner\nDraft launch email,Marketing"),
+      filename: "draft-source.csv",
+      content_type: "text/csv"
+    )
+    document = project.resources.attachments.last
+    project.ai_generations.create!(
+      user: users(:one),
+      feature: :milestone_proposal,
+      status: :succeeded,
+      generated_at: Time.current,
+      source_note_ids: [ note.id ],
+      source_document_ids: [ document.id ]
+    )
+    sign_in users(:one)
+
+    get project_url(project)
+
+    assert_response :success
+    assert_select "[data-testid='used-milestone-source']", count: 0
   end
 
   test "creator can publish a completed project tracker to their portfolio" do
@@ -200,11 +229,15 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='saved-project-note-details'].group\\/note summary .line-clamp-2", count: 2
     assert_select "[data-testid='saved-project-note-details'] summary .group-open\\/note\\:hidden", count: 4
     assert_select "[data-testid='saved-project-note-details'] summary", text: /Show full note/, count: 2
+    assert_select "[data-testid='saved-project-note-details'][data-controller='note-disclosure']", count: 2
+    assert_select "[data-note-disclosure-target='preview']", count: 2
+    assert_select "[data-note-disclosure-target='show']", count: 2
+    assert_select "[data-note-disclosure-target='hide']", count: 2
     assert_select "[data-testid='saved-project-note'] dialog", count: 2
     assert_select "[data-testid='saved-project-note'] [data-action='dialog#open']", text: "Delete", count: 2
     assert_select "[data-testid='saved-project-note'] [data-turbo-confirm]", count: 0
     assert_select "details[data-controller~='note-selection']" do
-      assert_select "p.text-sm.leading-6", text: /Select project notes, PDF requirements, CSV work, or screenshots/
+      assert_select "p.text-base.leading-6", text: /Select project notes, PDF requirements, CSV work, or screenshots/
       assert_select "[data-testid='milestone-source-notes'] input[name='note_ids[]'][type='checkbox'][form='milestone-proposal-form']", count: 2
       assert_select "input[data-note-selection-target='all'][type='checkbox']", count: 1
       assert_select "input.milestone-source-submit[data-note-selection-target='button'][disabled][value='Select notes to create milestones']", count: 1
@@ -265,9 +298,10 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     get project_url(project)
     assert_select "a[href='#{project_project_resource_path(project, attachment)}'][target='_blank']", text: /View/
     assert_select "button[aria-label='Delete icon.png']"
-    assert_select "[data-testid='project-images']", count: 1
-    assert_select "[data-testid='project-images'] img[alt='icon.png']", count: 2
-    assert_select "[data-testid='project-images'] a[href='#{project_project_resource_path(project, attachment)}'][target='_blank']", count: 1
+    assert_select "[data-testid='project-resource'] [title='icon.png'].break-words", text: "icon.png"
+    assert_select "[data-testid='project-resource'] a", text: "View file ↗"
+    assert_select "[data-testid='project-images']", count: 0
+    assert_select "[data-testid='milestone-source-documents']", text: /icon\.png/
 
     sign_out users(:one)
     sign_in users(:two)
@@ -350,6 +384,9 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-label='Milestone progress tracker']", text: /Project target.*September 18, 2026/m
     assert_select "body", text: /Milestone 1/
     assert_select "body", text: /Completed on/
+    assert_select ".milestone-detail-panel li p.text-base.leading-6", minimum: 1
+    assert_select ".tracker-status-badge", minimum: 1
+    assert_select ".tracker-detail-count", minimum: 1
   end
 
   test "repeated tracker views do not write the last-viewed timestamp on every request" do

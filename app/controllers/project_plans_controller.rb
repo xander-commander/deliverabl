@@ -30,7 +30,7 @@ class ProjectPlansController < ApplicationController
 
     upload = params[:requirements_document]
     if upload.blank?
-      redirect_to new_project_project_plan_path(@project), alert: "Choose a PDF or CSV to upload."
+      redirect_to new_project_project_plan_path(@project), alert: "Choose a PDF, CSV, or image to upload."
       return
     end
 
@@ -38,7 +38,7 @@ class ProjectPlansController < ApplicationController
     if @project.save
       document = @project.resources.attachments.last
       Ai::ExtractDocumentText.new(document.blob).call if document && Project.supported_document?(document)
-      redirect_to new_project_project_plan_path(@project), notice: "Requirements document uploaded."
+      redirect_to new_project_project_plan_path(@project), notice: "Project source uploaded."
     else
       redirect_to new_project_project_plan_path(@project), alert: @project.errors[:resources].to_sentence
     end
@@ -78,7 +78,7 @@ class ProjectPlansController < ApplicationController
 
   def load_requirements_documents
     @requirements_documents = @project.persisted_resource_attachments.select do |attachment|
-      Project.supported_document?(attachment)
+      Project.supported_planning_source?(attachment)
     end
   end
 
@@ -87,8 +87,8 @@ class ProjectPlansController < ApplicationController
     return [] if ids.empty?
 
     attachments = @project.persisted_resource_attachments.where(id: ids).to_a
-    unless attachments.size == ids.size && attachments.all? { |attachment| Project.supported_document?(attachment) }
-      raise ActiveRecord::RecordNotFound, "Choose a PDF uploaded to this project, or select one or more uploaded CSV documents."
+    unless attachments.size == ids.size && attachments.all? { |attachment| Project.supported_planning_source?(attachment) }
+      raise ActiveRecord::RecordNotFound, "Choose one or more PDF, CSV, or image sources uploaded to this project."
     end
 
     ids.map { |id| attachments.find { |attachment| attachment.id.to_s == id } }

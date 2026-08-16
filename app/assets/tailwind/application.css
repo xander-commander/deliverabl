@@ -1030,6 +1030,12 @@ textarea,
   font-family: "Archivo Black", sans-serif;
 }
 
+/* A consistent utility scale for dense product screens. */
+.internal-shell :is(.text-xs.font-bold.uppercase, .text-xs.font-black.uppercase),
+.account-settings-shell :is(.text-xs.font-bold.uppercase, .text-xs.font-black.uppercase) {
+  font-family: "DM Mono", monospace;
+}
+
 /* Keep dense product screens readable without landing-page-sized type. */
 :is(.internal-shell, .account-settings-shell) h1[class~="text-6xl"],
 :is(.internal-shell, .account-settings-shell) h1[class~="text-5xl"],
@@ -1052,13 +1058,13 @@ textarea,
 }
 
 :is(.internal-shell, .account-settings-shell) [class~="text-xs"] {
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
 }
 
 :is(.internal-shell, .account-settings-shell) [class~="text-sm"] {
-  font-size: 1.125rem;
-  line-height: 1.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
 }
 
 :is(.internal-shell, .account-settings-shell) [class~="text-[0.6rem]"],
@@ -1896,6 +1902,15 @@ html[data-theme="dark"] body[data-authenticated="true"] :is(.internal-shell, .ac
   color: #94a3b8 !important;
 }
 
+html[data-theme="dark"] body[data-authenticated="true"] :is(.internal-shell, .account-settings-shell) :is(
+  [class~="text-slate-950"],
+  [class~="text-slate-900"],
+  [class~="text-slate-800"],
+  [class~="text-slate-700"]
+) {
+  color: #f5f5f4 !important;
+}
+
 html[data-theme="dark"] body[data-authenticated="true"] :is(.internal-shell, .account-settings-shell) [class*="border-stone-"] {
   border-color: #64748b !important;
 }
@@ -1938,11 +1953,57 @@ html[data-theme="dark"] body[data-authenticated="true"] .internal-tracker [data-
     linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
 }
 
+/* Keep light-only translucent and pastel tracker treatments legible in dark mode. */
+html[data-theme="dark"] body[data-authenticated="true"] .internal-shell .milestone-count-badge {
+  background: #334155 !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] body[data-authenticated="true"] .internal-tracker .tracker-progress-stage--completed {
+  border-color: #4ade80 !important;
+  background: #14532d !important;
+  color: #f0fdf4 !important;
+}
+
+html[data-theme="dark"] body[data-authenticated="true"] .internal-tracker .tracker-progress-stage--current {
+  border-color: #93c5fd !important;
+  background: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="dark"] body[data-authenticated="true"] .internal-tracker .milestone-color-tab {
+  background: color-mix(in srgb, var(--milestone-accent) 24%, #111318) !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] body[data-authenticated="true"] .internal-tracker .milestone-color-tab[aria-selected="true"] [data-milestone-tracker-target="cue"] {
+  border-color: #f8fafc;
+  background: #f8fafc;
+  color: #111318;
+}
+
+html[data-theme="dark"] body[data-authenticated="true"] .internal-tracker .tracker-status-badge--completed {
+  background: #14532d !important;
+  color: #bbf7d0 !important;
+}
+
+html[data-theme="dark"] body[data-authenticated="true"] .internal-tracker .tracker-status-badge--current {
+  background: #1e3a8a !important;
+  color: #dbeafe !important;
+}
+
+html[data-theme="dark"] body[data-authenticated="true"] .internal-tracker .tracker-status-badge--upcoming,
+html[data-theme="dark"] body[data-authenticated="true"] .internal-tracker .tracker-detail-count {
+  background: #334155 !important;
+  color: #f8fafc !important;
+}
+
 html[data-theme="dark"] body[data-authenticated="true"] .account-settings-shell {
   --auth-ink: #f5f5f4;
   --auth-paper: #0f1115;
   --auth-blue: #7da2ff;
   --auth-lime: #d9ff57;
+  background-color: var(--auth-paper);
   background-image:
     linear-gradient(rgb(255 255 255 / 0.055) 1px, transparent 1px),
     linear-gradient(90deg, rgb(255 255 255 / 0.055) 1px, transparent 1px),

@@ -5,7 +5,7 @@ module Ai
     SOURCE_ROLES = {
       note: "newer project decision or priority context",
       requirements_document: "intended product scope and requirements",
-      structured_work: "structured current work state; its status controls operational completion",
+      structured_work: "structured current work state; its status controls operational completion and its hierarchy informs roadmap structure",
       image: "supporting visual evidence only; visible UI is not automatically a requirement"
     }.freeze
 
@@ -52,6 +52,7 @@ module Ai
           source_evidence_id: source[:id],
           filename: source[:filename],
           source_item: source[:kind] == :structured_work ? source[:item] : work_name,
+          description: source[:kind] == :structured_work ? source[:description] : nil,
           planning_state: state,
           planning_priority: priority,
           completed: completed,
@@ -66,7 +67,13 @@ module Ai
             document_id: source[:document].id,
             row_number: source[:row_number],
             source_issue_key: source[:source_issue_key],
-            imported_status: source[:imported_status]
+            imported_status: source[:imported_status],
+            item_type: source[:item_type],
+            priority: source[:priority],
+            labels: Array(source[:labels]),
+            parent_key: source[:parent_key],
+            parent_item: source[:parent_item],
+            container: ActiveModel::Type::Boolean.new.cast(source[:container])
           )
         else
           base.merge(document_id: source[:document].id)
@@ -127,14 +134,28 @@ module Ai
     end
 
     def evidence_text(source)
-      header = "EVIDENCE #{source[:id]} | role: #{SOURCE_ROLES.fetch(source[:kind])} | kind: #{source[:kind]} | source: #{source[:filename]}"
+      role = source[:kind] == :image && image_only? ?
+        "primary visual planning input; infer only concrete capabilities visible in the image" :
+        SOURCE_ROLES.fetch(source[:kind])
+      header = "EVIDENCE #{source[:id]} | role: #{role} | kind: #{source[:kind]} | source: #{source[:filename]}"
       case source[:kind]
       when :note
         "#{header} | saved: #{source[:saved_at]}\n#{source[:content]}"
       when :structured_work
-        "#{header} | row: #{source[:row_number]} | item: #{source[:item]} | description: #{source[:description].presence || '(none)'} | imported status: #{source[:imported_status].presence || '(none)'} | completed: #{source[:completed]}"
+        hierarchy = if ActiveModel::Type::Boolean.new.cast(source[:container])
+          "container: true; use as hierarchy/context and do not create a redundant deliverable when child rows represent its work"
+        elsif source[:parent_key].present? || source[:parent_item].present?
+          "parent: #{source[:parent_item].presence || source[:parent_key]}"
+        else
+          "parent: (none)"
+        end
+        "#{header} | row: #{source[:row_number]} | item: #{source[:item]} | type: #{source[:item_type].presence || '(none)'} | description: #{source[:description].presence || '(none)'} | imported status: #{source[:imported_status].presence || '(none)'} | completed: #{source[:completed]} | priority: #{source[:priority].presence || '(none)'} | labels: #{Array(source[:labels]).presence&.join(', ') || '(none)'} | #{hierarchy}"
       when :image
-        "#{header}\nThe image is attached to this request. Use it only as supporting evidence for concepts established by other sources, or as evidence that part of an intended experience is visually represented."
+        if image_only?
+          "#{header}\nThe image is attached to this request. Treat visible screens, controls, states, and workflows as planning intent. Propose only work grounded in what is visibly represented; do not invent hidden systems or unrelated requirements."
+        else
+          "#{header}\nThe image is attached to this request. Use it only as supporting evidence for concepts established by other sources, or as evidence that part of an intended experience is visually represented."
+        end
       else
         "#{header} | requirement section: #{source[:section_number]}\n#{source[:content]}"
       end
@@ -169,8 +190,12 @@ module Ai
       Project::MATERIAL_IMAGE_TYPES.include?(document.blob.content_type)
     end
 
+    def image_only?
+      evidence.any? && evidence.all? { |source| source[:kind] == :image }
+    end
+
     def operationally_completed?(sources, state)
-      structured = sources.select { |source| source[:kind] == :structured_work }
+      structured = sources.select { |source| source[:kind] == :structured_work && !ActiveModel::Type::Boolean.new.cast(source[:container]) }
       return structured.all? { |source| ActiveModel::Type::Boolean.new.cast(source[:completed]) } if structured.any?
 
       state.to_s == "completed"

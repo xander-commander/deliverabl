@@ -3,6 +3,7 @@ class ApplicationController < ActionController::Base
   before_action :apply_privacy_mode
   before_action :configure_permitted_parameters, if: :devise_controller?
   before_action :expire_demo_session
+  before_action :consume_demo_theme_reset
   around_action :use_user_time_zone
   helper_method :privacy_mode_enabled?
 
@@ -39,6 +40,10 @@ class ApplicationController < ActionController::Base
 
     sign_out(current_user)
     redirect_to ended_demo_path
+  end
+
+  def consume_demo_theme_reset
+    @reset_demo_theme = session.delete(:reset_demo_theme) == true
   end
 
   def render_not_found

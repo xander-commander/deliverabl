@@ -2,7 +2,7 @@ require "pdf-reader"
 
 module Ai
   class ExtractDocumentText
-    CACHE_VERSION = 3
+    CACHE_VERSION = 4
     CACHE_VERSION_KEY = "deliverabl_ai_text_version"
     CACHE_TEXT_KEY = "deliverabl_ai_text"
     CACHE_SOURCE_ITEMS_KEY = "deliverabl_ai_source_items"
@@ -64,8 +64,13 @@ module Ai
       item_index = %w[summary name title task item].filter_map { |name| normalized_headers.index(name) }.first || 0
       description_index = normalized_headers.index("description")
       issue_key_index = %w[issue_key issue_id key id ticket_key].filter_map { |name| normalized_headers.index(name) }.first
+      item_type_index = %w[issue_type work_item_type item_type record_type type].filter_map { |name| normalized_headers.index(name) }.first
+      priority_index = normalized_headers.index("priority")
+      parent_key_index = %w[parent_key parent_id parent].filter_map { |name| normalized_headers.index(name) }.first
+      parent_item_index = %w[parent_summary parent_name parent_title parent_item].filter_map { |name| normalized_headers.index(name) }.first
+      label_indexes = normalized_headers.each_index.select { |index| normalized_headers[index].in?(%w[label labels tag tags]) }
 
-      Array(rows.drop(1)).each_with_index.filter_map do |row, index|
+      items = Array(rows.drop(1)).each_with_index.filter_map do |row, index|
         item = row[item_index].to_s.strip
         next if item.blank?
 
@@ -76,10 +81,21 @@ module Ai
           "item" => item,
           "description" => description_index ? row[description_index].to_s.strip.presence : nil,
           "source_issue_key" => issue_key_index ? row[issue_key_index].to_s.strip.presence : nil,
+          "item_type" => item_type_index ? row[item_type_index].to_s.strip.presence : nil,
           "imported_status" => imported_status,
+          "priority" => priority_index ? row[priority_index].to_s.strip.presence : nil,
+          "labels" => label_indexes.filter_map { |label_index| row[label_index].to_s.strip.presence }.uniq,
+          "parent_key" => parent_key_index ? row[parent_key_index].to_s.strip.presence : nil,
+          "parent_item" => parent_item_index ? row[parent_item_index].to_s.strip.presence : nil,
           "completed" => COMPLETED_STATUSES.include?(normalized_status)
         }
       end
+
+      referenced_parent_keys = items.filter_map { |item| item["parent_key"].to_s.downcase.presence }.to_set
+      items.each do |item|
+        item["container"] = referenced_parent_keys.include?(item["source_issue_key"].to_s.downcase)
+      end
+      items
     end
 
     def parse_csv_rows(source)

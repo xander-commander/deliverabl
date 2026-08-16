@@ -16,7 +16,7 @@
     </div>
   </nav>
 
-  <section class="studio-hero relative mx-auto grid w-full max-w-7xl gap-12 px-5 pb-20 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[0.88fr_1.12fr] lg:items-center lg:gap-16 lg:pb-28 lg:pt-24">
+  <section class="studio-hero relative mx-auto grid w-full max-w-7xl gap-12 px-5 pb-20 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[0.88fr_1.12fr] lg:items-start lg:gap-16 lg:pb-28 lg:pt-24">
     <div class="relative z-10">
       <p class="studio-kicker inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-3.5 py-2 text-xs font-bold uppercase tracking-[0.16em] text-orange-700 shadow-sm">
         <span class="size-2 rounded-full bg-lime-500"></span>
@@ -153,7 +153,7 @@
         <h2 id="no-bloat-heading" class="mt-5 max-w-4xl text-5xl font-black leading-[0.94] tracking-[-0.055em] sm:text-7xl lg:text-8xl">Track the work.<br>Keep the finish line clear.</h2>
       </div>
       <div class="border-t-2 border-white/50 pt-7 lg:border-l-2 lg:border-t-0 lg:pl-9 lg:pt-0">
-        <p class="text-2xl font-black leading-tight sm:text-3xl">deliverabl is project tracking software—not project management software.</p>
+        <p class="text-2xl font-black leading-tight sm:text-3xl">deliverabl is <em class="underline underline-offset-4">project tracking</em> software—not project management software.</p>
         <p class="mt-5 text-lg font-semibold leading-8 text-orange-100">It shows what is done, what is happening, what comes next, and who needs to see it. No sprint machinery, resource planning, or dashboards for managers.</p>
         <ul class="mt-7 grid gap-3 text-sm font-black uppercase tracking-[0.08em] sm:grid-cols-2 lg:grid-cols-1">
           <li class="border-t border-white/30 pt-3">Milestones over machinery</li>
@@ -281,25 +281,6 @@
         <p class="max-w-3xl text-2xl font-black tracking-tight sm:text-3xl">Thoughtful automation when it saves you time. Full control when it matters.</p>
         <%= link_to "Start your project →", new_user_registration_path, class: "inline-flex shrink-0 items-center justify-center px-6 py-3.5 font-black transition" %>
       </div>
-    </div>
-  </section>
-
-  <section class="studio-section border-y border-stone-950 bg-lime-100 px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="keep-tools-heading">
-    <div class="mx-auto max-w-7xl">
-      <p class="text-xs font-black uppercase tracking-[0.18em] text-blue-800">The missing project-level view</p>
-      <h2 id="keep-tools-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Keep the tools you already use.</h2>
-      <div class="mt-7 max-w-4xl text-lg leading-8 text-stone-700"><p class="text-2xl font-black text-stone-950">Why can’t I just use what I already have?</p><p class="mt-3">You can. deliverabl doesn’t exist because Jira, Linear, ClickUp, Asana, GitHub, Notion, or Trello can’t track work. It exists because tracking the project isn’t their only job. It’s ours.</p></div>
-      <div class="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <% [
-          ["Jira", "Keep tickets, issues, sprints, and backlogs there. deliverabl shows the project’s milestones, what has been delivered, and what comes next."],
-          ["Linear", "Keep your issues and development workflow there. deliverabl keeps the project itself pointed toward done."],
-          ["ClickUp or Asana", "Manage tasks, workflows, and people there. deliverabl stays deliberately narrower: one project, its milestones, evidence, and progress."],
-          ["GitHub", "Keep code, pull requests, and issues there. deliverabl shows what all that work is adding up to at the project level."],
-          ["Notion", "Build any workflow you need there. With deliverabl, the project-level structure is already here."],
-          ["Trello", "Keep boards, lists, cards, and checklists there. deliverabl gives the project a purpose-built path to done."]
-        ].each do |tool, answer| %><article class="border-2 border-stone-950 bg-white p-6"><h3 class="text-xl font-black">Why can’t I just use <%= tool %>?</h3><p class="mt-3 leading-7 text-stone-600"><%= answer %></p></article><% end %>
-      </div>
-      <div class="mt-10 border-2 border-stone-950 bg-stone-950 p-7 text-white sm:p-9"><p class="text-3xl font-black">Keep your tools. Add the missing view.</p><p class="mt-4 max-w-4xl text-lg leading-8 text-stone-300">Use the tools that help you do the work. Use deliverabl to track the project those tools are helping you finish. No migration. No replacement. No convincing your team to switch.</p></div>
     </div>
   </section>
 

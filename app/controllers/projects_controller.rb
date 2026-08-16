@@ -175,14 +175,15 @@ class ProjectsController < ApplicationController
     updated_notes = @project.project_notes.where(body: DemosController::DEFAULT_NOTE).update_all(body: DemosController::SIGNALNEST_NOTE, updated_at: Time.current)
     @project.project_notes.reload if updated_notes.positive?
     @project.resources.attachments.select { |resource| resource.filename.to_s == "project-preview.png" }.each(&:purge)
+    @project.resources.attachments.select { |resource| resource.filename.to_s == "signalnest_jira_import.csv" }.each(&:purge)
     unless @project.resources.attachments.any? { |resource| resource.filename.to_s == "signalnest-dashboard.png" }
       File.open(Rails.root.join("db/demo/signalnest-dashboard.png"), "rb") do |file|
         @project.resources.attach(io: file, filename: "signalnest-dashboard.png", content_type: "image/png")
       end
     end
-    unless @project.resources.attachments.any? { |resource| resource.filename.to_s == "signalnest_jira_import.csv" }
-      File.open(Rails.root.join("db/demo/signalnest_jira_import.csv"), "rb") do |file|
-        @project.resources.attach(io: file, filename: "signalnest_jira_import.csv", content_type: "text/csv")
+    unless @project.resources.attachments.any? { |resource| resource.filename.to_s == "Jira-export.csv" }
+      File.open(Rails.root.join("db/demo/Jira-export.csv"), "rb") do |file|
+        @project.resources.attach(io: file, filename: "Jira-export.csv", content_type: "text/csv")
       end
     end
 
@@ -192,6 +193,7 @@ class ProjectsController < ApplicationController
   def load_used_milestone_sources
     source_ids = @project.ai_generations
       .succeeded
+      .where.not(applied_at: nil)
       .where(feature: %i[project_plan milestone_proposal])
       .pluck(:source_note_ids, :source_document_ids)
     @used_milestone_note_ids = source_ids.flat_map(&:first).map(&:to_i).uniq
@@ -208,9 +210,10 @@ class ProjectsController < ApplicationController
 
   def sync_signalnest_demo_activities
     created_at = @project.project_activities.find_by(action: "created", subject: "project")&.occurred_at || @project.created_at
+    @project.project_activities.where(action: "uploaded", subject: "CSV", detail: "signalnest_jira_import.csv").delete_all
     events = [
       [ "uploaded", "PDF", "saas_app_requirements_test.pdf" ],
-      [ "uploaded", "CSV", "signalnest_jira_import.csv" ],
+      [ "uploaded", "CSV", "Jira-export.csv" ],
       [ "created", "note", nil ]
     ]
     events.each_with_index do |(action, subject, detail), index|

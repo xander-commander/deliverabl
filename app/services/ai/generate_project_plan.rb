@@ -57,6 +57,8 @@ module Ai
 
       CSV rows are supplied as numbered CSV SOURCE ITEM records. Preserve each row's source_item_id on the milestone item that represents it. Do not combine completed and unfinished CSV rows into one milestone item. A source status of Done, Complete, Completed, or Closed is completed work; do not infer completion from ambiguous statuses. Existing project structure is authoritative: do not propose work that is already represented there.
 
+      Images are visual planning sources. When images are the only selected sources, convert concrete visible screens, controls, states, content structures, and workflows into conservative planned milestones and items. When text or structured sources are also selected, use images to support and clarify that scope. Do not invent hidden backend behavior, integrations, security rules, or unrelated functionality that the images do not support.
+
       Return only data matching the supplied schema.
     PROMPT
 
@@ -71,19 +73,20 @@ module Ai
     end
 
     def call
-      raise Error, "Add requirements or select at least one uploaded document before generating a plan." if @requirements.blank? && @documents.empty?
+      raise Error, "Add project context or select at least one uploaded source before generating a plan." if @requirements.blank? && @documents.empty?
       raise Error, "Requirements must be #{MAX_CONTEXT_LENGTH.to_fs(:delimited)} characters or fewer." if @requirements.length > MAX_CONTEXT_LENGTH
 
-      @document_results = @documents.to_h { |selected_document| [ selected_document, ExtractDocumentText.new(selected_document.blob).call ] }
+      text_documents = @documents.reject { |source| image?(source) }
+      @document_results = text_documents.to_h { |selected_document| [ selected_document, ExtractDocumentText.new(selected_document.blob).call ] }
       @document_texts = @document_results.transform_values(&:text)
       @source_items = build_source_items
       extracted_text_characters = @document_texts.values.compact.sum(&:length)
       document_bytes = @documents.sum { |selected_document| selected_document.blob.byte_size }
-      raise Error, "The selected documents must total 50 MB or less." if document_bytes > MAX_DOCUMENT_BYTES
+      raise Error, "The selected sources must total 50 MB or less." if document_bytes > MAX_DOCUMENT_BYTES
       document_bytes_metric = document_bytes.positive? ? document_bytes : nil
       extracted_text_metric = extracted_text_characters.positive? ? extracted_text_characters : nil
       if @requirements.length + extracted_text_characters > MAX_CONTEXT_LENGTH
-        raise Error, "The selected requirements and documents are too long. Select fewer documents and try again."
+        raise Error, "The selected project context is too long. Select fewer sources and try again."
       end
       with_quota(
         :project_plan,
@@ -116,22 +119,28 @@ module Ai
       text += "\n\nExisting project structure (do not duplicate):\n#{existing}" if existing.present?
       text += "\n\nUser context:\n#{@requirements}" if @requirements.present?
       extracted = @document_texts.filter_map do |selected_document, document_text|
-        "Document: #{selected_document.filename}\n#{document_text}" if document_text.present?
+        "Source: #{selected_document.filename}\n#{document_text}" if document_text.present?
       end
       unextracted = @document_texts.filter_map { |selected_document, document_text| selected_document if document_text.blank? }
-      text += "\n\nRequirements document text:\n#{extracted.join("\n\n")}" if extracted.any?
+      images = @documents.select { |source| image?(source) }
+      text += "\n\nSelected source text:\n#{extracted.join("\n\n")}" if extracted.any?
       if @source_items.any?
         source_context = @source_items.map do |item|
           "CSV SOURCE ITEM #{item[:id]} | file: #{item[:filename]} | row: #{item[:row_number]} | item: #{item[:item]} | imported status: #{item[:imported_status].presence || '(none)'} | completed: #{item[:completed]}"
         end.join("\n")
         text += "\n\nStructured CSV source items:\n#{source_context}"
       end
-      return text if unextracted.empty?
+      return text if unextracted.empty? && images.empty?
 
       [
         {
           role: "user",
           content: [
+            *images.map { |source| {
+              type: "input_image",
+              image_url: "data:#{source.blob.content_type};base64,#{Base64.strict_encode64(source.download)}",
+              detail: "high"
+            } },
             *unextracted.map { |selected_document| {
               type: "input_file",
               filename: selected_document.filename.to_s,
@@ -213,6 +222,10 @@ module Ai
     def source_match_score(name, source)
       [ Ai::WorkNormalizer.similarity_score(name, source[:item]),
         Ai::WorkNormalizer.similarity_score(name, source[:description]) ].max
+    end
+
+    def image?(source)
+      Project::MATERIAL_IMAGE_TYPES.include?(source.blob.content_type)
     end
 
     def classify_milestone(milestone)

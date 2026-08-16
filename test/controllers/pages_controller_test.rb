@@ -41,6 +41,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_operator response.body.index("client-projects-heading"), :<, response.body.index("take-home-projects-heading")
     assert_select "section[aria-labelledby='people-heading']", count: 0
     assert_select "section[aria-labelledby='no-bloat-heading']", text: /project tracking software—not project management software/i
+    assert_select "section[aria-labelledby='no-bloat-heading'] em.underline", text: "project tracking", count: 1
     assert_select "section[aria-labelledby='no-bloat-heading']", text: /Keep the finish line clear/
     assert_select "section[aria-labelledby='no-bloat-heading']", text: /Skip the management system/, count: 0
     assert_select "section[aria-labelledby='smart-help-heading']", text: /Smart help where it matters.*None of the bloat.*Upload your requirements.*Thoughtful automation/m
@@ -72,7 +73,8 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-label='Milestone progress tracker'] h2", text: "Xander is moving deliverabl.io forward."
     assert_select "section[aria-label='Milestone progress tracker'] [data-milestone-tracker-target='cue'].rounded-none", count: 3
     assert_select "section[aria-label='Milestone progress tracker']", text: /Live project tracker.*Core workflow.*Client tracker/m
-    assert_select "section[aria-label='Milestone progress tracker'] li span.rounded-md.border-2", minimum: 2
+    assert_select "section[aria-label='Milestone progress tracker'] li span.rounded-lg.border-2", minimum: 2
+    assert_select "section.studio-hero[class~='lg:items-start']", count: 1
     assert_select "section[aria-labelledby='status-tax-heading']", count: 0
     assert_select "section[aria-labelledby='testimonials-heading'] figure", count: 6
     assert_select "section[aria-labelledby='email-updates-heading']", text: /Meaningful progress, when it matters/
@@ -90,9 +92,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "nav a[href='#{hire_path}']", count: 0
     assert_select "body", text: /Xander|Xander M\.|independent SaaS founder|workflow I wanted/, count: 0
     assert_select "[data-testid='how-it-works']", text: /idea, co-op, client, or take-home.*applicant pool/m
-    assert_select "section[aria-labelledby='keep-tools-heading']", text: /Keep the tools you already use.*Jira.*Linear.*GitHub.*No migration/m
-    assert_operator response.body.index("smart-help-heading"), :<, response.body.index("keep-tools-heading")
-    assert_operator response.body.index("keep-tools-heading"), :<, response.body.index("pricing-heading")
+    assert_select "section[aria-labelledby='keep-tools-heading']", count: 0
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Elena M\./
     assert_select "section[aria-labelledby='testimonials-heading'] figcaption", text: /Sam R\..*Independent SaaS founder/m
     assert_select "body", text: /Collab/, count: 0

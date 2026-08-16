@@ -84,6 +84,27 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_includes text_input.fetch(:text), project.name
   end
 
+  test "project plan generation accepts an image without typed requirements" do
+    project = users(:one).projects.create!(name: "Visual project plan", project_kind: :personal_project)
+    project.resources.attach(
+      io: File.open(Rails.root.join("public/icon.png")), filename: "product-screen.png", content_type: "image/png"
+    )
+    image = project.resources.attachments.last
+    client = CapturingClient.new({
+      "project_title" => nil,
+      "milestones" => [ { "name" => "Visible experience", "items" => [ { "name" => "Build the visible interface", "source_item_ids" => [] } ] } ]
+    })
+
+    Ai::GenerateProjectPlan.new(project: project, user: users(:one), requirements: "", document: image, client: client).call
+
+    image_input, text_input = client.input.first.fetch(:content)
+    assert_equal "input_image", image_input.fetch(:type)
+    assert_match(/\Adata:image\/png;base64,/, image_input.fetch(:image_url))
+    assert_equal "high", image_input.fetch(:detail)
+    assert_equal "input_text", text_input.fetch(:type)
+    assert_match(/Images are visual planning sources/, client.instructions)
+  end
+
   test "project plan reuses cached PDF text instead of encoding the file again" do
     project = projects(:public_website)
     project.resources.attach(
@@ -351,6 +372,109 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     applied_authentication = project.milestones.joins(:milestone_items).flat_map(&:milestone_items).find { |item| item.name == "Email/password authentication" }
     assert_predicate applied_authentication, :completed?
     assert_equal 2, applied_authentication.source_references.size
+  end
+
+  test "structured parent rows provide context without becoming duplicate deliverables" do
+    project = users(:one).projects.create!(name: "Existing roadmap reconciliation", project_kind: :personal_project)
+    project.resources.attach(
+      io: StringIO.new(<<~CSV), filename: "existing-work.csv", content_type: "text/csv"
+        Title,Key,Type,Status,Priority,Labels,Parent Key,Parent Title,Description
+        Build secure sign in,WORK-2,Story,Done,High,access,WORK-1,Account access,People can sign in with their account.
+        Recover account access,WORK-3,Story,To Do,Medium,access,WORK-1,Account access,People can recover access securely.
+        Account access,WORK-1,Epic,In Progress,Highest,access,,,Coordinate the account access outcome.
+      CSV
+    )
+    document = project.resources.attachments.last
+    client = CapturingClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Build secure sign in", "state" => "completed", "priority" => "high", "source_evidence_ids" => [ 1 ] },
+        { "id" => 2, "name" => "Recover account access", "state" => "planned", "priority" => "normal", "source_evidence_ids" => [ 2 ] },
+        { "id" => 3, "name" => "Account access", "state" => "in_progress", "priority" => "high", "source_evidence_ids" => [ 3 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [
+        { "name" => "Account access", "items" => [
+          { "name" => "Build secure sign in", "unified_work_item_ids" => [ 1 ] },
+          { "name" => "Recover account access", "unified_work_item_ids" => [ 2 ] },
+          { "name" => "Account access", "unified_work_item_ids" => [ 3 ] }
+        ] }
+      ],
+      "already_represented" => [],
+      "deferred_work_items" => [],
+      "unclassified_work_items" => []
+    })
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], documents: [ document ], client: client
+    ).call
+
+    items = proposal[:new_milestones].sole[:items]
+    assert_equal [ "Build secure sign in", "Recover account access" ], items.pluck(:name)
+    assert items.first[:completed]
+    assert_equal "High", items.first[:source_references].sole[:priority]
+    assert_equal [ "access" ], items.first[:source_references].sole[:labels]
+    text_input = client.input
+    assert_includes text_input, "container: true"
+    assert_includes text_input, "use as hierarchy/context"
+  end
+
+  test "realistic mixed structured evidence fits the milestone proposal context budget" do
+    project = users(:one).projects.create!(name: "Mixed source planning", project_kind: :personal_project)
+    note = project.project_notes.create!(user: users(:one), body: "Keep the existing roadmap and incorporate current work state.")
+    rows = 45.times.map do |index|
+      "Work item #{index},WORK-#{index},To Do,High,#{'Useful structured description. ' * 8}"
+    end
+    project.resources.attach(
+      io: StringIO.new(([ "Title,Key,Status,Priority,Description" ] + rows).join("\n")),
+      filename: "existing-work.csv", content_type: "text/csv"
+    )
+    csv = project.resources.attachments.last
+    project.resources.attach(io: StringIO.new("cached"), filename: "requirements.pdf", content_type: "application/pdf")
+    pdf = project.resources.attachments.last
+    pdf.blob.update!(metadata: pdf.blob.metadata.merge(
+      Ai::ExtractDocumentText::CACHE_VERSION_KEY => Ai::ExtractDocumentText::CACHE_VERSION,
+      Ai::ExtractDocumentText::CACHE_TEXT_KEY => ("requirement context " * 700)
+    ))
+    generator = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [ note ], documents: [ pdf, csv ], client: FakeClient.new({}, 0)
+    )
+
+    context = generator.send(:build_sources_context)
+
+    assert_operator context.length, :>, 30_000
+    assert_operator context.length, :<=, Ai::GenerateMilestoneProposal::MAX_NOTES_CONTEXT_LENGTH
+  end
+
+  test "image-only milestone proposal treats visible capabilities as planned work" do
+    project = users(:one).projects.create!(name: "Visual brief", project_kind: :personal_project)
+    project.resources.attach(
+      io: File.open(Rails.root.join("public/icon.png")), filename: "dashboard-reference.png", content_type: "image/png"
+    )
+    image = project.resources.attachments.last
+    client = CapturingClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Build the visible dashboard navigation", "state" => "planned", "priority" => "normal", "source_evidence_ids" => [ 1 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [
+        { "name" => "Dashboard experience", "items" => [
+          { "name" => "Build the visible dashboard navigation", "unified_work_item_ids" => [ 1 ] }
+        ] }
+      ],
+      "already_represented" => [],
+      "deferred_work_items" => [],
+      "unclassified_work_items" => []
+    })
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], documents: [ image ], client: client
+    ).call
+
+    text_input = client.input.first.fetch(:content).find { |entry| entry[:type] == "input_text" }.fetch(:text)
+    assert_includes text_input, "primary visual planning input"
+    assert_includes text_input, "Treat visible screens, controls, states, and workflows as planning intent"
+    assert_match(/When every selected source is an image, treat the images as primary visual planning input/, client.instructions)
+    assert_equal [ "Build the visible dashboard navigation" ], proposal[:new_milestones].sole[:items].pluck(:name)
   end
 
   test "unplaced structured work follows nearby rows into an established outcome instead of a catch-all" do
@@ -1031,7 +1155,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
 
   test "milestone proposal rejects oversized selected notes before quota or provider use" do
     project = projects(:public_website)
-    notes = 4.times.map do |index|
+    notes = 7.times.map do |index|
       project.project_notes.create!(user: users(:one), body: "#{index}#{'x' * 9_999}")
     end
     client = FakeClient.new({}, 0)
@@ -1147,6 +1271,337 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_equal 32, project.milestones.joins(:milestone_items).count
     assert_equal names.sort, project.milestones.includes(:milestone_items).flat_map(&:milestone_items).map(&:name).sort
     assert_equal 1, project.milestones.current.count
+  end
+
+  test "semantic reconciliation chooses the best existing deliverable instead of the first acceptable one" do
+    project = users(:one).projects.create!(name: "Best reconciliation target", project_kind: :personal_project)
+    milestone = project.milestones.create!(name: "Feedback management", position: 1, status: :current)
+    search = milestone.milestone_items.create!(name: "Search and filter feedback by status and tag", position: 1)
+    tags = milestone.milestone_items.create!(name: "Create and apply multiple tags to feedback entries", position: 2)
+    reference = {
+      document_id: 5, filename: "existing-work.csv", row_number: 2, source_issue_key: "WORK-2",
+      source_item: "Add tags to feedback", description: "Apply multiple tags to feedback entries.",
+      imported_status: "Done", completed: true
+    }
+
+    proposal = Ai::ReconcileMilestoneProposal.new(
+      project: project,
+      proposal: {
+        existing_milestone_suggestions: [ { milestone_id: milestone.id, items: [ { name: "Add tags to feedback", source_references: [ reference ] } ] } ],
+        new_milestones: []
+      }
+    ).call
+
+    item = proposal[:existing_milestone_suggestions].sole[:items].sole
+    assert_equal tags.id, item[:target_item_id]
+    assert_not_equal search.id, item[:target_item_id]
+  end
+
+  test "semantic reconciliation requires distinctive work terms and avoids generic false merges" do
+    project = users(:one).projects.create!(name: "Distinct semantic work", project_kind: :personal_project)
+    milestone = project.milestones.create!(name: "Product work", position: 1, status: :current)
+    comments = milestone.milestone_items.create!(name: "Add internal comments to feedback", position: 1)
+    mentions = milestone.milestone_items.create!(name: "Support mentions in comments and notifications", position: 2)
+    editing = milestone.milestone_items.create!(name: "Edit or delete feedback", position: 3)
+    profile = milestone.milestone_items.create!(name: "Show last feedback date in customer profile", position: 4)
+    proposal = Ai::ReconcileMilestoneProposal.new(
+      project: project,
+      proposal: {
+        existing_milestone_suggestions: [ { milestone_id: milestone.id, items: [
+          { name: "Support @mentions in comments", source_references: [ { filename: "work.csv", row_number: 2, source_issue_key: "WORK-2" } ] },
+          { name: "Sort themes by activity", source_references: [ { filename: "work.csv", row_number: 3, source_issue_key: "WORK-3" } ] },
+          { name: "Add feedback deletion confirmation", source_references: [ { filename: "work.csv", row_number: 4, source_issue_key: "WORK-4" } ] },
+          { name: "Copy customer email from profile", source_references: [ { filename: "work.csv", row_number: 5, source_issue_key: "WORK-5" } ] }
+        ] } ],
+        new_milestones: []
+      }
+    ).call
+
+    mention, sorting, confirmation, copy_email = proposal[:existing_milestone_suggestions].sole[:items]
+    assert_equal mentions.id, mention[:target_item_id]
+    assert_not_equal comments.id, mention[:target_item_id]
+    assert_equal "New", sorting[:operation]
+    assert_equal "New", confirmation[:operation]
+    assert_not_equal editing.id, sorting[:target_item_id]
+    assert_not_equal editing.id, confirmation[:target_item_id]
+    assert_equal "New", copy_email[:operation]
+    assert_not_equal profile.id, copy_email[:target_item_id]
+  end
+
+  test "semantic reconciliation reuses shared source evidence when a structured title is phrased differently" do
+    project = users(:one).projects.create!(name: "Evidence-backed reconciliation", project_kind: :personal_project)
+    milestone = project.milestones.create!(name: "Feedback", position: 1, status: :current)
+    existing = milestone.milestone_items.create!(
+      name: "Allow pasting of longer feedback notes without losing formatting", position: 1,
+      source_references: [ { source_item: "Support pasting longer feedback notes without formatting loss" } ]
+    )
+    proposal = Ai::ReconcileMilestoneProposal.new(
+      project: project,
+      proposal: {
+        existing_milestone_suggestions: [ { milestone_id: milestone.id, items: [ {
+          name: "Support rich text formatting in feedback",
+          source_references: [
+            { source_item: "Support pasting longer feedback notes without formatting loss" },
+            { filename: "work.csv", row_number: 2, source_issue_key: "WORK-2", source_item: "Support rich text formatting in feedback" }
+          ]
+        } ] } ],
+        new_milestones: []
+      }
+    ).call
+
+    assert_equal existing.id, proposal[:existing_milestone_suggestions].sole[:items].sole[:target_item_id]
+  end
+
+  test "implementation work cannot semantic merge into validation coverage" do
+    project = users(:one).projects.create!(name: "Validation boundary", project_kind: :personal_project)
+    milestone = project.milestones.create!(name: "Launch", position: 1, status: :current)
+    milestone.milestone_items.create!(
+      name: "Verify critical account workflows with automated launch coverage", position: 1,
+      source_references: [ { source_item: "Test password reset before launch" } ]
+    )
+    proposal = Ai::ReconcileMilestoneProposal.new(
+      project: project,
+      proposal: {
+        existing_milestone_suggestions: [ { milestone_id: milestone.id, items: [ {
+          name: "Add password reset flow",
+          source_references: [ { filename: "work.csv", row_number: 2, source_issue_key: "WORK-2", source_item: "Add password reset flow" } ]
+        } ] } ],
+        new_milestones: []
+      }
+    ).call
+
+    assert_equal "New", proposal[:existing_milestone_suggestions].sole[:items].sole[:operation]
+  end
+
+  test "outcome consolidation cannot transfer structured completion to related unstructured work" do
+    service = Ai::GenerateMilestoneProposal.new(
+      project: projects(:public_website), user: users(:one), notes: [], client: CapturingClient.new({})
+    )
+    groups = [ { name: "Insights", items: [
+      { name: "Dashboard with trending tags", completed: true, source_references: [ { source_kind: "requirements_document", source_item: "Dashboard insights" } ] },
+      { name: "Add tags to feedback", completed: true, source_references: [ {
+        source_kind: "structured_work", filename: "work.csv", row_number: 2, source_issue_key: "WORK-2",
+        source_item: "Add tags to feedback", imported_status: "Done"
+      } ] }
+    ] } ]
+
+    service.send(:consolidate_normalized_outcomes!, groups)
+
+    assert_equal [ "Dashboard with trending tags", "Add tags to feedback" ], groups.sole[:items].pluck(:name)
+  end
+
+  test "reconciled new structured work follows compatible existing project structure" do
+    project = users(:one).projects.create!(name: "Structured placement", project_kind: :personal_project)
+    collaboration = project.milestones.create!(name: "Enable team collaboration and notifications", position: 1, status: :current)
+    customer = project.milestones.create!(name: "Build useful customer context and profiles", position: 2, status: :upcoming)
+    service = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], client: CapturingClient.new({})
+    )
+    proposal = {
+      existing_milestone_suggestions: [ {
+        milestone_id: collaboration.id, milestone_name: collaboration.name, change_kind: "Updated",
+        items: [ { name: "Copy customer email from profile", operation: "New", source_references: [] } ]
+      } ],
+      new_milestones: []
+    }
+
+    service.send(:realign_reconciled_project_structure!, proposal)
+
+    assert_equal customer.id, proposal[:existing_milestone_suggestions].sole[:milestone_id]
+    assert_equal [ "Copy customer email from profile" ], proposal[:existing_milestone_suggestions].sole[:items].pluck(:name)
+  end
+
+  test "reconciled existing structured work can correct a conflicting milestone target" do
+    project = users(:one).projects.create!(name: "Correct structured placement", project_kind: :personal_project)
+    collaboration = project.milestones.create!(name: "Enable team collaboration and notifications", position: 1, status: :current)
+    customer = project.milestones.create!(name: "Build useful customer context and profiles", position: 2, status: :upcoming)
+    item = collaboration.milestone_items.create!(
+      name: "Copy customer email from profile", position: 1,
+      source_references: [ { source_kind: "structured_work", filename: "work.csv", row_number: 2, imported_status: "To Do" } ]
+    )
+    service = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], client: CapturingClient.new({})
+    )
+    proposal = {
+      existing_milestone_suggestions: [ {
+        milestone_id: customer.id, milestone_name: customer.name, change_kind: "Updated",
+        items: [ { name: item.name, operation: "Updated", target_item_id: item.id, target_milestone_id: collaboration.id } ]
+      } ],
+      new_milestones: []
+    }
+
+    service.send(:realign_reconciled_project_structure!, proposal)
+
+    reconciled = proposal[:existing_milestone_suggestions].sole[:items].sole
+    assert_equal customer.id, proposal[:existing_milestone_suggestions].sole[:milestone_id]
+    assert_equal customer.id, reconciled[:target_milestone_id]
+  end
+
+  test "reconciled work with prior roadmap evidence preserves its established milestone" do
+    project = users(:one).projects.create!(name: "Preserve established structure", project_kind: :personal_project)
+    feedback = project.milestones.create!(name: "Capture and manage customer feedback", position: 1, status: :current)
+    usability = project.milestones.create!(name: "Optimize usability on multiple devices", position: 2, status: :upcoming)
+    item = usability.milestone_items.create!(
+      name: "Reset feedback filters reliably", position: 1,
+      source_references: [
+        { source_kind: "project_note", source_item: "Clear feedback filters" },
+        { source_kind: "structured_work", filename: "work.csv", row_number: 2, imported_status: "In Review" }
+      ]
+    )
+    service = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], client: CapturingClient.new({})
+    )
+    proposal = {
+      existing_milestone_suggestions: [ {
+        milestone_id: feedback.id, milestone_name: feedback.name, change_kind: "Updated",
+        items: [ { name: item.name, operation: "Updated", target_item_id: item.id, target_milestone_id: usability.id } ]
+      } ],
+      new_milestones: []
+    }
+
+    service.send(:realign_reconciled_project_structure!, proposal)
+
+    assert_equal usability.id, proposal[:existing_milestone_suggestions].sole[:milestone_id]
+    assert_equal usability.id, proposal[:existing_milestone_suggestions].sole[:items].sole[:target_milestone_id]
+  end
+
+  test "existing user account milestones classify as access outcomes" do
+    service = Ai::GenerateMilestoneProposal.new(
+      project: projects(:public_website), user: users(:one), notes: [], client: CapturingClient.new({})
+    )
+
+    assert_equal :access, service.send(:roadmap_group_concept, "Implement secure user accounts and onboarding workflows")
+  end
+
+  test "apply can relocate a reconciled sourced item to the reviewed existing milestone" do
+    project = users(:one).projects.create!(name: "Structured relocation", project_kind: :personal_project)
+    collaboration = project.milestones.create!(name: "Enable team collaboration and notifications", position: 1, status: :current)
+    customer = project.milestones.create!(name: "Build useful customer context and profiles", position: 2, status: :upcoming)
+    reference = { filename: "work.csv", row_number: 2, source_issue_key: "WORK-2", source_item: "Copy customer email from profile", imported_status: "To Do", completed: false }
+    item = collaboration.milestone_items.create!(name: "Copy customer email from profile", position: 1, source_references: [ reference ])
+    proposal = {
+      existing_milestone_suggestions: [ {
+        milestone_id: customer.id,
+        items: [ { name: item.name, operation: "Updated", target_item_id: item.id, target_milestone_id: customer.id, source_references: [ reference ] } ]
+      } ],
+      new_milestones: []
+    }
+
+    Ai::ApplyMilestoneProposal.new(project: project, proposal: proposal).call
+
+    assert_equal customer.id, item.reload.milestone_id
+  end
+
+  test "a later unsourced semantic merge cannot reopen or rename sourced completed work" do
+    project = users(:one).projects.create!(name: "Preserve sourced truth", project_kind: :personal_project)
+    milestone = project.milestones.create!(name: "Feedback", position: 1, status: :current)
+    structured = { filename: "work.csv", row_number: 2, source_issue_key: "WORK-2", source_item: "Add tags to feedback", imported_status: "Done", completed: true }
+    item = milestone.milestone_items.create!(name: "Add tags to feedback", position: 1, completed: true, source_references: [ structured ])
+    proposal = {
+      existing_milestone_suggestions: [ {
+        milestone_id: milestone.id,
+        items: [
+          { name: "Add tags to feedback", operation: "Updated", target_item_id: item.id, target_milestone_id: milestone.id, source_references: [ structured ] },
+          { name: "Duplicate feedback entries", operation: "Merged", target_item_id: item.id, target_milestone_id: milestone.id,
+            source_references: [ { source_kind: "project_note", source_item: "Duplicate feedback entries", completed: false } ] }
+        ]
+      } ],
+      new_milestones: []
+    }
+
+    Ai::ApplyMilestoneProposal.new(project: project, proposal: proposal).call
+
+    assert_equal "Add tags to feedback", item.reload.name
+    assert item.completed?
+    assert_equal "Done", item.source_references.find { |reference| reference["source_issue_key"] == "WORK-2" }["imported_status"]
+  end
+
+  test "one model item cannot collapse distinct unfinished structured titles through similar descriptions" do
+    project = users(:one).projects.create!(name: "Distinct unfinished work", project_kind: :personal_project)
+    project.resources.attach(
+      io: StringIO.new("Summary,Description,Status\nCreate customer profiles,Manage customer profile data,To Do\nMerge duplicate customer profiles,Manage customer profile data,To Do\nSort themes by activity,Manage customer profile data,To Do"),
+      filename: "work.csv", content_type: "text/csv"
+    )
+    document = project.resources.attachments.last
+    client = CapturingClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Manage customer profiles and themes", "state" => "planned", "priority" => "medium", "source_evidence_ids" => [ 1, 2, 3 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [ {
+        "name" => "Customer context",
+        "items" => [ { "name" => "Manage customer profiles and themes", "unified_work_item_ids" => [ 1 ] } ]
+      } ],
+      "already_represented" => [], "deferred_work_items" => [], "unclassified_work_items" => []
+    })
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], documents: [ document ], client: client
+    ).call
+
+    assert_equal [ "Create customer profiles", "Merge duplicate customer profiles", "Sort themes by activity" ].sort,
+      proposal[:new_milestones].flat_map { |milestone| milestone[:items] }.pluck(:name).sort
+  end
+
+  test "compatible structured rows targeting one deliverable consolidate before apply" do
+    project = users(:one).projects.create!(name: "Consolidated evidence", project_kind: :personal_project)
+    milestone = project.milestones.create!(name: "Feedback management", position: 1, status: :current)
+    existing = milestone.milestone_items.create!(name: "Search and filter feedback", position: 1)
+    references = [
+      { document_id: 8, filename: "existing-work.csv", row_number: 2, source_issue_key: "WORK-2", source_item: "Search feedback", imported_status: "In Progress", completed: false },
+      { document_id: 8, filename: "existing-work.csv", row_number: 3, source_issue_key: "WORK-3", source_item: "Filter feedback", imported_status: "To Do", completed: false }
+    ]
+    proposal = Ai::ReconcileMilestoneProposal.new(
+      project: project,
+      proposal: {
+        existing_milestone_suggestions: [ { milestone_id: milestone.id, items: [
+          { name: "Search feedback", source_references: [ references.first ] },
+          { name: "Filter feedback", source_references: [ references.second ] }
+        ] } ],
+        new_milestones: []
+      }
+    ).call
+
+    reviewed = proposal[:existing_milestone_suggestions].sole[:items].sole
+    assert_equal existing.id, reviewed[:target_item_id]
+    assert_equal %w[WORK-2 WORK-3], reviewed[:source_references].pluck(:source_issue_key)
+
+    Ai::ApplyMilestoneProposal.new(project: project, proposal: proposal).call
+
+    assert_equal %w[WORK-2 WORK-3], existing.reload.source_references.pluck("source_issue_key")
+    assert_not_predicate existing, :completed?
+  end
+
+  test "new evidence for an identically named milestone updates it and preserves structured metadata" do
+    project = users(:one).projects.create!(name: "Stable milestone structure", project_kind: :personal_project)
+    milestone = project.milestones.create!(name: "Pass launch readiness gates", position: 1, status: :current)
+    milestone.milestone_items.create!(name: "Monitor production errors", position: 1)
+    reference = {
+      document_id: 9, filename: "existing-work.csv", row_number: 4, source_issue_key: "WORK-4",
+      source_item: "Add legal links", description: "Expose required policy links.", item_type: "Task",
+      imported_status: "To Do", priority: "High", labels: %w[launch legal], parent_key: "WORK-1",
+      parent_item: "Launch readiness", container: false, completed: false
+    }
+    proposal = Ai::ReconcileMilestoneProposal.new(
+      project: project,
+      proposal: {
+        existing_milestone_suggestions: [],
+        new_milestones: [ { name: "Pass launch readiness gates", items: [ { name: "Add legal links", source_references: [ reference ] } ] } ]
+      }
+    ).call
+
+    reviewed = proposal[:new_milestones].sole
+    assert_equal "Updated", reviewed[:operation]
+    assert_equal milestone.id, reviewed[:target_milestone_id]
+
+    Ai::ApplyMilestoneProposal.new(project: project, proposal: proposal).call
+
+    assert_equal 1, project.milestones.count
+    stored = milestone.milestone_items.find_by!(name: "Add legal links").source_references.sole
+    assert_equal "High", stored.fetch("priority")
+    assert_equal %w[launch legal], stored.fetch("labels")
+    assert_equal "Launch readiness", stored.fetch("parent_item")
+    assert_equal false, stored.fetch("container")
   end
 
   test "completion and provenance cannot leak across distinct sourced work" do

@@ -14,9 +14,14 @@
     <%= csp_meta_tag %>
 
     <% if user_signed_in? %>
+      <% theme_storage_key = current_user.demo_account? ? "demo-workspace-theme" : "workspace-theme" %>
       <script>
         try {
-          const savedTheme = localStorage.getItem("workspace-theme")
+          const themeStorageKey = "<%= theme_storage_key %>"
+          <% if @reset_demo_theme %>
+            localStorage.setItem(themeStorageKey, "light")
+          <% end %>
+          const savedTheme = localStorage.getItem(themeStorageKey)
           document.documentElement.dataset.theme = savedTheme === "dark" || savedTheme === "light"
             ? savedTheme
             : "light"
@@ -40,7 +45,7 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="bg-[#F8FAFC] text-stone-900 antialiased" data-controller="<%= "theme" if user_signed_in? %>" data-authenticated="<%= user_signed_in? %>">
+  <body class="bg-[#F8FAFC] text-stone-900 antialiased" data-controller="<%= "theme" if user_signed_in? %>" data-authenticated="<%= user_signed_in? %>" data-theme-storage-key="<%= theme_storage_key if user_signed_in? %>">
     <%= render "layouts/flash" %>
     <%= yield %>
   </body>

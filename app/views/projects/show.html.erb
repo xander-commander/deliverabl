@@ -39,7 +39,7 @@
         <span class="grid size-10 shrink-0 place-items-center border-2 border-stone-950 bg-white text-xl font-black text-stone-700 transition group-open:rotate-180" aria-hidden="true">⌄</span>
       </summary>
       <div>
-        <p class="mt-2 max-w-3xl text-sm leading-6 text-stone-600">Capture anything you want to remember or revisit as the project moves forward.</p>
+        <p class="mt-2 max-w-3xl text-base leading-6 text-stone-600">Capture anything you want to remember or revisit as the project moves forward.</p>
       </div>
       <%= form_with model: [@project, ProjectNote.new], class: "mt-4 grid gap-3", data: { turbo_frame: "project-workspace" } do |form| %>
         <%= form.label :body, "Add a project note", class: "text-sm font-bold text-stone-700" %>
@@ -52,13 +52,13 @@
             <article class="rounded-2xl border border-amber-200 bg-amber-50 p-4" data-testid="saved-project-note" data-controller="dialog">
               <div class="flex items-start gap-3">
                 <div class="min-w-0 flex-1"><div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-black uppercase tracking-[0.14em] text-amber-800"><%= note.user.display_name %></p><p class="mt-1 text-xs font-bold text-amber-700"><%= note.created_at.in_time_zone.strftime("%B %-d, %Y at %-I:%M %p %Z") %></p></div><button type="button" class="text-xs font-bold text-red-600 hover:underline" data-action="dialog#open">Delete</button></div>
-              <details class="group/note mt-3" data-testid="saved-project-note-details">
-                <summary class="cursor-pointer list-none rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-amber-300">
-                  <span class="line-clamp-2 whitespace-pre-wrap text-sm leading-6 text-stone-800 group-open/note:hidden"><%= note.body %></span>
-                  <span class="mt-2 inline-flex text-xs font-black text-amber-800 group-open/note:hidden">Show full note ↓</span>
-                  <span class="hidden text-xs font-black text-amber-800 group-open/note:inline-flex">Hide note ↑</span>
+              <details class="group/note mt-3" data-testid="saved-project-note-details" data-controller="note-disclosure">
+                <summary class="cursor-pointer list-none rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-amber-300" data-note-disclosure-target="summary" data-action="click->note-disclosure#preventUnneededToggle">
+                  <span class="line-clamp-2 whitespace-pre-wrap text-base leading-6 text-stone-800 group-open/note:hidden" data-note-disclosure-target="preview"><%= note.body %></span>
+                  <span class="mt-2 inline-flex text-xs font-black text-amber-800 group-open/note:hidden" data-note-disclosure-target="show">Show full note ↓</span>
+                  <span class="hidden text-xs font-black text-amber-800 group-open/note:inline-flex" data-note-disclosure-target="hide">Hide note ↑</span>
                 </summary>
-                <div class="mt-3 whitespace-pre-wrap border-t border-amber-200 pt-3 text-sm leading-6 text-stone-800"><%= note.body %></div>
+                <div class="mt-3 whitespace-pre-wrap border-t border-amber-200 pt-3 text-base leading-6 text-stone-800"><%= note.body %></div>
               </details>
                 </div>
               </div>
@@ -66,7 +66,7 @@
                 <div class="p-6 sm:p-8">
                   <p class="text-xs font-black uppercase tracking-[0.16em] text-red-700">Delete note</p>
                   <h3 class="mt-2 text-2xl font-black">Delete this note?</h3>
-                  <p class="mt-3 text-sm leading-6 text-stone-600">This removes the note from the project permanently.</p>
+                  <p class="mt-3 text-base leading-6 text-stone-600">This removes the note from the project permanently.</p>
                   <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                     <button type="button" class="border-2 border-stone-950 bg-white px-5 py-2.5 text-sm font-black" data-action="dialog#close">Keep note</button>
                     <%= button_to "Delete note", project_project_note_path(@project, note), method: :delete, class: "border-2 border-red-950 bg-red-700 px-5 py-2.5 text-sm font-black text-white hover:bg-red-800" %>
@@ -87,9 +87,9 @@
           <h2 id="milestone-planning-heading" class="min-w-0"><span class="block text-xs font-black uppercase tracking-[0.15em] text-blue-700">AI milestone planning</span><span class="mt-1 block font-sans text-lg font-normal">Create milestones from sources</span></h2>
           <span class="grid size-10 shrink-0 place-items-center border-2 border-stone-950 bg-white text-xl font-black text-stone-700 transition group-open:rotate-180" aria-hidden="true">⌄</span>
         </summary>
-        <p class="mt-2 max-w-3xl text-sm leading-6 text-stone-600">Select project notes, PDF requirements, CSV work, or screenshots to create one unified milestone proposal for review.</p>
+        <p class="mt-2 max-w-3xl text-base leading-6 text-stone-600">Select project notes, PDF requirements, CSV work, or screenshots to create one unified milestone proposal for review.</p>
         <div class="mt-5 flex flex-col gap-3 rounded-2xl border-2 border-blue-500 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div><p class="font-black">Select sources</p><p class="mt-1 text-sm leading-6 text-stone-600">Nothing changes until you review and apply the proposal.</p></div>
+          <div><p class="font-black">Select sources</p><p class="mt-1 text-base leading-6 text-stone-600">Nothing changes until you review and apply the proposal.</p></div>
           <%= form_with url: project_milestone_proposal_path(@project), id: "milestone-proposal-form", class: "flex shrink-0 flex-wrap items-center gap-3", data: { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } do |form| %>
             <% if planning_source_count > 1 %>
               <label class="flex cursor-pointer items-center gap-2 text-sm font-black text-blue-800">
@@ -127,7 +127,7 @@
             <% @project.project_notes.each do |note| %>
               <label class="flex cursor-pointer items-start gap-3 rounded-2xl border border-amber-200 bg-white p-4 has-[:checked]:ring-4 has-[:checked]:ring-amber-200">
                 <%= check_box_tag "note_ids[]", note.id, planning_source_count == 1, id: "proposal_note_#{note.id}", form: "milestone-proposal-form", class: "mt-0.5 size-4 shrink-0 accent-blue-600", aria: { label: "Select Note from #{note.created_at.in_time_zone.strftime('%B %-d, %Y')}" }, data: { note_selection_target: "note", source_kind: "note", action: "note-selection#update" } %>
-                <span class="min-w-0 flex-1"><span class="line-clamp-2 whitespace-pre-wrap text-sm leading-6 text-stone-800"><%= note.body %></span><span class="mt-1 block text-xs font-bold text-amber-700"><%= note.user.display_name %> · <%= note.created_at.in_time_zone.strftime("%B %-d, %Y") %></span></span>
+                <span class="min-w-0 flex-1"><span class="line-clamp-2 whitespace-pre-wrap text-base leading-6 text-stone-800"><%= note.body %></span><span class="mt-1 block text-xs font-bold text-amber-700"><%= note.user.display_name %> · <%= note.created_at.in_time_zone.strftime("%B %-d, %Y") %></span></span>
                 <% if @used_milestone_note_ids.include?(note.id) %><span class="ml-auto shrink-0 border border-emerald-700 bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-800" data-testid="used-milestone-source">✓ Already used to generate milestones</span><% end %>
               </label>
             <% end %>
@@ -136,46 +136,8 @@
       </details>
     <% end %>
 
-    <% if project_images.any? %>
-      <section class="internal-panel mt-4 border-2 border-stone-950 bg-white p-6" aria-labelledby="project-images-heading" data-testid="project-images">
-        <p class="text-xs font-black uppercase tracking-[0.15em] text-blue-700">Visual references</p>
-        <h2 id="project-images-heading" class="mt-1 text-lg font-black">Project images</h2>
-        <p class="mt-2 text-sm leading-6 text-stone-600">Images uploaded to this project can be selected above as supporting visual evidence for AI milestone planning.</p>
-        <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <% project_images.each do |image_resource| %>
-            <%= link_to project_project_resource_path(@project, image_resource), target: "_blank", rel: "noopener", class: "group/image overflow-hidden border-2 border-stone-950 bg-stone-50" do %>
-              <%= image_tag image_resource, alt: image_resource.filename.to_s, loading: "lazy", class: "aspect-video w-full object-cover transition group-hover/image:scale-[1.02]" %>
-              <span class="flex min-w-0 items-center justify-between gap-3 border-t-2 border-stone-950 px-4 py-3 text-sm font-black">
-                <span class="truncate"><%= image_resource.filename %></span><span class="shrink-0 text-blue-700">View ↗</span>
-              </span>
-            <% end %>
-          <% end %>
-        </div>
-      </section>
-    <% end %>
-
     <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div class="min-w-0 space-y-5" data-testid="project-main-column">
-        <% if (@project.creator == current_user || @project.collaborator?(current_user)) && @project.milestones.none? %>
-          <section class="internal-panel border-2 border-orange-400 bg-orange-50 p-6">
-            <% requirements_documents = @project.persisted_resource_attachments.select { |attachment| Project.supported_document?(attachment) } %>
-            <h2 class="text-2xl font-black">Build your first milestones with AI</h2>
-            <% if requirements_documents.any? %>
-                <div class="mt-4 flex items-center gap-3 rounded-2xl border-2 border-orange-500 bg-white px-4 py-3" data-testid="requirements-ready-callout">
-                  <span class="grid size-10 shrink-0 place-items-center rounded-full bg-orange-600 text-2xl font-black text-white" aria-hidden="true">→</span>
-                  <div class="min-w-0">
-                    <p class="font-black text-orange-800"><%= pluralize(requirements_documents.size, "document") %> ready</p>
-                    <p class="mt-0.5 truncate text-xs font-bold text-stone-600"><%= requirements_documents.map { |document| document.filename.to_s }.to_sentence %></p>
-                  </div>
-                </div>
-                <p class="mt-3 text-sm leading-6 text-stone-600">Select the requirements you want to use, then review the proposed plan before it changes your project.</p>
-                <%= link_to "Create milestone plan →", new_project_project_plan_path(@project), class: "mt-4 inline-flex rounded-full bg-orange-600 px-5 py-2.5 text-sm font-black text-white", data: { turbo_frame: "_top" } %>
-            <% else %>
-                <p class="mt-2 text-sm leading-6 text-stone-600">Use notes, requirements, or uploaded PDF and CSV documents to create your starting project plan.</p>
-                <%= link_to "Start planning →", new_project_project_plan_path(@project), class: "mt-4 inline-flex rounded-full bg-orange-600 px-5 py-2.5 text-sm font-black text-white", data: { turbo_frame: "_top" } %>
-            <% end %>
-          </section>
-        <% end %>
         <% @project.milestones.each_with_index do |milestone, index| %>
           <% status_classes = { "completed" => "border-stone-950 bg-white", "current" => "border-blue-600 bg-blue-100", "upcoming" => "border-stone-200 bg-white" } %>
           <div class="relative min-w-0 pl-12" data-testid="milestone-order-wrapper">
@@ -185,8 +147,8 @@
             </div>
             <details id="milestone-<%= milestone.id %>" class="internal-milestone group min-w-0 overflow-hidden border-2 <%= status_classes.fetch(milestone.status) %>" data-testid="creator-milestone" data-workspace-milestone="<%= milestone.id %>" <%= "open" if params[:open_milestone].to_i == milestone.id %>>
             <summary class="flex cursor-pointer list-none items-center justify-between gap-5 p-6 transition hover:bg-white/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200 sm:p-7">
-              <div class="min-w-0"><p class="text-sm font-black uppercase tracking-[0.14em] <%= milestone.current? ? "text-orange-700" : milestone.completed? ? "text-stone-950" : "text-stone-500" %>">Milestone <%= index + 1 %> · <%= milestone.status %></p><h2 class="mt-2 truncate text-xl font-semibold"><%= milestone.name %></h2><%= render "projects/activity_attribution", project: @project, trackable: milestone %></div>
-              <div class="flex shrink-0 items-center gap-3"><span class="hidden rounded-full bg-white/80 px-3 py-1.5 text-xs font-black text-stone-600 sm:inline"><%= milestone.milestone_items.count(&:completed?) %>/<%= milestone.milestone_items.size %> done</span><span class="grid size-10 place-items-center rounded-full bg-white text-xl font-black text-stone-500 shadow-sm transition group-open:rotate-180">⌄</span></div>
+              <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-[0.14em] <%= milestone.current? ? "text-orange-700" : milestone.completed? ? "text-stone-950" : "text-stone-500" %>">Milestone <%= index + 1 %> · <%= milestone.status %></p><h2 class="mt-2 truncate text-xl font-semibold"><%= milestone.name %></h2><%= render "projects/activity_attribution", project: @project, trackable: milestone %></div>
+              <div class="flex shrink-0 items-center gap-3"><span class="milestone-count-badge hidden rounded-full bg-white/80 px-3 py-1.5 text-xs font-black text-stone-600 sm:inline"><%= milestone.milestone_items.count(&:completed?) %>/<%= milestone.milestone_items.size %> done</span><span class="grid size-10 place-items-center rounded-full bg-white text-xl font-black text-stone-500 shadow-sm transition group-open:rotate-180">⌄</span></div>
             </summary>
             <div class="border-t border-black/5">
             <section class="milestone-workspace-detail bg-white/60 p-6" aria-labelledby="milestone-<%= milestone.id %>-deliverables">
@@ -276,7 +238,7 @@
           <section class="internal-side-panel border-2 border-emerald-700 bg-emerald-50 p-5" aria-labelledby="portfolio-publishing-heading">
             <p class="text-xs font-bold uppercase tracking-[0.15em] text-emerald-700">Completed project</p>
             <h2 id="portfolio-publishing-heading" class="mt-1 text-lg font-black"><%= @project.show_on_portfolio? ? "Published on your portfolio" : "Add it to your portfolio" %></h2>
-            <p class="mt-2 text-sm leading-6 text-stone-600">Share a public, read-only version of this completed project and its tracker.</p>
+            <p class="mt-2 text-base leading-6 text-stone-600">Share a public, read-only version of this completed project and its tracker.</p>
             <% if @project.show_on_portfolio? %>
               <%= link_to "View portfolio ↗", portfolio_path(@project.creator.username, anchor: @project.slug), target: "_blank", rel: "noopener", class: "mt-4 block text-sm font-black text-emerald-800 hover:underline" %>
               <%= button_to "Remove from portfolio", project_path(@project), method: :patch, params: { project: { show_on_portfolio: false } }, class: "mt-3 text-sm font-bold text-red-600 hover:underline" %>
@@ -292,7 +254,7 @@
             <div class="mt-4 grid gap-3"><% @project.project_team.each do |member| %><div class="border border-blue-300 bg-white p-3"><p class="font-black"><%= member.display_name %></p><p class="mt-1 text-xs font-bold text-stone-500"><%= member == @project.creator ? "Creator" : "Collaborator" %></p></div><% end %></div>
           </section>
         <% end %>
-        <section class="internal-side-panel border-2 border-stone-950 bg-white p-5">
+        <section id="project-resources" class="internal-side-panel border-2 border-stone-950 bg-white p-5">
           <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Project resources</p>
           <% if @project.errors[:resources].any? %><div class="mt-3 border-2 border-red-800 bg-red-100 p-3 text-xs font-bold text-red-900" role="alert"><%= @project.errors[:resources].to_sentence %></div><% end %>
           <% if @project.resource_url.present? %><%= link_to @project.resource_url, { target: "_blank", rel: "noopener noreferrer", class: "mt-4 flex items-center justify-between gap-2 border-2 border-stone-950 bg-lime-100 px-4 py-3 text-sm font-black" } do %><span class="truncate">Project link</span><span class="shrink-0">Open ↗</span><% end %><% end %>
@@ -300,10 +262,13 @@
           <% if @project.persisted_resource_attachments.any? %>
             <div class="mt-4 grid gap-2">
               <% @project.persisted_resource_attachments.each do |resource| %>
-                <div class="flex min-w-0 items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm font-bold text-stone-700">
-                  <span class="min-w-0 flex-1 truncate"><%= resource.filename %></span>
-                  <%= link_to "View ↗", project_project_resource_path(@project, resource), target: "_blank", rel: "noopener", class: "shrink-0 text-orange-700 hover:underline" %>
-                  <%= button_to "Delete", project_project_resource_path(@project, resource), method: :delete, data: { turbo_confirm: "Delete this project resource?" }, class: "shrink-0 text-red-600 hover:underline", aria: { label: "Delete #{resource.filename}" } %>
+                <div class="min-w-0 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-stone-700" data-testid="project-resource">
+                  <span class="block break-words text-[0.84375rem] font-bold leading-5" title="<%= resource.filename %>"><%= resource.filename %></span>
+                  <span class="mt-1 block text-[0.65rem] font-normal uppercase tracking-wider text-stone-500"><%= resource.filename.extension_without_delimiter.to_s %> file</span>
+                  <div class="mt-3 flex items-center gap-4 border-t border-stone-200 pt-2 text-xs font-black">
+                    <%= link_to "View file ↗", project_project_resource_path(@project, resource), target: "_blank", rel: "noopener", class: "text-orange-700 hover:underline" %>
+                    <%= button_to "Delete", project_project_resource_path(@project, resource), method: :delete, data: { turbo_confirm: "Delete this project resource?" }, class: "text-red-600 hover:underline", aria: { label: "Delete #{resource.filename}" } %>
+                  </div>
                 </div>
               <% end %>
             </div>
@@ -311,11 +276,20 @@
           <% if current_user.demo_account? %><p class="mt-3 rounded-xl bg-stone-100 p-3 text-center text-xs font-bold text-stone-500">Uploads are disabled in the demo.</p><% else %><%= form_with model: @project, class: "mt-4", data: { turbo_frame: "project-workspace" } do |form| %>
             <%= form.file_field :resources, multiple: true, accept: ".jpg,.jpeg,.png,.webp,.pdf,.csv,image/jpeg,image/png,image/webp,application/pdf,text/csv,application/csv", class: "sr-only", onchange: "if (this.files.length) this.form.requestSubmit()" %>
             <%= form.label :resources, "Upload project resources", class: "block cursor-pointer rounded-full bg-stone-950 px-4 py-2.5 text-center text-sm font-bold text-white hover:bg-orange-600" %>
-            <p class="mt-2 text-center text-xs leading-5 text-stone-500"><strong>Supported:</strong> JPEG, PNG, WebP, PDF, and CSV. Up to 5 images and <%= Project::MATERIAL_MAX_DOCUMENTS %> documents, 10 MB each. Add hosted video links to the relevant milestone.</p>
           <% end %><% end %>
+          <p class="mt-2 text-center text-xs leading-5 text-stone-500"><strong>Supported:</strong> JPEG, PNG, WebP, PDF, and CSV. Up to 5 images and <%= Project::MATERIAL_MAX_DOCUMENTS %> documents, 10 MB each.</p>
         </section>
 
-        <section class="internal-side-panel border-2 border-stone-950 bg-white p-5">
+        <% if @project.creator == current_user %>
+          <section id="jira-import" class="internal-side-panel border-2 border-blue-600 bg-blue-50 p-5" aria-labelledby="jira-import-heading" data-testid="jira-import-card">
+            <p class="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Bring in existing work</p>
+            <h2 id="jira-import-heading" class="mt-1 text-lg font-black">Import from Jira</h2>
+            <p class="mt-2 text-base leading-6 text-stone-600">Export your Jira work items as a CSV, then bring them into this project to help Deliverabl understand your existing work and progress.</p>
+            <%= link_to "Import Jira CSV →", project_jira_import_path(@project), class: "mt-4 inline-flex text-sm font-black text-blue-700 hover:underline", data: { turbo_frame: "_top" } %>
+          </section>
+        <% end %>
+
+        <section id="project-summary" class="internal-side-panel border-2 border-stone-950 bg-white p-5">
           <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Project summary</p>
           <dl class="mt-4 grid gap-4 text-sm">
             <div><dt class="text-stone-500">Deadline</dt><dd class="mt-1 font-bold" data-testid="project-deadline"><%= @project.deadline&.to_fs(:long) || "Not set" %><% if @project.deadline.present? %><span class="mt-1 block text-xs font-bold text-blue-700"><%= deadline_distance_label(@project.deadline) %></span><% end %></dd></div>
@@ -327,7 +301,7 @@
         <section class="internal-side-panel border-2 border-stone-950 bg-white p-5" aria-labelledby="invite-project-heading">
           <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500"><%= @project.coop_project? ? "Invite your team" : "Invite your client" %></p>
           <h2 id="invite-project-heading" class="mt-1 text-lg font-black"><%= @project.coop_project? ? "Add someone to this workspace" : "Send a private invitation" %></h2>
-          <p class="mt-3 text-sm leading-6 text-stone-600"><%= @project.coop_project? ? "Collaborators can update the work. Viewers can follow progress without editing." : "Choose the client’s starting access. You can change or revoke it later." %></p>
+          <p class="mt-3 text-base leading-6 text-stone-600"><%= @project.coop_project? ? "Collaborators can update the work. Viewers can follow progress without editing." : "Choose the client’s starting access. You can change or revoke it later." %></p>
           <%= form_with model: [@project, ProjectMembership.new], class: "mt-4 grid gap-2" do |form| %><%= form.email_field :email, required: true, placeholder: "person@example.com", class: "rounded-xl border border-stone-300 px-3 py-2.5 text-sm" %><%= form.select :role, (@project.coop_project? ? [["Collaborator", "collaborator"], ["Viewer", "viewer"]] : [["Viewer", "viewer"], ["View and comment", "commenter"]]), {}, class: "rounded-xl border border-stone-300 px-3 py-2.5 text-sm" %><%= form.submit "Invite to project", class: "cursor-pointer rounded-full bg-orange-600 px-4 py-2.5 text-sm font-bold text-white" %><% end %>
         </section>
 
@@ -335,12 +309,12 @@
           <section class="internal-side-panel border-2 border-orange-400 bg-orange-50 p-5" aria-labelledby="client-access-heading">
             <p class="text-xs font-bold uppercase tracking-[0.15em] text-orange-700">Client access</p>
             <h2 id="client-access-heading" class="mt-1 text-lg font-black">People with access</h2>
-            <p class="mt-2 text-sm leading-6 text-stone-600">Change each person’s access separately or revoke it completely.</p>
+            <p class="mt-2 text-base leading-6 text-stone-600">Change each person’s access separately or revoke it completely.</p>
             <div class="mt-4 grid gap-3"><% @project.project_memberships.each do |membership| %><div class="rounded-xl border border-orange-200 bg-white p-3"><p class="break-all text-sm font-bold"><%= membership.user&.display_name || membership.email %></p><p class="mt-1 text-xs text-stone-500"><%= membership.email %> · <%= membership.user.present? ? "Account active" : "Invitation pending" %></p><%= form_with model: [@project, membership], class: "mt-3 flex flex-wrap gap-2" do |form| %><%= form.select :role, (@project.coop_project? ? [["Collaborator", "collaborator"], ["Viewer", "viewer"]] : [["Viewer", "viewer"], ["View and comment", "commenter"]]), {}, class: "rounded-lg border border-stone-300 px-2 py-1 text-xs" %><%= form.submit "Update access", class: "rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-bold" %><% end %><%= button_to "Revoke access", project_project_membership_path(@project, membership), method: :delete, data: { turbo_confirm: "Revoke access for #{membership.email}?" }, class: "mt-2 text-xs font-bold text-red-600 hover:underline" %></div><% end %></div>
           </section>
         <% end %>
         <% end %>
-        <% else %><section class="private-workspace-callout internal-callout border-2 border-stone-950 p-5"><p class="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Private workspace</p><p class="mt-3 text-sm leading-6 text-stone-700">This is an individual project. Change its type in project settings to Co-op or Client when you are ready to invite someone.</p><%= link_to "Change project type", edit_project_path(@project, highlight: "project_type", anchor: "change-project-type"), class: "mt-4 inline-flex text-sm font-bold text-orange-700 hover:underline", data: { turbo_frame: "_top" } %></section><% end %>
+        <% else %><section class="private-workspace-callout internal-callout border-2 border-stone-950 p-5"><p class="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Private workspace</p><p class="mt-3 text-base leading-6 text-stone-700">This is an individual project. Change its type in project settings to Co-op or Client when you are ready to invite someone.</p><%= link_to "Change project type", edit_project_path(@project, highlight: "project_type", anchor: "change-project-type"), class: "mt-4 inline-flex text-sm font-bold text-orange-700 hover:underline", data: { turbo_frame: "_top" } %></section><% end %>
 
         <% if @project.project_activities.any? %>
           <section class="internal-side-panel flex max-h-[28rem] flex-col overflow-hidden border-2 border-stone-950 bg-white" aria-labelledby="project-activity-heading" data-testid="project-activity-panel">
