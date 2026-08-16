@@ -154,7 +154,7 @@ module Ai
 
     def normalize(data)
       milestones = Array(data["milestones"])
-      raise InvalidResponseError, "OpenAI did not suggest any milestones. Add more detail and try again." if milestones.empty?
+      raise InvalidResponseError, "Deliverabl did not suggest any milestones. Add more detail and try again." if milestones.empty?
 
       plan = {
         project_title: data["project_title"].present? ? normalized_name(data["project_title"], maximum: 120) : project.name,

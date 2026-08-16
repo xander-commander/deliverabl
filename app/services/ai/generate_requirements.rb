@@ -1,0 +1,164 @@
+module Ai
+  class GenerateRequirements < Generation
+    MAX_ANSWER_LENGTH = 4_000
+    MAX_OUTPUT_TOKENS = 3_000
+    MAX_DECISIONS = 12
+
+    QUESTIONS = {
+      building: "What are you building?",
+      audience: "Who is it for?",
+      problem: "What problem are you trying to solve?",
+      capabilities: "What should someone be able to do when it’s finished?",
+      mvp: "Are you building an MVP?",
+      first_version: "What absolutely needs to work in the first version?",
+      later: "What can wait until later?",
+      additional_context: "Anything else Deliverabl should know?"
+    }.freeze
+
+    REQUIRED_ANSWERS = %i[building audience problem capabilities mvp first_version].freeze
+    SECTION_KEYS = %w[
+      project_overview target_users problem goals core_requirements key_workflows
+      mvp_must_haves later constraints completion_criteria open_questions
+    ].freeze
+
+    DECISION_SCHEMA = {
+      type: "object",
+      additionalProperties: false,
+      required: %w[id question response_type choices],
+      properties: {
+        id: { type: "string" },
+        question: { type: "string" },
+        response_type: { type: "string", enum: %w[multiple_choice free_text] },
+        choices: { type: "array", items: { type: "string" } }
+      }
+    }.freeze
+
+    SCHEMA = {
+      type: "object",
+      additionalProperties: false,
+      required: [ *SECTION_KEYS, "decisions" ],
+      properties: {
+        project_overview: { type: "string" },
+        target_users: { type: "array", items: { type: "string" } },
+        problem: { type: "string" },
+        goals: { type: "array", items: { type: "string" } },
+        core_requirements: { type: "array", items: { type: "string" } },
+        key_workflows: { type: "array", items: { type: "string" } },
+        mvp_must_haves: { type: "array", items: { type: "string" } },
+        later: { type: "array", items: { type: "string" } },
+        constraints: { type: "array", items: { type: "string" } },
+        completion_criteria: { type: "array", items: { type: "string" } },
+        open_questions: { type: "array", items: { type: "string" } },
+        decisions: { type: "array", items: DECISION_SCHEMA }
+      }
+    }.freeze
+
+    INSTRUCTIONS = <<~PROMPT.freeze
+      You create concise, practical project requirements for Deliverabl users who may have an idea but no product-management documentation.
+
+      Use only the supplied questionnaire answers as confirmed requirements. Do not silently invent major features, integrations, technical choices, business rules, security requirements, or launch commitments. Put missing decisions in Open questions. You may include a useful inference only when it is clearly prefixed with "Suggestion:".
+
+      Write plain language, preserve the user's terminology, and avoid implementation detail unless the user supplied it. Separate first-version must-haves from work that can wait. Completion criteria must be observable outcomes grounded in the answers. Keep the result concise and useful for milestone planning.
+
+      Also return a small, useful set of decisions for unresolved questions that could materially change requirements, MVP scope, a key workflow, or milestone planning. Do not create decisions for minor implementation details. Every decision question must also appear in Open questions. Use multiple_choice when a few distinct product choices are useful, otherwise use free_text. Supply 2–4 concise choices for multiple_choice and no choices for free_text. Do not include "Decide later" in choices; the application always adds it. Use a short stable id containing only lowercase letters, numbers, and underscores. Return no decisions when there are no material unresolved choices.
+    PROMPT
+
+    def initialize(project:, user:, answers:, client:)
+      @project = project
+      @user = user
+      @answers = QUESTIONS.keys.index_with { |key| answers[key].to_s.strip.first(MAX_ANSWER_LENGTH) }
+      @client = client
+    end
+
+    def call
+      validate_answers!
+      with_quota(:requirements_generation) do
+        result = @client.generate(
+          instructions: INSTRUCTIONS,
+          input: questionnaire_text,
+          schema_name: "project_requirements",
+          schema: SCHEMA,
+          feature: :requirements_generation,
+          max_output_tokens: MAX_OUTPUT_TOKENS
+        )
+        data = normalize_data(result.data)
+        [ { document: self.class.render_document(data), draft: data.slice(*SECTION_KEYS), decisions: data["decisions"] }, result ]
+      end
+    end
+
+    private
+
+    attr_reader :project, :user
+
+    def validate_answers!
+      missing = REQUIRED_ANSWERS.select { |key| @answers[key].blank? }
+      raise Error, "Answer each required question before generating requirements." if missing.any?
+      raise Error, "Choose Yes, No, or Not sure for the MVP question." unless @answers[:mvp].in?([ "Yes", "No", "Not sure" ])
+    end
+
+    def questionnaire_text
+      [ "Project: #{project.name}", *QUESTIONS.map { |key, question| "#{question}\n#{@answers[key].presence || '(No answer supplied)'}" } ].join("\n\n")
+    end
+
+    def normalize_data(data)
+      normalized = SECTION_KEYS.index_with { |key| data[key] }
+      normalized["decisions"] = normalize_decisions(data["decisions"])
+      normalized["open_questions"] = Array(normalized["open_questions"])
+      normalized["decisions"].each do |decision|
+        question = decision["question"]
+        normalized["open_questions"] << question unless normalized["open_questions"].any? { |item| item.to_s.casecmp?(question) }
+      end
+      normalized
+    end
+
+    def normalize_decisions(value)
+      seen = Set.new
+      Array(value).first(MAX_DECISIONS).filter_map.with_index do |decision, index|
+        question = decision["question"].to_s.squish
+        next if question.blank?
+
+        id = decision["id"].to_s.downcase.gsub(/[^a-z0-9]+/, "_").gsub(/\A_+|_+\z/, "").presence || "decision_#{index + 1}"
+        id = "#{id}_#{index + 1}" if seen.include?(id)
+        seen << id
+        response_type = decision["response_type"] == "free_text" ? "free_text" : "multiple_choice"
+        choices = response_type == "multiple_choice" ? Array(decision["choices"]).filter_map { |choice| choice.to_s.squish.presence }.uniq.first(4) : []
+        response_type = "free_text" if choices.size < 2
+        choices = [] if response_type == "free_text"
+        normalized_question = normalized_open_question(question)
+        { "id" => id, "question" => normalized_question, "response_type" => response_type, "choices" => choices }
+      end
+    end
+
+    def normalized_open_question(question)
+      question.end_with?("?") ? question : "#{question}?"
+    end
+
+    class << self
+      def render_document(data)
+        sections = [
+          [ "Project overview", data["project_overview"] ],
+          [ "Target users", data["target_users"] ],
+          [ "Problem", data["problem"] ],
+          [ "Goals", data["goals"] ],
+          [ "Core requirements", data["core_requirements"] ],
+          [ "Key workflows", data["key_workflows"] ],
+          [ "MVP must-haves", data["mvp_must_haves"] ],
+          [ "Can wait until later", data["later"] ],
+          [ "Constraints and considerations", data["constraints"] ],
+          [ "Completion and launch criteria", data["completion_criteria"] ],
+          [ "Open questions", data["open_questions"] ]
+        ]
+
+        sections.map { |title, value| markdown_section(title, value) }.join("\n\n").strip
+      end
+
+      private
+
+      def markdown_section(title, value)
+        content = value.is_a?(Array) ? value.filter_map { |item| "- #{item.to_s.strip}" if item.present? }.join("\n") : value.to_s.strip
+        content = "- None identified from the supplied answers." if content.blank?
+        "## #{title}\n\n#{content}"
+      end
+    end
+  end
+end

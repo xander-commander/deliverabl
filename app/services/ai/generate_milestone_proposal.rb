@@ -162,10 +162,10 @@ module Ai
       - Structured CSV current state controls operational facts such as Done, In Review, and In Progress. Ambiguous PDF wording must not recreate completed or reviewed CSV work as New.
       - Structured fields such as descriptions, priorities, labels, item types, and parent relationships are evidence. Parent/container rows organize their child work; when children represent the actual work, attach the parent context to those concepts or classify it as context instead of creating a redundant parent deliverable.
       - Project notes may contain newer decisions, deferments, priority changes, clarifications, and new requirements. Explicit decisions such as "later", "defer", or "not important" must set state/priority to deferred rather than becoming roadmap milestones.
-      - Requirements documents establish intended scope, including launch, security, testing, data isolation, and auditability requirements even when no CSV row exists.
+      - Evidence explicitly labeled with the requirements_document role establishes intended scope, including launch, security, testing, data isolation, and auditability requirements even when no CSV row exists. A context_document is supporting context, not automatically confirmed scope.
       - Images are supporting visual evidence when notes, PDFs, or CSV work are also selected. They may corroborate that navigation, workflows, actions, or UI states are represented, but visible elements are not automatically requirements.
       - When every selected source is an image, treat the images as primary visual planning input. Convert concrete visible screens, controls, states, content structures, and workflows into conservative planned work. Do not invent hidden backend behavior, integrations, security rules, or unrelated product scope that the images do not support.
-      Account for every supplied EVIDENCE ID in at least one unified item. Requirement documents are divided into evidence sections so launch and cross-cutting requirements cannot disappear merely because they have no matching CSV row. Several evidence sections may support one unified item, and non-actionable headings, exclusions, or background may be grouped into state=context items.
+      Account for every supplied EVIDENCE ID in at least one unified item. Explicit requirements documents are divided into evidence sections so launch and cross-cutting requirements cannot disappear merely because they have no matching CSV row. Several evidence sections may support one unified item, and non-actionable headings, exclusions, background, or generic context may be grouped into state=context items.
       For every image evidence, attach its ID to the unified items that the visible UI genuinely corroborates. If non-image evidence is also selected and the image corroborates no work, create a state=context item that concisely describes what the image contributes. For image-only input, create planned unified work items for concrete visible capabilities and use context only for genuinely non-actionable visual details. Never silently ignore a selected image and never infer major functionality from visual plausibility alone.
       Split a prose requirement when one part is already completed in CSV and another part remains unfinished. For example, completed password reset and still-required email verification are separate unified items. Never combine completed and unfinished structured work into one unified item.
       Classify each unified item as completed, in_review, in_progress, planned, deferred, or context. Context is non-actionable evidence and must not become a deliverable.
@@ -353,7 +353,7 @@ module Ai
         normalized_milestone.merge(change_kind: matching ? "Merged" : "New")
       end
       already_represented = normalize_already_represented(data) + applied_unstructured_mappings
-      raise InvalidResponseError, "OpenAI did not find any new work to propose." if existing.empty? && new_milestones.empty? && already_represented.empty?
+      raise InvalidResponseError, "Deliverabl did not find any new work to propose." if existing.empty? && new_milestones.empty? && already_represented.empty?
 
       proposal = ReconcileMilestoneProposal.new(
         project: project,
@@ -414,7 +414,7 @@ module Ai
       realign_reconciled_project_structure!(proposal)
       if proposal[:existing_milestone_suggestions].empty? && proposal[:new_milestones].empty? &&
           proposal[:already_represented].empty? && proposal[:deferred_work_items].empty? && proposal[:unclassified_work_items].empty?
-        raise InvalidResponseError, "OpenAI did not find any project work to propose."
+        raise InvalidResponseError, "Deliverabl did not find any project work to propose."
       end
 
       proposal
@@ -1412,7 +1412,7 @@ module Ai
           required_ids: required_ids.sort,
           accounted_ids: accounted.sort
         }.to_json)
-        raise InvalidResponseError, "OpenAI returned an incomplete unified project context. Please try again."
+        raise InvalidResponseError, "Deliverabl returned an incomplete project context. Please try again."
       end
     end
 
@@ -1801,13 +1801,13 @@ module Ai
       invalid_accounting = accounted_ids.any? { |id| !id.is_a?(Integer) }
 
       unless !invalid_sources && !invalid_accounting && accounted_ids.sort == source_ids.sort
-        raise InvalidResponseError, "OpenAI returned an incomplete proposal. Please try again."
+        raise InvalidResponseError, "Deliverabl returned an incomplete proposal. Please try again."
       end
 
       Array(data["already_represented"]).each do |mapping|
         milestone = project.milestones.find_by(id: mapping["milestone_id"])
         item = milestone&.milestone_items&.find_by(id: mapping["milestone_item_id"])
-        raise InvalidResponseError, "OpenAI returned an incomplete proposal. Please try again." unless item
+        raise InvalidResponseError, "Deliverabl returned an incomplete proposal. Please try again." unless item
       end
     end
 

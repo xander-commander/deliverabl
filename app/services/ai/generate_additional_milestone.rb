@@ -50,7 +50,7 @@ module Ai
     end
 
     def call
-      raise Error, "Create at least one milestone before asking AI for another milestone." if project.milestones.none?
+      raise Error, "Create at least one milestone before generating another milestone." if project.milestones.none?
 
       with_quota(:additional_milestone) do
         result = @client.generate(

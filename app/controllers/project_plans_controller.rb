@@ -51,7 +51,7 @@ class ProjectPlansController < ApplicationController
       Ai::ApplyProjectPlan.new(project: @project, plan: @plan).call
       generation&.update!(applied_at: Time.current)
     end
-    @project.record_activity(current_user, "applied", "AI project plan")
+    @project.record_activity(current_user, "applied", "generated project plan")
     redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Project plan applied. You can keep editing it anytime."
   rescue Ai::Error, ActiveRecord::RecordInvalid => error
     flash.now[:alert] = error.message

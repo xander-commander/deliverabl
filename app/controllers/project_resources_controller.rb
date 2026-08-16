@@ -31,6 +31,7 @@ class ProjectResourcesController < ApplicationController
     return :image if @resource.image?
     return :video if Project::MATERIAL_VIDEO_TYPES.include?(@resource.content_type)
     return :pdf if @resource.content_type == "application/pdf"
+    return :text if Project::GENERATED_REQUIREMENTS_TYPES.include?(@resource.content_type)
     return :csv if Project.supported_document?(@resource)
 
     :unavailable

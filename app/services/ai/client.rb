@@ -10,7 +10,7 @@ module Ai
       end
     end
 
-    def initialize(api_key: ENV.fetch("OPENAI_API_KEY") { raise ConfigurationError, "OpenAI is not configured yet." }, model: Rails.application.config.x.ai.model)
+    def initialize(api_key: ENV.fetch("OPENAI_API_KEY") { raise ConfigurationError, "Project generation is not configured yet." }, model: Rails.application.config.x.ai.model)
       @api_key = api_key
       @model = model
     end
@@ -60,7 +60,7 @@ module Ai
         total_tokens: usage["total_tokens"]
       )
       text = extract_output_text(payload)
-      raise InvalidResponseError, "OpenAI returned no structured plan." if text.blank?
+      raise InvalidResponseError, "Deliverabl returned no structured plan." if text.blank?
       data = JSON.parse(text)
       instrumentation[:success] = true
 
@@ -73,9 +73,9 @@ module Ai
         elapsed_ms: elapsed_ms_since(started_at)
       )
     rescue JSON::ParserError
-      raise InvalidResponseError, "OpenAI returned an invalid structured plan. Please try again."
+      raise InvalidResponseError, "Deliverabl returned an invalid structured plan. Please try again."
     rescue Net::OpenTimeout, Net::ReadTimeout, SocketError, SystemCallError
-      raise ProviderError, "OpenAI could not be reached. Please try again."
+      raise ProviderError, "The generation service could not be reached. Please try again."
     ensure
       instrumentation[:elapsed_ms] = elapsed_ms_since(started_at) if instrumentation
       ActiveSupport::Notifications.instrument("request.ai", instrumentation) if instrumentation
@@ -92,7 +92,7 @@ module Ai
         next unless output["type"] == "message"
 
         output.fetch("content", []).each do |content|
-          raise ProviderError, "OpenAI could not generate this proposal." if content["type"] == "refusal"
+          raise ProviderError, "Deliverabl could not generate this proposal." if content["type"] == "refusal"
           return content["text"] if content["type"] == "output_text"
         end
       end
@@ -100,10 +100,10 @@ module Ai
     end
 
     def provider_error_message(response)
-      payload = JSON.parse(response.body)
-      payload.dig("error", "message").presence || "OpenAI could not generate this proposal."
+      JSON.parse(response.body)
+      "Deliverabl could not generate this proposal."
     rescue JSON::ParserError
-      "OpenAI could not generate this proposal."
+      "Deliverabl could not generate this proposal."
     end
   end
 end

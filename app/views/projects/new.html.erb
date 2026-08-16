@@ -14,7 +14,7 @@
           <%= link_to "Create manually", new_project_path(project_kind: @project.project_kind), class: "rounded-full border-2 border-stone-950 bg-white px-4 py-2 text-sm font-black" %>
         <% else %>
           <span class="rounded-full bg-stone-950 px-4 py-2 text-sm font-black text-white">Create manually</span>
-          <%= link_to "Generate from requirements", new_project_path(project_kind: @project.project_kind, mode: "ai"), class: "rounded-full border-2 border-orange-600 bg-orange-50 px-4 py-2 text-sm font-black text-orange-700" %>
+          <%= link_to "Generate from requirements", new_project_path(project_kind: @project.project_kind, mode: "generated"), class: "rounded-full border-2 border-orange-600 bg-orange-50 px-4 py-2 text-sm font-black text-orange-700" %>
         <% end %>
       </div>
       <div class="internal-panel mt-5 border-2 border-stone-950 bg-white p-6 sm:p-9"><%= render "form", project: @project %></div>

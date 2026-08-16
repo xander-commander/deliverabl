@@ -18,7 +18,7 @@ class MilestoneProposalsController < ApplicationController
       Ai::ApplyMilestoneProposal.new(project: @project, proposal: @proposal).call
       generation&.update!(applied_at: Time.current)
     end
-    @project.record_activity(current_user, "applied", "AI milestone proposal")
+    @project.record_activity(current_user, "applied", "generated milestone proposal")
     notice = @proposal_kind == :additional_milestone ? "New milestone added. You can keep editing it anytime." : "Milestone proposal applied. Your selected notes and documents are unchanged."
     redirect_to project_location, notice: notice
   rescue Ai::Error, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => error

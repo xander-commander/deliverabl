@@ -23,6 +23,14 @@ Rails.application.routes.draw do
     end
     resources :project_memberships, only: [ :create, :update, :destroy ]
     resources :project_notes, only: [ :create, :destroy ]
+    resource :project_requirements, only: [ :new, :create ] do
+      post :upload
+      post :change_answers
+      post :resolve
+      post :skip_decisions
+      post :save
+      get :saved
+    end
     resource :jira_import, only: [ :show, :create ]
     resource :project_plan, only: [ :new, :create ] do
       post :upload_document

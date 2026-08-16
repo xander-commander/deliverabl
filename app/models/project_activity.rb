@@ -7,6 +7,9 @@ class ProjectActivity < ApplicationRecord
   after_create_commit :create_notifications
 
   def sentence
+    return "applied generated project plan" if action == "applied" && subject == "AI project plan"
+    return "applied generated milestone proposal" if action == "applied" && subject == "AI milestone proposal"
+
     case [ action, subject ]
     when [ "created", "project" ] then "created the project #{quoted_detail}"
     when [ "created", "milestone" ] then "added milestone #{quoted_detail}"

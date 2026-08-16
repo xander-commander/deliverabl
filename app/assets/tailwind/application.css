@@ -780,6 +780,171 @@ textarea,
   box-shadow: 3px 3px 0 white;
 }
 
+.studio-comparison {
+  background: var(--studio-paper);
+}
+
+.studio-comparison-table-wrap {
+  border: 2px solid var(--studio-ink);
+  background: white;
+  box-shadow: 12px 12px 0 var(--studio-blue);
+}
+
+.studio-comparison-table th,
+.studio-comparison-table td {
+  width: 27%;
+  border-bottom: 1px solid #d6d3d1;
+  border-left: 1px solid #d6d3d1;
+  padding: 0.9rem 1rem;
+  vertical-align: top;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.studio-comparison-table th:first-child {
+  width: 19%;
+  border-left: 0;
+}
+
+.studio-comparison-table thead th {
+  border-bottom: 2px solid var(--studio-ink);
+  background: var(--studio-ink);
+  color: white;
+  font-size: 1.35rem;
+  font-weight: 900;
+}
+
+.studio-comparison-table thead th:first-child {
+  background: var(--studio-lime);
+}
+
+.studio-comparison-table thead span {
+  display: block;
+  margin-top: 0.25rem;
+  color: #a8a29e;
+  font-family: "DM Mono", monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.studio-comparison-table tbody th {
+  background: #fafaf9;
+  font-family: "DM Mono", monospace;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.studio-comparison-table .studio-comparison-deliverabl {
+  background: color-mix(in srgb, var(--studio-lime) 38%, white);
+  font-weight: 800;
+}
+
+.studio-comparison-table thead .studio-comparison-deliverabl {
+  background: var(--studio-blue);
+  color: white;
+}
+
+.studio-comparison-table thead .studio-comparison-deliverabl span {
+  color: var(--studio-lime);
+}
+
+.studio-comparison-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.studio-comparison-choices {
+  border: 2px solid var(--studio-ink);
+  background: white;
+}
+
+.studio-comparison-choices article {
+  padding: 2rem;
+}
+
+.studio-comparison-choices article + article {
+  border-top: 2px solid var(--studio-ink);
+}
+
+.studio-comparison-choices article > p {
+  color: var(--studio-blue);
+  font-family: "DM Mono", monospace;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.studio-comparison-choices h3 {
+  margin-top: 0.75rem;
+  font-size: 1.75rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.studio-comparison-choices article > div {
+  margin-top: 1.25rem;
+  color: #57534e;
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.studio-comparison-choices article > div p + p {
+  margin-top: 1rem;
+}
+
+.studio-comparison-choices article:last-child {
+  background: var(--studio-lime);
+}
+
+.studio-comparison-choices article:last-child > p,
+.studio-comparison-choices article:last-child > div {
+  color: var(--studio-ink);
+}
+
+.studio-comparison-close {
+  border: 2px solid var(--studio-ink);
+  background: var(--studio-ink);
+  color: white;
+  box-shadow: 10px 10px 0 var(--studio-lime);
+}
+
+.studio-comparison-close > div {
+  padding: 1.5rem;
+}
+
+.studio-comparison-close > div + div {
+  border-top: 1px solid #57534e;
+}
+
+.studio-comparison-close p {
+  color: #a8a29e;
+  font-size: 1rem;
+}
+
+.studio-comparison-close strong {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 1.15rem;
+  line-height: 1.45;
+}
+
+@media (min-width: 64rem) {
+  .studio-comparison-choices article + article {
+    border-left: 2px solid var(--studio-ink);
+    border-top: 0;
+  }
+}
+
+@media (min-width: 40rem) {
+  .studio-comparison-close > div + div {
+    border-left: 1px solid #57534e;
+    border-top: 0;
+  }
+}
+
 .studio-pricing {
   background: white;
 }

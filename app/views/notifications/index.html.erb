@@ -10,7 +10,7 @@
       <% @notifications.each do |notification| %>
         <article class="flex gap-4 border-2 <%= notification.read? ? "border-stone-200 bg-white" : "border-orange-400 bg-orange-50" %> p-5">
           <%= button_to notification_path(notification), method: :patch, class: "mt-1 grid size-6 shrink-0 place-items-center rounded-full border-2 border-stone-950", aria: { label: notification.read? ? "Mark unread" : "Mark read" } do %><span class="size-3 rounded-full <%= notification.read? ? "bg-transparent" : "bg-orange-600" %>"></span><% end %>
-          <div class="min-w-0 flex-1"><p class="font-black"><%= notification.title %></p><p class="mt-1 text-sm text-stone-500"><%= notification.project.name %> · <%= time_ago_in_words(notification.created_at) %> ago</p><%= link_to "View project tracker →", friendly_project_path(notification.project.creator.username, notification.project.slug), class: "mt-3 inline-flex text-sm font-black text-blue-700" %></div>
+          <div class="min-w-0 flex-1"><p class="font-black"><%= notification.display_title %></p><p class="mt-1 text-sm text-stone-500"><%= notification.project.name %> · <%= time_ago_in_words(notification.created_at) %> ago</p><%= link_to "View project tracker →", friendly_project_path(notification.project.creator.username, notification.project.slug), class: "mt-3 inline-flex text-sm font-black text-blue-700" %></div>
           <%= button_to "Delete", notification_path(notification), method: :delete, class: "text-xs font-bold text-red-700", aria: { label: "Delete notification" } %>
         </article>
       <% end %>

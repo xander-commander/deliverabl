@@ -3,7 +3,8 @@ class Project < ApplicationRecord
   MATERIAL_IMAGE_TYPES = %w[image/jpeg image/png image/webp].freeze
   MATERIAL_PDF_TYPE = "application/pdf"
   MATERIAL_CSV_TYPES = %w[text/csv application/csv].freeze
-  MATERIAL_DOCUMENT_TYPES = ([ MATERIAL_PDF_TYPE ] + MATERIAL_CSV_TYPES).freeze
+  GENERATED_REQUIREMENTS_TYPES = %w[text/markdown text/plain].freeze
+  MATERIAL_DOCUMENT_TYPES = ([ MATERIAL_PDF_TYPE ] + MATERIAL_CSV_TYPES + GENERATED_REQUIREMENTS_TYPES).freeze
   MATERIAL_VIDEO_TYPES = %w[video/mp4 video/webm video/quicktime].freeze
   MATERIAL_MAX_SIZE = 10.megabytes
   MATERIAL_MAX_IMAGES = 5
@@ -115,7 +116,7 @@ class Project < ApplicationRecord
   end
 
   def self.supported_document?(attachment)
-    attachment.blob.content_type == MATERIAL_PDF_TYPE || csv_resource?(attachment)
+    attachment.blob.content_type.in?(MATERIAL_DOCUMENT_TYPES) || csv_resource?(attachment)
   end
 
   def self.csv_resource?(attachment)
@@ -124,6 +125,22 @@ class Project < ApplicationRecord
 
   def self.supported_planning_source?(attachment)
     supported_document?(attachment) || MATERIAL_IMAGE_TYPES.include?(attachment.blob.content_type)
+  end
+
+  def self.requirements_resource?(attachment)
+    attachment.resource_type == "requirements"
+  end
+
+  def requirements_resources
+    persisted_resource_attachments.select { |attachment| self.class.requirements_resource?(attachment) }
+  end
+
+  def has_requirements?
+    if resources.loaded?
+      resources.attachments.any? { |attachment| self.class.requirements_resource?(attachment) }
+    else
+      persisted_resource_attachments.where(resource_type: "requirements").exists?
+    end
   end
 
   def client_authorized?(user)

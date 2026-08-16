@@ -75,7 +75,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
   test "requirements entry screens render the configured context limit" do
     sign_in users(:one)
 
-    get new_project_url(project_kind: "personal_project", mode: "ai")
+    get new_project_url(project_kind: "personal_project", mode: "generated")
     assert_response :success
     assert_select "form[action='#{project_plan_generations_path}'][data-turbo='false'][data-controller='generation-form']"
     assert_select "textarea[name='requirements'][maxlength='#{Ai::GenerateProjectPlan::MAX_CONTEXT_LENGTH}']"
@@ -83,13 +83,15 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     project = projects(:public_website)
     get new_project_project_plan_url(project)
     assert_response :success
-    assert_select "[data-testid='ai-requirements-tip'].text-blue-700", text: /clearer your project sources and notes.*more useful and accurate.*milestone plan/i
+    assert_select "[data-testid='generation-requirements-tip'].text-blue-700", text: /clearer your project sources and notes.*more useful and accurate.*milestone plan/i
     assert_select "form[action='#{project_project_plan_path(project)}'][data-turbo='false'][data-controller='generation-form']" do
       assert_select "[data-generation-form-target='overlay'][role='status'][hidden]", text: /Generating your project plan/
+      assert_select "[data-generation-form-target='overlay']", text: /Deliverabl is working/
       assert_select "input[type='submit'][data-generation-form-target='button']"
       assert_select "[data-generation-form-target='progressTrack'][role='progressbar'][aria-valuenow='8']"
       assert_select "[data-generation-form-target='progress'][style='width: 8%']"
     end
+    assert_select "body", text: /\bAI\b/, count: 0
     assert_select "textarea[name='requirements'][maxlength='#{Ai::GenerateProjectPlan::MAX_CONTEXT_LENGTH}']"
     assert_select "textarea[name='requirements'][required]", count: 0
     assert_select "body", text: /No project sources uploaded\./
@@ -118,7 +120,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /project-requirements\.pdf/
     assert_select "body", text: /1 source uploaded/
     assert_select "body", text: /Your project sources are uploaded and ready to use/
-    assert_select "body", text: /Ready for AI planning/
+    assert_select "body", text: /Ready for planning/
 
     client = FakeClient.new({
       "project_title" => nil,
@@ -178,7 +180,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     get new_project_project_plan_url(project)
     assert_response :success
     assert_select "input[name='requirements_document_id'][value='#{image.id}'][checked]"
-    assert_select "body", text: /icon\.png.*PNG · Ready for AI planning/m
+    assert_select "body", text: /icon\.png.*PNG · Ready for planning/m
 
     client = CapturingClient.new({
       "project_title" => nil,

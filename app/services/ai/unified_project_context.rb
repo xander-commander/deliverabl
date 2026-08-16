@@ -5,6 +5,7 @@ module Ai
     SOURCE_ROLES = {
       note: "newer project decision or priority context",
       requirements_document: "intended product scope and requirements",
+      context_document: "supporting project context; do not treat it as confirmed requirements unless its content explicitly says so",
       structured_work: "structured current work state; its status controls operational completion and its hierarchy informs roadmap structure",
       image: "supporting visual evidence only; visible UI is not automatically a requirement"
     }.freeze
@@ -125,7 +126,7 @@ module Ai
           requirement_chunks(result.text).each_with_index do |content, index|
             next_id += 1
             evidence << {
-              id: next_id, kind: :requirements_document, document: document,
+              id: next_id, kind: Project.requirements_resource?(document) ? :requirements_document : :context_document, document: document,
               filename: document.filename.to_s, content: content, section_number: index + 1
             }
           end
@@ -207,6 +208,8 @@ module Ai
         "Structured work state retained and grouped under #{milestone_name.to_s.squish}"
       when :requirements_document
         "Requirement evidence grouped under #{milestone_name.to_s.squish}"
+      when :context_document
+        "Project context grouped under #{milestone_name.to_s.squish}"
       when :note
         "Project decision or priority context grouped under #{milestone_name.to_s.squish}"
       when :image

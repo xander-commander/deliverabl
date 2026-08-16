@@ -47,6 +47,13 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='smart-help-heading']", text: /Smart help where it matters.*None of the bloat.*Upload your requirements.*Thoughtful automation/m
     assert_select "section[aria-labelledby='smart-help-heading'] a[href='#{new_user_registration_path}']", text: "Start your project →"
     assert_operator response.body.index("smart-help-heading"), :<, response.body.index("pricing-heading")
+    assert_select "section[aria-labelledby='comparison-heading']", text: /Notion, Jira,.*or Deliverabl\?.*flexibility.*control.*direction/m
+    assert_select "section[aria-labelledby='comparison-heading'] table caption", text: "Comparison of Deliverabl, Notion, and Jira"
+    assert_select "section[aria-labelledby='comparison-heading'] table tbody tr", count: 11
+    assert_select "section[aria-labelledby='comparison-heading'] .studio-comparison-choices article", count: 3
+    assert_select "section[aria-labelledby='comparison-heading']", text: /Choose Notion.*Choose Jira.*Choose Deliverabl/m
+    assert_operator response.body.index("smart-help-heading"), :<, response.body.index("comparison-heading")
+    assert_operator response.body.index("comparison-heading"), :<, response.body.index("pricing-heading")
     assert_select "section[aria-labelledby='pricing-heading']", text: /One price.*No pricing games/m
     assert_select "section[aria-labelledby='tracking-not-management-heading']", text: /Project tracking.*not project management.*Milestones.*Update once/m
     assert_select "section[aria-labelledby='tracking-not-management-heading'] article", match: :first do
@@ -120,7 +127,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "title", text: "Built by deliverabl"
     assert_select "h1", text: /You bring the problem\.\s+We’ll build the prototype\./
-    assert_select "h2", text: "AI prototypes that prove the idea"
+    assert_select "h2", text: "Smart prototypes that prove the idea"
     assert_select "h2", text: "API-powered MVPs"
     assert_select "h2", text: "Small SaaS tools and automations"
     assert_select "h2", text: "Built to prove the idea."

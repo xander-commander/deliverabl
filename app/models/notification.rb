@@ -11,4 +11,9 @@ class Notification < ApplicationRecord
   def read?
     read_at.present?
   end
+
+  def display_title
+    title.gsub("AI project plan", "generated project plan")
+      .gsub("AI milestone proposal", "generated milestone proposal")
+  end
 end

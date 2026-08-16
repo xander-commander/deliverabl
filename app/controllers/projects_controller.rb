@@ -25,7 +25,7 @@ class ProjectsController < ApplicationController
     @project = current_user.projects.new(project_kind: requested_kind) if LAUNCH_PROJECT_KINDS.include?(requested_kind)
     @project ||= current_user.projects.new
     @project_kind_selected = LAUNCH_PROJECT_KINDS.include?(requested_kind)
-    @ai_mode = params[:mode] == "ai"
+    @ai_mode = params[:mode] == "generated"
   end
 
   def create
@@ -200,7 +200,7 @@ class ProjectsController < ApplicationController
     @used_milestone_document_ids = source_ids.flat_map(&:second).map(&:to_i).uniq
 
     return unless current_user.demo_account? && @project.name == "SignalNest"
-    return unless @project.project_activities.exists?(action: "applied", subject: "AI milestone proposal")
+    return unless @project.project_activities.exists?(action: "applied", subject: [ "AI milestone proposal", "generated milestone proposal" ])
 
     @used_milestone_document_ids |= @project.persisted_resource_attachments
       .select { |attachment| Project.supported_document?(attachment) }

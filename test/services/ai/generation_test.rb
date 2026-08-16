@@ -1836,7 +1836,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
       Ai::GenerateProjectPlan.new(project: project, user: users(:one), requirements: "Launch", client: client).call
     end
 
-    assert_equal "OpenAI returned an incomplete proposal. Please try again.", error.message
+    assert_equal "Deliverabl returned an incomplete proposal. Please try again.", error.message
     assert project.ai_generations.last.failed?
   end
 end

@@ -9,11 +9,11 @@ module Ai
         counted = project.ai_generations.where(status: COUNTED_STATUSES)
 
         if counted.where(generated_at: now.beginning_of_day..now.end_of_day).count >= limits.fetch(:per_day)
-          raise QuotaExceededError, "This project has used its #{limits.fetch(:per_day)} AI generations for today."
+          raise QuotaExceededError, "This project has used its #{limits.fetch(:per_day)} generations for today."
         end
 
         if counted.where(generated_at: now.beginning_of_month..now.end_of_month).count >= limits.fetch(:per_month)
-          raise QuotaExceededError, "This project has used its #{limits.fetch(:per_month)} AI generations for this month."
+          raise QuotaExceededError, "This project has used its #{limits.fetch(:per_month)} generations for this month."
         end
 
         project.ai_generations.create!(

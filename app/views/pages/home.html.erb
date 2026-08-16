@@ -284,6 +284,90 @@
     </div>
   </section>
 
+  <section class="studio-section studio-comparison border-b-2 border-stone-950 px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="comparison-heading">
+    <div class="mx-auto max-w-7xl">
+      <div class="max-w-4xl">
+        <p class="text-xs font-black uppercase tracking-[0.18em] text-blue-800">Pick the philosophy that fits</p>
+        <h2 id="comparison-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Notion, Jira,<br><span class="text-[#3157E7]">or Deliverabl?</span></h2>
+        <p class="mt-6 max-w-3xl text-lg leading-8 text-stone-700">They’re built around different ideas of what project management should be.</p>
+        <p class="mt-4 max-w-3xl text-xl font-black leading-8 text-stone-950 sm:text-2xl">Notion gives you flexibility. Jira gives you control. <span class="text-[#3157E7]">Deliverabl gives you direction.</span></p>
+      </div>
+
+      <% comparison_rows = [
+        ["Best for", "Individuals & small teams getting projects done", "Teams building flexible workspaces", "Teams managing structured execution"],
+        ["Philosophy", "Opinionated", "Flexible", "Configurable"],
+        ["Starting a project", "Describe the goal and add what you know", "Build your workspace", "Configure your project"],
+        ["Project structure", "Created for you", "Designed by you", "Configured by you"],
+        ["Planning", "Deliverabl turns context into a roadmap", "You organize the plan", "You define the backlog/workflow"],
+        ["Docs & notes", "Evidence the project learns from", "Core workspace content", "Supporting context"],
+        ["Work tracking", "Milestones + deliverables", "Databases, boards & checklists", "Issues, epics, boards & sprints"],
+        ["Existing context", "Docs, notes, images & CSV become part of the plan", "Stored and organized by you", "Usually structured as issues"],
+        ["Customization", "Intentionally limited", "Extremely flexible", "Extremely configurable"],
+        ["Maintenance", "Keep the project moving", "Keep the workspace organized", "Keep the workflow updated"],
+        ["Sweet spot", "Start → plan → execute → finish", "Build → organize → maintain", "Plan → assign → track → ship"]
+      ] %>
+
+      <p class="mt-10 text-xs font-bold uppercase tracking-[0.14em] text-stone-500 sm:hidden">Swipe to compare →</p>
+      <div class="studio-comparison-table-wrap mt-3 overflow-x-auto sm:mt-12">
+        <table class="studio-comparison-table w-full min-w-[52rem] border-collapse text-left">
+          <caption class="sr-only">Comparison of Deliverabl, Notion, and Jira</caption>
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr-only">Feature</span></th>
+              <th scope="col" class="studio-comparison-deliverabl">Deliverabl <span>Direction</span></th>
+              <th scope="col">Notion <span>Flexibility</span></th>
+              <th scope="col">Jira <span>Control</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% comparison_rows.each do |label, deliverabl, notion, jira| %>
+              <tr>
+                <th scope="row"><%= label %></th>
+                <td class="studio-comparison-deliverabl"><%= deliverabl %></td>
+                <td><%= notion %></td>
+                <td><%= jira %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="studio-comparison-choices mt-14 grid lg:grid-cols-3">
+        <article>
+          <p>Choose Notion when you want a workspace.</p>
+          <h3>Build the system you want.</h3>
+          <div>
+            <p>Notion is great for documentation, knowledge, databases, wikis, and flexible systems. You decide how everything should be organized and build the workspace around your team.</p>
+            <p>Its flexibility is the point.</p>
+          </div>
+        </article>
+        <article>
+          <p>Choose Jira when you need an execution system.</p>
+          <h3>Configure the process you need.</h3>
+          <div>
+            <p>Jira is built for teams that need deep issue tracking, workflows, backlogs, sprints, permissions, reporting, and coordination across substantial engineering work.</p>
+            <p>Its control is the point.</p>
+          </div>
+        </article>
+        <article>
+          <p>Choose Deliverabl when you have something to get done.</p>
+          <h3>Bring the project. Start moving.</h3>
+          <div>
+            <p>Deliverabl is for individuals and small teams who don’t want to design a workspace or configure a project-management system before they can start working.</p>
+            <p>Describe what you’re trying to accomplish. Add your requirements, notes, screenshots, existing work—or simply start with an idea.</p>
+            <p>Deliverabl figures out the structure, builds the roadmap, and gives you a clear path forward.</p>
+          </div>
+        </article>
+      </div>
+
+      <div class="studio-comparison-close mt-14 grid sm:grid-cols-3" aria-label="Three different philosophies">
+        <div><p>Notion gives you building blocks.</p><strong>Build the system you want.</strong></div>
+        <div><p>Jira gives you machinery.</p><strong>Configure the process you need.</strong></div>
+        <div><p>Deliverabl gives you direction.</p><strong>Bring the project. Start moving.</strong></div>
+      </div>
+    </div>
+  </section>
+
   <section class="studio-section studio-pricing bg-white px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="pricing-heading">
     <div class="mx-auto max-w-7xl">
       <div class="mx-auto max-w-3xl text-center">

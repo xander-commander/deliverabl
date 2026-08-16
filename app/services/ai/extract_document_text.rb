@@ -33,6 +33,7 @@ module Ai
 
     def extract_content
       return extract_csv_content if csv?
+      return [ @blob.download.encode("UTF-8", invalid: :replace, undef: :replace).first(MAX_CHARACTERS).strip.presence, [] ] if generated_requirements?
 
       text = +""
       @blob.open do |file|
@@ -144,6 +145,10 @@ module Ai
 
     def csv?
       Project::MATERIAL_CSV_TYPES.include?(@blob.content_type) || @blob.filename.extension_without_delimiter.to_s.casecmp?("csv")
+    end
+
+    def generated_requirements?
+      Project::GENERATED_REQUIREMENTS_TYPES.include?(@blob.content_type)
     end
   end
 end

@@ -18,7 +18,7 @@ end
 
 if (admin = User.admin.order(:created_at).first)
   [
-    [ "founder-analytics-dashboard", "AI analytics prototype", "AI prototypes", [ "Prove the AI workflow", "Build the clickable prototype", "Test with users" ] ],
+    [ "founder-analytics-dashboard", "Analytics prototype", "Smart prototypes", [ "Prove the core workflow", "Build the clickable prototype", "Test with users" ] ],
     [ "customer-onboarding-portal", "API-powered customer portal", "API-powered MVPs", [ "Define the API workflow", "Connect the customer workspace", "Test the handoff" ] ],
     [ "subscription-product-prototype", "Focused SaaS prototype", "Small SaaS tools", [ "Shape the core experience", "Build the useful version", "Run user review" ] ],
     [ "operations-automation-workspace", "Operations workflow automation", "Automations", [ "Document the manual process", "Automate the workflow", "Review the prototype" ] ]

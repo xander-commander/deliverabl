@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_15_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_16_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -20,8 +20,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_15_000003) do
     t.string "name", null: false
     t.bigint "record_id", null: false
     t.string "record_type", null: false
+    t.string "resource_type", default: "context", null: false
     t.index ["blob_id"], name: "index_active_storage_attachments_on_blob_id"
     t.index ["record_type", "record_id", "name", "blob_id"], name: "index_active_storage_attachments_uniqueness", unique: true
+    t.index ["record_type", "record_id", "name", "resource_type"], name: "index_active_storage_attachments_on_resource_type"
   end
 
   create_table "active_storage_blobs", force: :cascade do |t|

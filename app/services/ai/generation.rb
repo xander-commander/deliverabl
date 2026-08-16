@@ -32,7 +32,7 @@ module Ai
 
     def normalized_name(value, maximum:)
       name = value.to_s.squish
-      raise InvalidResponseError, "OpenAI returned an incomplete proposal. Please try again." if name.blank? || name.length > maximum
+      raise InvalidResponseError, "Deliverabl returned an incomplete proposal. Please try again." if name.blank? || name.length > maximum
 
       name
     end
