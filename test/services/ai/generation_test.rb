@@ -8,13 +8,30 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     end
   end
 
-  CapturingClient = Struct.new(:payload, :input, :instructions, :schema, :max_output_tokens) do
+  CapturingClient = Struct.new(:payload, :input, :instructions, :schema, :max_output_tokens, :calls) do
     def generate(input:, instructions:, schema:, max_output_tokens: nil, **)
-      self.input = input
-      self.instructions = instructions
-      self.schema = schema
-      self.max_output_tokens = max_output_tokens
+      self.calls ||= []
+      calls << { input: input, instructions: instructions, schema: schema, max_output_tokens: max_output_tokens }
+      self.input ||= input
+      self.instructions ||= instructions
+      self.schema ||= schema
+      self.max_output_tokens ||= max_output_tokens
       Ai::Client::Result.new(data: payload, response_id: "resp_file_test")
+    end
+  end
+
+  SequenceClient = Struct.new(:payloads, :calls) do
+    def generate(**arguments)
+      self.calls ||= []
+      calls << arguments
+      Ai::Client::Result.new(
+        data: payloads.fetch(calls.length - 1),
+        response_id: "resp_#{calls.length}",
+        request_id: "req_#{calls.length}",
+        model: "test-model",
+        usage: { "input_tokens" => 10, "output_tokens" => 5, "total_tokens" => 15 },
+        elapsed_ms: 20
+      )
     end
   end
 
@@ -167,34 +184,678 @@ class Ai::GenerationTest < ActiveSupport::TestCase
 
     assert_equal [ note.id ], project.ai_generations.last.source_note_ids
 
-    assert_match(/cross-cutting concerns/, client.instructions)
-    assert_match(/items within relevant milestones or launch\/readiness work/, client.instructions)
-    assert_match(/implementation-neutral language/, client.instructions)
-    assert_match(/do not invent technical choices/, client.instructions)
-    assert_match(/do not force weak or tangential matches/, client.instructions)
-    assert_match(/Reuse an existing broad milestone/, client.instructions)
-    assert_match(/several remaining items form a coherent capability/, client.instructions)
-    assert_match(/one sensible catch-all milestone/, client.instructions)
-    assert_match(/Do not manufacture narrow one-item milestones/, client.instructions)
-    assert_match(/work is already represented/, client.instructions)
-    assert_match(/extract every distinct actionable item across every selected NOTE/, client.instructions)
-    assert_match(/Every extracted actionable item must be accounted for exactly once/, client.instructions)
-    assert_match(/small, tentative, technical, infrastructure-related, unrelated/, client.instructions)
-    assert_match(/Preserve uncertainty/, client.instructions)
-    assert_match(/purely conversational context or commentary/, client.instructions)
-    assert_match(/without expanding one note into invented implementation work/, client.instructions)
+    assert_match(/Build unified_work_items before creating milestones/, client.instructions)
+    assert_match(/Structured CSV current state controls operational facts/, client.instructions)
+    assert_match(/Project notes may contain newer decisions, deferments, priority changes/, client.instructions)
+    assert_match(/Images are supporting visual evidence/, client.instructions)
+    assert_match(/approximately 5–7 meaningful outcome-oriented milestones/, client.instructions)
+    assert_match(/derive an execution narrative from the project's current completion state/, client.instructions)
+    assert_match(/Each milestone must describe a product or customer outcome/, client.instructions)
+    assert_match(/earliest milestone containing unfinished work is the current focus/, client.instructions)
+    assert_match(/Never create catch-all milestones/, client.instructions)
+    assert_match(/launch testing, security, data-isolation gates/, client.instructions)
+    assert_match(/Every unified work item except state=context must be accounted for exactly once/, client.instructions)
     assert_match(/exact supplied milestone ID and milestone item ID/, client.instructions)
     assert_match(/milestone titles between 1 and 120 characters/, client.instructions)
     assert_match(/milestone items between 1 and 160 characters/, client.instructions)
 
     existing_schema = client.schema.dig(:properties, :existing_milestone_suggestions, :items)
     new_schema = client.schema.dig(:properties, :new_milestones, :items)
-    assert_equal %w[actionable_note_items existing_milestone_suggestions new_milestones already_represented], client.schema.fetch(:required)
-    assert_equal 1, existing_schema.dig(:properties, :items, :items, :properties, :source_item_ids, :minItems)
+    assert_equal %w[unified_work_items existing_milestone_suggestions new_milestones already_represented deferred_work_items unclassified_work_items], client.schema.fetch(:required)
+    assert_equal 1, existing_schema.dig(:properties, :items, :items, :properties, :unified_work_item_ids, :minItems)
     assert_equal Ai::GenerateMilestoneProposal::ITEM_PATTERN, existing_schema.dig(:properties, :items, :items, :properties, :name, :pattern)
     assert_equal Ai::GenerateMilestoneProposal::TITLE_PATTERN, new_schema.dig(:properties, :name, :pattern)
     assert_equal Ai::GenerateMilestoneProposal::ITEM_PATTERN, new_schema.dig(:properties, :items, :items, :properties, :name, :pattern)
     assert_equal Ai::GenerateMilestoneProposal::MAX_OUTPUT_TOKENS, client.max_output_tokens
+  end
+
+  test "milestone proposal designs outcomes in a separate synthesis pass before assigning work" do
+    project = users(:one).projects.create!(name: "Two-stage roadmap", project_kind: :personal_project)
+    project.resources.attach(
+      io: StringIO.new(<<~CSV), filename: "work.csv", content_type: "text/csv"
+        Summary,Status
+        Authentication,Done
+        Capture feedback,In Progress
+        Insights dashboard,To Do
+        Team comments,To Do
+        Subscription checkout,To Do
+        Automated launch tests,To Do
+      CSV
+    )
+    csv = project.resources.attachments.last
+    first_payload = {
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Authentication", "state" => "completed", "priority" => "high", "source_evidence_ids" => [ 1 ] },
+        { "id" => 2, "name" => "Capture feedback", "state" => "in_progress", "priority" => "high", "source_evidence_ids" => [ 2 ] },
+        { "id" => 3, "name" => "Insights dashboard", "state" => "planned", "priority" => "normal", "source_evidence_ids" => [ 3 ] },
+        { "id" => 4, "name" => "Team comments", "state" => "planned", "priority" => "normal", "source_evidence_ids" => [ 4 ] },
+        { "id" => 5, "name" => "Subscription checkout", "state" => "planned", "priority" => "normal", "source_evidence_ids" => [ 5 ] },
+        { "id" => 6, "name" => "Automated launch tests", "state" => "planned", "priority" => "critical", "source_evidence_ids" => [ 6 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [
+        { "name" => "Draft work", "items" => (1..6).map { |id| { "name" => "Work #{id}", "unified_work_item_ids" => [ id ] } } }
+      ],
+      "already_represented" => [], "deferred_work_items" => [], "unclassified_work_items" => []
+    }
+    second_payload = {
+      "outcomes" => [
+        [ "Account access works", "Users can securely access the product.", 1 ],
+        [ "Feedback workflow works", "Users can capture feedback.", 2 ],
+        [ "Feedback becomes actionable", "Teams can understand feedback patterns.", 3 ],
+        [ "Teams collaborate on feedback", "Teams can discuss feedback together.", 4 ],
+        [ "MVP passes launch gates", "The product meets its final launch criteria.", 6 ],
+        [ "Customers can subscribe", "Customers can purchase the required plan.", 5 ]
+      ].map do |name, outcome, id|
+        { "name" => name, "outcome" => outcome, "existing_milestone_id" => nil,
+          "items" => [ { "name" => id == 1 ? "Authentication and deferred bulk tagging" : first_payload["unified_work_items"][id - 1]["name"], "unified_work_item_ids" => [ id ] } ] }
+      end,
+      "already_represented" => []
+    }
+    client = SequenceClient.new([ first_payload, second_payload ])
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], documents: [ csv ], client: client
+    ).call
+
+    assert_equal 2, client.calls.length
+    synthesis = client.calls.second
+    assert_match(/STAGE 1 — IDENTIFY OUTCOMES/, synthesis.fetch(:instructions))
+    assert_match(/STAGE 2 — ASSIGN WORK/, synthesis.fetch(:instructions))
+    assert_equal %w[outcomes already_represented], synthesis.fetch(:schema).fetch(:required)
+    assert_equal 1, synthesis.dig(:schema, :properties, :outcomes, :items, :properties, :items, :items, :properties, :unified_work_item_ids, :maxItems)
+    assert_includes synthesis.fetch(:input), '"state": "completed"'
+    assert_not_includes synthesis.fetch(:input), "draft_roadmap"
+    assert_match(/Every outcome name must be unique/, synthesis.fetch(:instructions))
+    assert_equal [ "Complete subscription and billing management", "Pass launch readiness gates" ], proposal[:new_milestones].last(2).pluck(:name)
+    assert_equal 1, proposal[:new_milestones].first[:items].count { |item| item[:completed] }
+    assert_equal "Authentication", proposal[:new_milestones].first[:items].first[:name]
+    generation = project.ai_generations.last
+    assert_equal "resp_2", generation.provider_response_id
+    assert_equal 20, generation.input_tokens
+    assert_equal 10, generation.output_tokens
+    assert_equal 30, generation.total_tokens
+    assert_equal 40, generation.openai_elapsed_ms
+  end
+
+  test "multisource proposal unifies PDF CSV note and image evidence before roadmap synthesis" do
+    project = users(:one).projects.create!(name: "SignalNest unified", project_kind: :personal_project)
+    note = project.project_notes.create!(user: users(:one), body: "Dark mode later, not important for MVP")
+    project.resources.attach(io: StringIO.new("pdf"), filename: "requirements.pdf", content_type: "application/pdf")
+    pdf = project.resources.attachments.last
+    pdf.blob.update!(metadata: pdf.blob.metadata.merge(
+      Ai::ExtractDocumentText::CACHE_VERSION_KEY => Ai::ExtractDocumentText::CACHE_VERSION,
+      Ai::ExtractDocumentText::CACHE_TEXT_KEY => "Authentication and email verification are required. The insights dashboard must be launch ready with security tests."
+    ))
+    project.resources.attach(
+      io: StringIO.new("Summary,Status\nEmail/password authentication,Done\nWorkspace invitations,In Review"),
+      filename: "work.csv", content_type: "text/csv"
+    )
+    csv = project.resources.attachments.last
+    project.resources.attach(io: File.open(Rails.root.join("public/icon.png")), filename: "dashboard.png", content_type: "image/png")
+    image = project.resources.attachments.last
+    client = CapturingClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Email/password authentication", "state" => "completed", "priority" => "high", "source_evidence_ids" => [ 2, 5 ] },
+        { "id" => 2, "name" => "Workspace invitations", "state" => "in_review", "priority" => "high", "source_evidence_ids" => [ 6 ] },
+        { "id" => 3, "name" => "Email verification", "state" => "planned", "priority" => "high", "source_evidence_ids" => [ 3 ] },
+        { "id" => 4, "name" => "Insights dashboard experience", "state" => "planned", "priority" => "normal", "source_evidence_ids" => [ 4, 7 ] },
+        { "id" => 5, "name" => "Dark mode", "state" => "deferred", "priority" => "deferred", "source_evidence_ids" => [ 1 ] },
+        { "id" => 6, "name" => "Automated security and core-workflow launch tests", "state" => "planned", "priority" => "critical", "source_evidence_ids" => [ 4 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [
+        { "name" => "Secure team access", "items" => [
+          { "name" => "Email/password authentication", "unified_work_item_ids" => [ 1 ] },
+          { "name" => "Workspace invitations", "unified_work_item_ids" => [ 2 ] },
+          { "name" => "Verify account email addresses", "unified_work_item_ids" => [ 3 ] }
+        ] },
+        { "name" => "Actionable product insights", "items" => [
+          { "name" => "Deliver the insights dashboard experience", "unified_work_item_ids" => [ 4 ] }
+        ] },
+        { "name" => "Trusted launch readiness", "items" => [
+          { "name" => "Pass automated core-workflow and security tests", "unified_work_item_ids" => [ 6 ] }
+        ] }
+      ],
+      "already_represented" => [],
+      "deferred_work_items" => [ { "unified_work_item_ids" => [ 5 ], "reason" => "Explicitly deferred until after MVP" } ],
+      "unclassified_work_items" => []
+    })
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [ note ], documents: [ pdf, csv, image ], client: client
+    ).call
+
+    assert_kind_of Array, client.input
+    content = client.input.first.fetch(:content)
+    image_input = content.find { |entry| entry[:type] == "input_image" }
+    assert_match(/\Adata:image\/png;base64,/, image_input.fetch(:image_url))
+    text_input = content.find { |entry| entry[:type] == "input_text" }.fetch(:text)
+    assert_includes text_input, "structured current work state"
+    assert_includes text_input, "supporting visual evidence only"
+
+    authentication = proposal[:new_milestones].flat_map { |milestone| milestone[:items] }.find { |item| item[:name] == "Email/password authentication" }
+    assert authentication[:completed]
+    assert_equal %w[requirements.pdf work.csv], authentication[:source_references].pluck(:filename)
+    assert_equal "Done", authentication[:source_references].find { |source| source[:filename] == "work.csv" }[:imported_status]
+    invitation = proposal[:new_milestones].flat_map { |milestone| milestone[:items] }.find { |item| item[:name] == "Workspace invitations" }
+    assert_not invitation[:completed]
+    assert_equal "In Review", invitation[:source_references].find { |source| source[:filename] == "work.csv" }[:imported_status]
+    dashboard = proposal[:new_milestones].flat_map { |milestone| milestone[:items] }.find { |item| item[:name].include?("insights dashboard") }
+    assert_includes dashboard[:source_references].pluck(:source_kind), "image"
+    assert_equal [ "Dark mode" ], proposal[:deferred_work_items].pluck(:name)
+    assert_empty proposal[:unclassified_work_items]
+    assert_equal 3, proposal[:new_milestones].size
+
+    Ai::ApplyMilestoneProposal.new(project: project, proposal: proposal).call
+    applied_authentication = project.milestones.joins(:milestone_items).flat_map(&:milestone_items).find { |item| item.name == "Email/password authentication" }
+    assert_predicate applied_authentication, :completed?
+    assert_equal 2, applied_authentication.source_references.size
+  end
+
+  test "unplaced structured work follows nearby rows into an established outcome instead of a catch-all" do
+    project = users(:one).projects.create!(name: "Structured placement", project_kind: :personal_project)
+    project.resources.attach(
+      io: StringIO.new("Summary,Status\nEmail/password authentication,Done\nPassword reset,Done\nWorkspace invitations,In Review"),
+      filename: "work.csv", content_type: "text/csv"
+    )
+    csv = project.resources.attachments.last
+    client = CapturingClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Email/password authentication", "state" => "completed", "priority" => "high", "source_evidence_ids" => [ 1 ] },
+        { "id" => 2, "name" => "Password reset", "state" => "completed", "priority" => "high", "source_evidence_ids" => [ 2 ] },
+        { "id" => 3, "name" => "Workspace invitations", "state" => "in_review", "priority" => "high", "source_evidence_ids" => [ 3 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [
+        { "name" => "Miscellaneous", "items" => [
+          { "name" => "Workspace invitations", "unified_work_item_ids" => [ 3 ] }
+        ] }
+      ],
+      "already_represented" => [],
+      "deferred_work_items" => [
+        { "unified_work_item_ids" => [ 1, 2 ], "reason" => "Already done" }
+      ],
+      "unclassified_work_items" => []
+    })
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], documents: [ csv ], client: client
+    ).call
+
+    assert_equal 3, proposal[:new_milestones].sole[:items].size
+    assert_equal "Secure account and workspace access", proposal[:new_milestones].sole[:name]
+    assert_equal 2, proposal[:new_milestones].sole[:items].count { |item| item[:completed] }
+    assert_empty proposal[:deferred_work_items]
+    assert_empty proposal[:unclassified_work_items]
+  end
+
+  test "unplaced structured work remains unclassified when no outcome groups exist" do
+    project = users(:one).projects.create!(name: "No placement candidates", project_kind: :personal_project)
+    project.resources.attach(
+      io: StringIO.new("Summary,Status\nUnassigned import row,To Do"),
+      filename: "work.csv", content_type: "text/csv"
+    )
+    csv = project.resources.attachments.last
+    client = CapturingClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Unassigned import row", "state" => "planned", "priority" => "normal", "source_evidence_ids" => [ 1 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [],
+      "already_represented" => [],
+      "deferred_work_items" => [],
+      "unclassified_work_items" => []
+    })
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], documents: [ csv ], client: client
+    ).call
+
+    assert_empty proposal[:new_milestones]
+    assert_equal [ "Unassigned import row" ], proposal[:unclassified_work_items].pluck(:name)
+  end
+
+  test "cross-cutting release work moves out of commercial and security outcomes" do
+    service = Ai::GenerateMilestoneProposal.new(
+      project: projects(:public_website), user: users(:one), notes: [], client: CapturingClient.new({})
+    )
+    data = {
+      "new_milestones" => [
+        { "name" => "Subscription billing", "items" => [
+          { "name" => "Build checkout" }, { "name" => "Fix mobile navigation spacing" }, { "name" => "Improve empty states" }
+        ] },
+        { "name" => "Security and compliance", "items" => [
+          { "name" => "Verify data isolation" }, { "name" => "Setup S3 for uploads" }, { "name" => "Update favicon" }
+        ] },
+        { "name" => "Reliable launch readiness", "items" => [ { "name" => "Production monitoring" } ] }
+      ]
+    }
+
+    service.send(:move_cross_cutting_release_work!, data)
+
+    assert_equal [ "Build checkout" ], data["new_milestones"][0]["items"].pluck("name")
+    assert_equal [ "Verify data isolation" ], data["new_milestones"][1]["items"].pluck("name")
+    assert_equal 5, data["new_milestones"][2]["items"].size
+  end
+
+  test "outcome reconciliation merges access groups and separates feedback from insights" do
+    service = Ai::GenerateMilestoneProposal.new(
+      project: projects(:public_website), user: users(:one), notes: [], client: CapturingClient.new({})
+    )
+    data = {
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Email authentication" },
+        { "id" => 2, "name" => "Workspace invitations" },
+        { "id" => 3, "name" => "Theme status dashboard" },
+        { "id" => 4, "name" => "Clear feedback filters" }
+      ],
+      "new_milestones" => [
+        { "name" => "Workspace membership", "items" => [
+          { "name" => "Workspace invitations", "unified_work_item_ids" => [ 2 ] },
+          { "name" => "Clear feedback filters", "unified_work_item_ids" => [ 4 ] }
+        ] },
+        { "name" => "Authentication and account access", "items" => [
+          { "name" => "Email authentication", "unified_work_item_ids" => [ 1 ] }
+        ] },
+        { "name" => "Feedback capture and management", "items" => [
+          { "name" => "Theme status dashboard", "unified_work_item_ids" => [ 3 ] }
+        ] }
+      ],
+      "unclassified_work_items" => []
+    }
+
+    service.send(:realign_outcome_items!, data)
+
+    assert_equal 1, data["new_milestones"].count { |group| group["name"].match?(/account and workspace access/) }
+    assert_equal [ "Clear feedback filters" ], data["new_milestones"].find { |group| group["name"].match?(/Feedback capture/) }["items"].pluck("name")
+    assert_equal [ "Theme status dashboard" ], data["new_milestones"].find { |group| group["name"].match?(/themes and actionable insights/) }["items"].pluck("name")
+  end
+
+  test "release overflow becomes a coherent polish outcome before the final launch gate" do
+    service = Ai::GenerateMilestoneProposal.new(
+      project: projects(:public_website), user: users(:one), notes: [], client: CapturingClient.new({})
+    )
+    launch_items = 7.times.map { |index| { "name" => "Launch criterion #{index}" } } + [ { "name" => "Update favicon" } ]
+    data = {
+      "unified_work_items" => [], "unclassified_work_items" => [],
+      "new_milestones" => [
+        { "name" => "Security and compliance", "items" => [ { "name" => "Setup S3 for uploads" }, { "name" => "Add privacy policy links" } ] },
+        { "name" => "Final launch readiness", "items" => launch_items }
+      ]
+    }
+
+    service.send(:move_cross_cutting_release_work!, data)
+
+    polish = data["new_milestones"].find { |group| group["name"].match?(/release polish/) }
+    assert_equal [ "Add privacy policy links", "Setup S3 for uploads", "Update favicon" ], polish["items"].pluck("name").sort
+    assert_equal 7, data["new_milestones"].last["items"].size
+  end
+
+  test "mobile feedback usability folds into feedback management instead of becoming a one-item milestone" do
+    service = Ai::GenerateMilestoneProposal.new(
+      project: projects(:public_website), user: users(:one), notes: [], client: CapturingClient.new({})
+    )
+    groups = [
+      { name: "Capture and manage feedback", items: [
+        { name: "Search and filter feedback" },
+        { name: "Theme status tooltip" }
+      ] },
+      { name: "Insight and customer context", items: [
+        { name: "Build customer profile page" },
+        { name: "Build insights overview dashboard" }
+      ] },
+      { name: "Mobile and usability improvements", items: [
+        { name: "Improve mobile feedback filter usability" }
+      ] }
+    ]
+
+    service.send(:realign_normalized_outcomes!, groups)
+
+    assert_equal 3, groups.size
+    assert_equal [ "Search and filter feedback", "Improve mobile feedback filter usability" ],
+      groups.find { |group| group[:name].match?(/Capture and manage feedback/) }[:items].pluck(:name)
+    assert_equal [ "Theme status tooltip", "Build insights overview dashboard" ],
+      groups.find { |group| group[:name].match?(/themes and actionable insights/) }[:items].pluck(:name)
+    assert_equal [ "Build customer profile page" ],
+      groups.find { |group| group[:name].match?(/Insight and customer context/) }[:items].pluck(:name)
+  end
+
+  test "normalized outcome reconciliation keeps final launch gates together" do
+    service = Ai::GenerateMilestoneProposal.new(
+      project: projects(:public_website), user: users(:one), notes: [], client: CapturingClient.new({})
+    )
+    groups = [
+      { name: "Workspace access", items: [
+        { name: "Workspace data isolation" },
+        { name: "Email verification" }
+      ] },
+      { name: "Final launch readiness", items: [
+        { name: "Production monitoring" }
+      ] }
+    ]
+
+    service.send(:realign_normalized_outcomes!, groups)
+
+    assert_equal [ "Email verification" ], groups.first[:items].pluck(:name)
+    assert_equal [ "Production monitoring", "Workspace data isolation" ], groups.last[:items].pluck(:name)
+  end
+
+  test "normalized outcomes keep commercial readiness before the final launch gate" do
+    service = Ai::GenerateMilestoneProposal.new(
+      project: projects(:public_website), user: users(:one), notes: [], client: CapturingClient.new({})
+    )
+    groups = [
+      { name: "Final launch readiness", items: [ { name: "Production monitoring" } ] },
+      { name: "Customer profiles", items: [ { name: "Build customer profiles" } ] },
+      { name: "Subscription and billing", items: [ { name: "Build checkout" } ] },
+      { name: "Workspace access", items: [ { name: "Email verification" } ] }
+    ]
+
+    service.send(:order_normalized_outcomes!, groups)
+
+    assert_equal [ "Workspace access", "Customer profiles", "Subscription and billing", "Final launch readiness" ],
+      groups.pluck(:name)
+  end
+
+  test "compatible normalized launch evidence becomes one coherent gate without losing provenance" do
+    service = Ai::GenerateMilestoneProposal.new(
+      project: projects(:public_website), user: users(:one), notes: [], client: CapturingClient.new({})
+    )
+    groups = [
+      { name: "Security and quality assurance", items: [
+        { name: "Workspace data isolation", completed: false, source_references: [ { source_kind: "requirement", evidence_id: 1 } ] },
+        { name: "Sensitive credential handling", completed: false, source_references: [ { source_kind: "requirement", evidence_id: 2 } ] },
+        { name: "Audit logs for important actions", completed: false, source_references: [ { source_kind: "requirement", evidence_id: 3 } ] },
+        { name: "Core workflows have automated test coverage", completed: false, source_references: [ { source_kind: "requirement", evidence_id: 4 } ] }
+      ] },
+      { name: "Final launch quality gates", items: [
+        { name: "Test password reset before launch", completed: false, source_references: [ { source_kind: "note", note_id: 5 } ] },
+        { name: "Test inviting and removing a member", completed: false, source_references: [ { source_kind: "note", note_id: 6 } ] },
+        { name: "Production monitoring", completed: false, source_references: [ { source_kind: "requirement", evidence_id: 7 } ] }
+      ] }
+    ]
+
+    service.send(:consolidate_normalized_outcomes!, groups)
+
+    assert_equal [ "Pass launch readiness gates" ], groups.pluck(:name)
+    assert_equal 3, groups.first[:items].size
+    assert_equal 7, groups.first[:items].flat_map { |item| item[:source_references] }.size
+    assert_includes groups.first[:items].pluck(:name),
+      "Verify critical account and workspace workflows with automated launch coverage"
+  end
+
+  test "recognized normalized overflow returns to outcomes after consolidation frees capacity" do
+    service = Ai::GenerateMilestoneProposal.new(
+      project: projects(:public_website), user: users(:one), notes: [], client: CapturingClient.new({})
+    )
+    groups = [
+      { name: "Customer profiles", items: [ { name: "Build customer profile", completed: false, source_references: [] } ] },
+      { name: "Final launch readiness", items: [ { name: "Production monitoring", completed: false, source_references: [] } ] }
+    ]
+    unclassified = [
+      { name: "Fix empty customer profile", state: "planned", source_references: [ { document_id: 1, row_number: 1 } ] },
+      { name: "Improve empty states", state: "planned", source_references: [ { document_id: 1, row_number: 2 } ] },
+      { name: "Setup S3 for uploads", state: "planned", source_references: [ { document_id: 1, row_number: 3 } ] }
+    ]
+
+    service.send(:place_normalized_unclassified!, groups, unclassified)
+
+    assert_empty unclassified
+    assert_equal 2, groups.first[:items].size
+    assert_equal 2, groups.first[:items].last[:source_references].size
+    assert_equal [ "Production monitoring", "Setup S3 for uploads" ], groups.last[:items].pluck(:name)
+  end
+
+  test "one unfinished structured identity keeps its canonical title despite broader supporting requirements" do
+    project = users(:one).projects.create!(name: "Canonical structured title", project_kind: :personal_project)
+    project.resources.attach(
+      io: StringIO.new("Summary,Status\nBuild subscription checkout,In Progress"),
+      filename: "work.csv", content_type: "text/csv"
+    )
+    csv = project.resources.attachments.last
+    client = CapturingClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Checkout, status display, and cancellation updates", "state" => "in_progress", "priority" => "high", "source_evidence_ids" => [ 1 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [
+        { "name" => "Subscription and billing", "items" => [
+          { "name" => "Implement checkout, status display, and cancellation updates", "unified_work_item_ids" => [ 1 ] }
+        ] }
+      ],
+      "already_represented" => [], "deferred_work_items" => [], "unclassified_work_items" => []
+    })
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], documents: [ csv ], client: client
+    ).call
+
+    assert_equal [ "Build subscription checkout" ], proposal[:new_milestones].first[:items].pluck(:name)
+    assert_equal [ "In Progress" ], proposal[:new_milestones].first[:items].first[:source_references].pluck(:imported_status)
+  end
+
+  test "outcome reconciliation creates a missing collaboration outcome" do
+    service = Ai::GenerateMilestoneProposal.new(
+      project: projects(:public_website), user: users(:one), notes: [], client: CapturingClient.new({})
+    )
+    data = {
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Customer profile" },
+        { "id" => 2, "name" => "Comments on feedback" }
+      ],
+      "new_milestones" => [
+        { "name" => "Customer profile context", "items" => [
+          { "name" => "Customer profile", "unified_work_item_ids" => [ 1 ] },
+          { "name" => "Comments on feedback", "unified_work_item_ids" => [ 2 ] }
+        ] }
+      ],
+      "unclassified_work_items" => []
+    }
+
+    service.send(:realign_outcome_items!, data)
+
+    assert_equal [ "Customer profile" ], data["new_milestones"].first["items"].pluck("name")
+    collaboration = data["new_milestones"].find { |group| group["name"].match?(/collaboration/) }
+    assert_equal [ "Comments on feedback" ], collaboration["items"].pluck("name")
+  end
+
+  test "unknown evidence ids are replaced only by a strong real source match" do
+    project = users(:one).projects.create!(name: "Evidence repair", project_kind: :personal_project)
+    project.resources.attach(
+      io: StringIO.new("Summary,Status\nBuild authentication,Done"),
+      filename: "work.csv", content_type: "text/csv"
+    )
+    csv = project.resources.attachments.last
+    client = CapturingClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Build authentication", "state" => "completed", "priority" => "high", "source_evidence_ids" => [ 999 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [
+        { "name" => "Secure account access", "items" => [ { "name" => "Build authentication", "unified_work_item_ids" => [ 1 ] } ] }
+      ],
+      "already_represented" => [], "deferred_work_items" => [], "unclassified_work_items" => []
+    })
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], documents: [ csv ], client: client
+    ).call
+
+    item = proposal[:new_milestones].sole[:items].sole
+    assert item[:completed]
+    assert_equal [ 2 ], item[:source_references].pluck(:row_number)
+  end
+
+  test "distinct completed CSV rows stay separate when the model combines them" do
+    project = users(:one).projects.create!(name: "Distinct completed work", project_kind: :personal_project)
+    project.resources.attach(io: StringIO.new("pdf"), filename: "requirements.pdf", content_type: "application/pdf")
+    pdf = project.resources.attachments.last
+    pdf.blob.update!(metadata: pdf.blob.metadata.merge(
+      Ai::ExtractDocumentText::CACHE_VERSION_KEY => Ai::ExtractDocumentText::CACHE_VERSION,
+      Ai::ExtractDocumentText::CACHE_TEXT_KEY => "Email verification should be supported."
+    ))
+    project.resources.attach(
+      io: StringIO.new("Summary,Status\nBuild email and password authentication,Done\nAdd password reset flow,Done"),
+      filename: "work.csv", content_type: "text/csv"
+    )
+    csv = project.resources.attachments.last
+    client = CapturingClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Account access", "state" => "completed", "priority" => "high", "source_evidence_ids" => [ 2, 3 ] },
+        { "id" => 2, "name" => "Email verification", "state" => "planned", "priority" => "high", "source_evidence_ids" => [ 1 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [
+        { "name" => "Secure account access", "items" => [
+          { "name" => "Authentication and password reset", "unified_work_item_ids" => [ 1 ] },
+          { "name" => "Email verification", "unified_work_item_ids" => [ 2 ] }
+        ] }
+      ],
+      "already_represented" => [],
+      "deferred_work_items" => [],
+      "unclassified_work_items" => []
+    })
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], documents: [ pdf, csv ], client: client
+    ).call
+    items = proposal[:new_milestones].sole[:items]
+
+    assert_equal [ "Add password reset flow", "Build email and password authentication", "Email verification" ], items.pluck(:name).sort
+    assert_equal 2, items.count { |item| item[:completed] }
+    assert_not items.find { |item| item[:name] == "Email verification" }[:completed]
+    assert_equal [ 2 ], items.find { |item| item[:name] == "Build email and password authentication" }[:source_references].pluck(:row_number)
+    assert_equal [ 3 ], items.find { |item| item[:name] == "Add password reset flow" }[:source_references].pluck(:row_number)
+  end
+
+  test "unfinished and deferred note decisions do not inherit completion from related Done CSV work" do
+    project = users(:one).projects.create!(name: "Completion boundaries", project_kind: :personal_project)
+    note = project.project_notes.create!(
+      user: users(:one),
+      body: "Bulk tagging later, not important for MVP.\n\nTest password reset flow before launch."
+    )
+    project.resources.attach(
+      io: StringIO.new("Summary,Status\nAdd tags to feedback,Done\nAdd password reset flow,Done"),
+      filename: "work.csv", content_type: "text/csv"
+    )
+    csv = project.resources.attachments.last
+    client = CapturingClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Tags and bulk tagging", "state" => "completed", "priority" => "high", "source_evidence_ids" => [ 3 ] },
+        { "id" => 2, "name" => "Add password reset flow", "state" => "deferred", "priority" => "critical", "source_evidence_ids" => [ 4 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [
+        { "name" => "Teams capture trusted feedback", "items" => [
+          { "name" => "Tags and bulk tagging", "unified_work_item_ids" => [ 1 ] },
+          { "name" => "Test password reset before launch", "unified_work_item_ids" => [ 2 ] }
+        ] }
+      ],
+      "already_represented" => [],
+      "deferred_work_items" => [],
+      "unclassified_work_items" => []
+    })
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [ note ], documents: [ csv ], client: client
+    ).call
+    roadmap_items = proposal[:new_milestones].flat_map { |milestone| milestone[:items] }
+
+    tags = roadmap_items.find { |item| item[:name] == "Add tags to feedback" }
+    assert tags[:completed]
+    assert_equal [ "work.csv" ], tags[:source_references].pluck(:filename)
+    reset = roadmap_items.find { |item| item[:name] == "Add password reset flow" }
+    assert reset[:completed]
+    assert_equal [ "work.csv" ], reset[:source_references].pluck(:filename)
+    launch_test = roadmap_items.find { |item| !item[:completed] && item[:name].include?("Test password reset") }
+    assert_not launch_test[:completed]
+    assert_equal [ "Project note" ], launch_test[:source_references].pluck(:filename).map { |name| name.split(" · ").first }
+    assert_equal [ "Bulk tagging later, not important for MVP." ], proposal[:deferred_work_items].pluck(:name)
+  end
+
+  test "duplicate unified work sharing one structured identity becomes one deliverable" do
+    project = users(:one).projects.create!(name: "Duplicate model work", project_kind: :personal_project)
+    project.resources.attach(
+      io: StringIO.new("Summary,Status\nAdd search and filters,In Progress"),
+      filename: "work.csv", content_type: "text/csv"
+    )
+    csv = project.resources.attachments.last
+    client = CapturingClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Add search and filters", "state" => "in_progress", "priority" => "high", "source_evidence_ids" => [ 1 ] },
+        { "id" => 2, "name" => "Search and filtering partially implemented", "state" => "in_progress", "priority" => "high", "source_evidence_ids" => [ 1 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [
+        { "name" => "Teams find feedback quickly", "items" => [
+          { "name" => "Add search and filters", "unified_work_item_ids" => [ 1 ] },
+          { "name" => "Search and filtering partially implemented", "unified_work_item_ids" => [ 2 ] }
+        ] }
+      ],
+      "already_represented" => [],
+      "deferred_work_items" => [],
+      "unclassified_work_items" => []
+    })
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], documents: [ csv ], client: client
+    ).call
+    items = proposal[:new_milestones].sole[:items]
+
+    assert_equal 1, items.length
+    assert_equal [ 2 ], items.sole[:source_references].pluck(:row_number)
+    assert_not items.sole[:completed]
+  end
+
+  test "one unified item containing Done and unfinished CSV rows preserves each row state" do
+    project = users(:one).projects.create!(name: "Mixed structured state", project_kind: :personal_project)
+    project.resources.attach(
+      io: StringIO.new("Summary,Status\nAdd internal comments,Done\nAdd mentions,In Progress"),
+      filename: "work.csv", content_type: "text/csv"
+    )
+    csv = project.resources.attachments.last
+    client = CapturingClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Comments and mentions", "state" => "in_progress", "priority" => "high", "source_evidence_ids" => [ 1, 2 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [
+        { "name" => "Teams collaborate on feedback", "items" => [
+          { "name" => "Comments and mentions", "unified_work_item_ids" => [ 1 ] }
+        ] }
+      ],
+      "already_represented" => [],
+      "deferred_work_items" => [],
+      "unclassified_work_items" => []
+    })
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], documents: [ csv ], client: client
+    ).call
+    items = proposal[:new_milestones].flat_map { |milestone| milestone[:items] }.index_by { |item| item[:source_references].sole[:row_number] }
+
+    assert items.fetch(2)[:completed]
+    assert_not items.fetch(3)[:completed]
+    assert_equal "Done", items.fetch(2)[:source_references].sole[:imported_status]
+    assert_equal "In Progress", items.fetch(3)[:source_references].sole[:imported_status]
+  end
+
+  test "requirements documents become discrete evidence sections" do
+    project = users(:one).projects.create!(name: "Requirement sections", project_kind: :personal_project)
+    project.resources.attach(io: StringIO.new("pdf"), filename: "requirements.pdf", content_type: "application/pdf")
+    pdf = project.resources.attachments.last
+    pdf.blob.update!(metadata: pdf.blob.metadata.merge(
+      Ai::ExtractDocumentText::CACHE_VERSION_KEY => Ai::ExtractDocumentText::CACHE_VERSION,
+      Ai::ExtractDocumentText::CACHE_TEXT_KEY => "Account access\n\nEmail verification is required.\n\nCore workflows need automated tests."
+    ))
+
+    context = Ai::UnifiedProjectContext.new(notes: [], documents: [ pdf ])
+
+    assert_equal 3, context.evidence.size
+    assert_equal [ 1, 2, 3 ], context.evidence_ids
+    assert_includes context.text, "requirement section: 3"
+    assert_includes context.text, "Core workflows need automated tests."
   end
 
   test "milestone proposal recovers extracted actionable items omitted from the model's accounting" do
@@ -360,8 +1021,8 @@ class Ai::GenerationTest < ActiveSupport::TestCase
 
     Ai::GenerateMilestoneProposal.new(project: project, user: users(:one), notes: [ newer, older ], client: client).call
 
-    assert_includes client.input, "NOTE 1"
-    assert_includes client.input, "NOTE 2"
+    assert_includes client.input, "EVIDENCE 1"
+    assert_includes client.input, "EVIDENCE 2"
     assert_includes client.input, newer.body
     assert_includes client.input, older.body
     assert_not_includes client.input, unselected.body

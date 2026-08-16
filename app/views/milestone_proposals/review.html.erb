@@ -23,6 +23,42 @@
       </section>
     <% end %>
 
+    <% if !additional_milestone && @proposal.fetch(:deferred_work_items, []).any? %>
+      <section class="internal-panel mt-8 border-2 border-amber-600 bg-amber-50 p-5 sm:p-7" data-testid="deferred-planning-work">
+        <p class="text-xs font-black uppercase tracking-[0.14em] text-amber-800">Deferred · Not added to the roadmap</p>
+        <p class="mt-2 text-sm leading-6 text-stone-600">Newer project decisions marked this work as later or out of current priority.</p>
+        <ul class="mt-4 grid gap-3">
+          <% @proposal[:deferred_work_items].each do |item| %>
+            <li class="rounded-xl border border-amber-300 bg-white px-4 py-3"><p class="font-bold"><%= item[:name] %></p><p class="mt-1 text-sm text-stone-600"><%= item[:reason] %></p></li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+
+    <% if !additional_milestone && @proposal.fetch(:unclassified_work_items, []).any? %>
+      <section class="internal-panel mt-8 border-2 border-violet-600 bg-violet-50 p-5 sm:p-7" data-testid="unclassified-planning-work">
+        <p class="text-xs font-black uppercase tracking-[0.14em] text-violet-800">Needs placement · Not added automatically</p>
+        <p class="mt-2 text-sm leading-6 text-stone-600">These actionable items need a human decision instead of being dumped into a catch-all milestone.</p>
+        <ul class="mt-4 grid gap-3">
+          <% @proposal[:unclassified_work_items].each do |item| %>
+            <li class="rounded-xl border border-violet-300 bg-white px-4 py-3"><p class="font-bold"><%= item[:name] %></p><p class="mt-1 text-sm text-stone-600"><%= item[:reason] %></p></li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+
+    <% if !additional_milestone && @proposal.fetch(:visual_context, []).any? %>
+      <section class="internal-panel mt-8 border-2 border-cyan-700 bg-cyan-50 p-5 sm:p-7" data-testid="visual-planning-context">
+        <p class="text-xs font-black uppercase tracking-[0.14em] text-cyan-800">Visual context considered</p>
+        <p class="mt-2 text-sm leading-6 text-stone-600">These screenshots supported the unified interpretation; visible UI alone was not treated as a requirement.</p>
+        <ul class="mt-4 grid gap-3">
+          <% @proposal[:visual_context].each do |item| %>
+            <li class="rounded-xl border border-cyan-300 bg-white px-4 py-3"><p class="font-bold"><%= item[:name] %></p><p class="mt-1 text-sm text-stone-600"><%= item[:source_references].map { |source| planning_source_reference_label(source) }.to_sentence %></p></li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+
     <%= form_with url: apply_project_milestone_proposal_path(@project), scope: :proposal, class: "mt-8", data: { controller: "proposal-builder", proposal_builder_root_prefix_value: "proposal[new_milestones]" } do |form| %>
       <%= form.hidden_field :kind, value: @proposal_kind %>
       <%= form.hidden_field :generation_id, value: @proposal[:generation_id] %>
@@ -37,7 +73,7 @@
               <p class="text-xs font-black uppercase tracking-[0.14em] text-blue-700">Existing milestone · <%= suggestion[:change_kind] || "Updated" %></p>
               <h2 class="mt-2 text-2xl font-black"><%= suggestion[:milestone_name] %></h2>
               <div class="mt-5 grid gap-3" data-proposal-items>
-                <% suggestion[:items].each_with_index do |item, item_index| %><div class="grid gap-1" data-proposal-item><div class="flex items-center gap-2"><span class="rounded-full bg-white px-2 py-1 text-xs font-black uppercase"><%= item[:operation] || "New" %></span><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][operation]" value="<%= item[:operation] || 'New' %>"><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][target_item_id]" value="<%= item[:target_item_id] %>"><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][target_milestone_id]" value="<%= item[:target_milestone_id] %>"><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][merge_target_name]" value="<%= item[:merge_target_name] %>"><input type="text" name="<%= prefix %>[items][<%= item_index %>][name]" value="<%= item[:name] %>" required maxlength="160" class="min-w-0 flex-1 rounded-xl border border-blue-300 bg-white px-4 py-2.5"><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][source_references_json]" value="<%= item.fetch(:source_references, []).to_json %>"><button type="button" class="px-2 text-sm font-bold text-red-600" aria-label="Remove proposed item" data-action="proposal-builder#removeItem">×</button></div><% if item[:operation] == "Merged" %><p class="px-1 text-xs font-bold text-amber-800">Will merge with “<%= item[:merge_target_name] %>”.</p><% end %><% if item.fetch(:source_references, []).any? %><p class="px-1 text-xs text-blue-900"><%= item[:source_references].map { |source| "#{source[:filename]} row #{source[:row_number]} · #{source[:source_item]} · imported status: #{source[:imported_status].presence || 'none'}" }.to_sentence %></p><% end %></div><% end %>
+                <% suggestion[:items].each_with_index do |item, item_index| %><div class="grid gap-1" data-proposal-item><div class="flex items-center gap-2"><span class="rounded-full bg-white px-2 py-1 text-xs font-black uppercase"><%= item[:operation] || "New" %></span><% if item[:completed] %><span class="rounded-full bg-emerald-100 px-2 py-1 text-xs font-black uppercase text-emerald-800">Done</span><% end %><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][operation]" value="<%= item[:operation] || 'New' %>"><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][target_item_id]" value="<%= item[:target_item_id] %>"><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][target_milestone_id]" value="<%= item[:target_milestone_id] %>"><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][merge_target_name]" value="<%= item[:merge_target_name] %>"><input type="text" name="<%= prefix %>[items][<%= item_index %>][name]" value="<%= item[:name] %>" required maxlength="160" class="min-w-0 flex-1 rounded-xl border border-blue-300 bg-white px-4 py-2.5"><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][source_references_json]" value="<%= item.fetch(:source_references, []).to_json %>"><button type="button" class="px-2 text-sm font-bold text-red-600" aria-label="Remove proposed item" data-action="proposal-builder#removeItem">×</button></div><% if item[:operation] == "Merged" %><p class="px-1 text-xs font-bold text-amber-800">Will merge with “<%= item[:merge_target_name] %>”.</p><% end %><% if item.fetch(:source_references, []).any? %><p class="px-1 text-xs text-blue-900"><%= item[:source_references].map { |source| planning_source_reference_label(source) }.to_sentence %></p><% end %></div><% end %>
               </div>
               <button type="button" class="mt-4 text-sm font-black text-blue-700 hover:underline" data-action="proposal-builder#addItem">+ Add item</button>
             </section>
@@ -50,7 +86,7 @@
           <% prefix = "proposal[new_milestones][#{milestone_index}]" %>
           <section class="internal-panel border-2 border-stone-950 bg-white p-5 sm:p-7" data-proposal-group data-prefix="<%= prefix %>">
             <div class="flex items-start gap-3"><div class="min-w-0 flex-1"><label class="text-xs font-black uppercase tracking-[0.14em] text-orange-600"><%= milestone[:change_kind] || "New" %> milestone</label><input type="hidden" name="<%= prefix %>[change_kind]" value="<%= milestone[:change_kind] %>"><input type="hidden" name="<%= prefix %>[operation]" value="<%= milestone[:operation] || 'New' %>"><input type="hidden" name="<%= prefix %>[target_milestone_id]" value="<%= milestone[:target_milestone_id] %>"><input type="text" name="<%= prefix %>[name]" value="<%= milestone[:name] %>" required maxlength="120" class="mt-2 w-full rounded-xl border border-stone-300 px-4 py-3 text-lg font-black"></div><button type="button" class="mt-7 text-sm font-bold text-red-600 hover:underline" data-action="proposal-builder#removeGroup">Remove</button></div>
-            <div class="mt-5 grid gap-3" data-proposal-items><% milestone[:items].each_with_index do |item, item_index| %><div class="grid gap-1" data-proposal-item><div class="flex items-center gap-2"><span class="rounded-full bg-stone-100 px-2 py-1 text-xs font-black uppercase"><%= item[:operation] || "New" %></span><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][operation]" value="<%= item[:operation] || 'New' %>"><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][target_item_id]" value="<%= item[:target_item_id] %>"><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][target_milestone_id]" value="<%= item[:target_milestone_id] %>"><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][merge_target_name]" value="<%= item[:merge_target_name] %>"><input type="text" name="<%= prefix %>[items][<%= item_index %>][name]" value="<%= item[:name] %>" required maxlength="160" class="min-w-0 flex-1 rounded-xl border border-stone-300 px-4 py-2.5"><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][source_references_json]" value="<%= item.fetch(:source_references, []).to_json %>"><button type="button" class="px-2 text-sm font-bold text-red-600" aria-label="Remove proposed item" data-action="proposal-builder#removeItem">×</button></div><% if item[:operation] == "Merged" %><p class="px-1 text-xs font-bold text-amber-800">Will merge with “<%= item[:merge_target_name] %>”.</p><% end %><% if item.fetch(:source_references, []).any? %><p class="px-1 text-xs text-stone-500"><%= item[:source_references].map { |source| "#{source[:filename]} row #{source[:row_number]} · #{source[:source_item]} · imported status: #{source[:imported_status].presence || 'none'}" }.to_sentence %></p><% end %></div><% end %></div>
+            <div class="mt-5 grid gap-3" data-proposal-items><% milestone[:items].each_with_index do |item, item_index| %><div class="grid gap-1" data-proposal-item><div class="flex items-center gap-2"><span class="rounded-full bg-stone-100 px-2 py-1 text-xs font-black uppercase"><%= item[:operation] || "New" %></span><% if item[:completed] %><span class="rounded-full bg-emerald-100 px-2 py-1 text-xs font-black uppercase text-emerald-800">Done</span><% end %><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][operation]" value="<%= item[:operation] || 'New' %>"><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][target_item_id]" value="<%= item[:target_item_id] %>"><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][target_milestone_id]" value="<%= item[:target_milestone_id] %>"><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][merge_target_name]" value="<%= item[:merge_target_name] %>"><input type="text" name="<%= prefix %>[items][<%= item_index %>][name]" value="<%= item[:name] %>" required maxlength="160" class="min-w-0 flex-1 rounded-xl border border-stone-300 px-4 py-2.5"><input type="hidden" name="<%= prefix %>[items][<%= item_index %>][source_references_json]" value="<%= item.fetch(:source_references, []).to_json %>"><button type="button" class="px-2 text-sm font-bold text-red-600" aria-label="Remove proposed item" data-action="proposal-builder#removeItem">×</button></div><% if item[:operation] == "Merged" %><p class="px-1 text-xs font-bold text-amber-800">Will merge with “<%= item[:merge_target_name] %>”.</p><% end %><% if item.fetch(:source_references, []).any? %><p class="px-1 text-xs text-stone-500"><%= item[:source_references].map { |source| planning_source_reference_label(source) }.to_sentence %></p><% end %></div><% end %></div>
             <button type="button" class="mt-4 text-sm font-black text-blue-700 hover:underline" data-action="proposal-builder#addItem">+ Add item</button>
           </section>
         <% end %>

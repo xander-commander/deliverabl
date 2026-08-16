@@ -31,7 +31,8 @@
 
     <% planning_documents = @project.persisted_resource_attachments.select { |attachment| Project.supported_document?(attachment) } %>
     <% project_images = @project.persisted_resource_attachments.select { |attachment| Project::MATERIAL_IMAGE_TYPES.include?(attachment.blob.content_type) } %>
-    <% planning_source_count = @project.project_notes.size + planning_documents.size %>
+    <% planning_sources = planning_documents + project_images %>
+    <% planning_source_count = @project.project_notes.size + planning_sources.size %>
     <details class="internal-panel group mt-6 border-2 border-orange-400 bg-orange-50 p-6" aria-labelledby="project-notes-heading" data-testid="project-notes-disclosure" <%= "open" if params[:open_notes] == "1" %>>
       <summary class="flex cursor-pointer list-none items-center justify-between gap-5 outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
         <h2 id="project-notes-heading" class="min-w-0"><span class="block text-xs font-black uppercase tracking-[0.15em] text-orange-700">Working notes</span><span class="mt-1 block font-sans text-lg font-normal">Ideas, decisions, and next steps</span></h2>
@@ -86,7 +87,7 @@
           <h2 id="milestone-planning-heading" class="min-w-0"><span class="block text-xs font-black uppercase tracking-[0.15em] text-blue-700">AI milestone planning</span><span class="mt-1 block font-sans text-lg font-normal">Create milestones from sources</span></h2>
           <span class="grid size-10 shrink-0 place-items-center border-2 border-stone-950 bg-white text-xl font-black text-stone-700 transition group-open:rotate-180" aria-hidden="true">⌄</span>
         </summary>
-        <p class="mt-2 max-w-3xl text-sm leading-6 text-stone-600">Select project notes, PDF requirements, or CSV work to create milestone suggestions for review.</p>
+        <p class="mt-2 max-w-3xl text-sm leading-6 text-stone-600">Select project notes, PDF requirements, CSV work, or screenshots to create one unified milestone proposal for review.</p>
         <div class="mt-5 flex flex-col gap-3 rounded-2xl border-2 border-blue-500 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
           <div><p class="font-black">Select sources</p><p class="mt-1 text-sm leading-6 text-stone-600">Nothing changes until you review and apply the proposal.</p></div>
           <%= form_with url: project_milestone_proposal_path(@project), id: "milestone-proposal-form", class: "flex shrink-0 flex-wrap items-center gap-3", data: { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } do |form| %>
@@ -97,24 +98,24 @@
               </label>
             <% end %>
             <% initial_button_label = if planning_source_count == 1
-              planning_documents.one? ? "Create milestones from 1 document" : "Create milestones from 1 note"
-            elsif planning_documents.empty?
+              planning_sources.one? ? "Create milestones from 1 source" : "Create milestones from 1 note"
+            elsif planning_sources.empty?
               "Select notes to create milestones"
             else
-              "Select notes or documents"
+              "Select notes, documents, or images"
             end %>
             <%= form.submit initial_button_label, class: "milestone-source-submit rounded-full bg-blue-700 px-4 py-2.5 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50", disabled: planning_source_count > 1, data: { generation_form_target: "button", note_selection_target: "button" } %>
             <%= render "shared/generation_loading", title: "Turning sources into milestones", message: "AI is reviewing the selected notes and documents with your existing milestones, then preparing suggestions for you to approve." %>
           <% end %>
         </div>
-        <% if planning_documents.any? %>
+        <% if planning_sources.any? %>
           <div class="mt-6 grid gap-3 border-t border-blue-200 pt-6" data-testid="milestone-source-documents">
-            <div><p class="text-sm font-black">Project documents</p><p class="mt-1 text-xs text-stone-600">PDF and CSV files available for planning.</p></div>
-            <% planning_documents.each do |document| %>
+            <div><p class="text-sm font-black">Project documents and images</p><p class="mt-1 text-xs text-stone-600">PDF and CSV files establish scope and work state. Images provide supporting visual evidence.</p></div>
+            <% planning_sources.each do |document| %>
               <label class="flex cursor-pointer flex-wrap items-center gap-3 rounded-2xl border border-blue-200 bg-white p-4 has-[:checked]:ring-4 has-[:checked]:ring-blue-200 sm:flex-nowrap">
-                <%= check_box_tag "document_ids[]", document.id, planning_source_count == 1, id: "proposal_document_#{document.id}", form: "milestone-proposal-form", class: "size-4 shrink-0 accent-blue-600", data: { note_selection_target: "note", source_kind: "document", action: "note-selection#update" } %>
+                <%= check_box_tag "document_ids[]", document.id, planning_source_count == 1, id: "proposal_document_#{document.id}", form: "milestone-proposal-form", class: "size-4 shrink-0 accent-blue-600", data: { note_selection_target: "note", source_kind: (Project::MATERIAL_IMAGE_TYPES.include?(document.blob.content_type) ? "image" : "document"), action: "note-selection#update" } %>
                 <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-700 text-xs font-black text-white"><%= document.filename.extension_without_delimiter.to_s.upcase %></span>
-                <span class="min-w-0 flex-1"><span class="block truncate text-sm font-black"><%= document.filename %></span><span class="mt-1 block text-xs text-blue-800">Ready to use for milestone planning</span></span>
+                <span class="min-w-0 flex-1"><span class="block truncate text-sm font-black"><%= document.filename %></span><span class="mt-1 block text-xs text-blue-800"><%= Project::MATERIAL_IMAGE_TYPES.include?(document.blob.content_type) ? "Ready as supporting visual evidence" : "Ready to use for milestone planning" %></span></span>
                 <% if @used_milestone_document_ids.include?(document.id) %><span class="ml-auto shrink-0 border border-emerald-700 bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-800" data-testid="used-milestone-source">✓ Already used to generate milestones</span><% end %>
               </label>
             <% end %>
@@ -139,7 +140,7 @@
       <section class="internal-panel mt-4 border-2 border-stone-950 bg-white p-6" aria-labelledby="project-images-heading" data-testid="project-images">
         <p class="text-xs font-black uppercase tracking-[0.15em] text-blue-700">Visual references</p>
         <h2 id="project-images-heading" class="mt-1 text-lg font-black">Project images</h2>
-        <p class="mt-2 text-sm leading-6 text-stone-600">Images uploaded to this project. These are shown for reference and are not included in AI milestone planning.</p>
+        <p class="mt-2 text-sm leading-6 text-stone-600">Images uploaded to this project can be selected above as supporting visual evidence for AI milestone planning.</p>
         <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <% project_images.each do |image_resource| %>
             <%= link_to project_project_resource_path(@project, image_resource), target: "_blank", rel: "noopener", class: "group/image overflow-hidden border-2 border-stone-950 bg-stone-50" do %>
@@ -220,7 +221,7 @@
                     </div>
                     <div id="milestone-item-<%= item.id %>-details" hidden data-milestone-item-disclosure-target="panel">
                       <% if @project.latest_activity_for(item) %><div class="px-16 pb-3 pr-4"><%= render "projects/activity_attribution", project: @project, trackable: item %></div><% end %>
-                      <% if item.source_references.any? %><div class="px-16 pb-4 pr-4 text-xs leading-5 text-stone-500" data-testid="deliverable-source"><p class="font-black uppercase tracking-wider text-stone-600">Source</p><% item.source_references.each do |source| %><p><%= source["filename"] %> · row <%= source["row_number"] %> · “<%= source["source_item"] %>”<% if source["imported_status"].present? %> · imported status: <%= source["imported_status"] %><% end %></p><% end %></div><% end %>
+                      <% if item.source_references.any? %><div class="px-16 pb-4 pr-4 text-xs leading-5 text-stone-500" data-testid="deliverable-source"><p class="font-black uppercase tracking-wider text-stone-600">Source</p><% item.source_references.each do |source| %><p><%= planning_source_reference_label(source) %></p><% end %></div><% end %>
                     </div>
                   </div>
                 <% end %>

@@ -61,8 +61,8 @@ class MilestoneProposalsController < ApplicationController
     requested_values = Array(params[:document_ids]).reject(&:blank?)
     if requested_values.empty?
       if Array(params[:note_ids]).reject(&:blank?).empty?
-        message = @project.persisted_resource_attachments.any? { |attachment| Project.supported_document?(attachment) } ?
-          "Select at least one saved note or PDF/CSV document to generate a milestone proposal." :
+        message = @project.persisted_resource_attachments.any? { |attachment| Project.supported_planning_source?(attachment) } ?
+          "Select at least one saved note, document, or image to generate a milestone proposal." :
           "Select at least one saved note to generate a milestone proposal."
         raise Ai::Error, message
       end
@@ -71,13 +71,13 @@ class MilestoneProposalsController < ApplicationController
 
     requested_ids = requested_values.map { |value| Integer(value.to_s, 10) }.uniq
     documents = @project.persisted_resource_attachments.where(id: requested_ids).to_a
-    unless documents.size == requested_ids.size && documents.all? { |document| Project.supported_document?(document) }
-      raise Ai::Error, "One or more selected documents are not part of this project."
+    unless documents.size == requested_ids.size && documents.all? { |document| Project.supported_planning_source?(document) }
+      raise Ai::Error, "One or more selected planning sources are not part of this project."
     end
 
     requested_ids.map { |id| documents.find { |document| document.id == id } }
   rescue ArgumentError
-    raise Ai::Error, "One or more selected documents are not part of this project."
+    raise Ai::Error, "One or more selected planning sources are not part of this project."
   end
 
   def set_project

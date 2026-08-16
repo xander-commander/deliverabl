@@ -1,0 +1,192 @@
+require "base64"
+
+module Ai
+  class UnifiedProjectContext
+    SOURCE_ROLES = {
+      note: "newer project decision or priority context",
+      requirements_document: "intended product scope and requirements",
+      structured_work: "structured current work state; its status controls operational completion",
+      image: "supporting visual evidence only; visible UI is not automatically a requirement"
+    }.freeze
+
+    attr_reader :evidence, :document_results, :extracted_text_characters, :document_bytes
+
+    def initialize(notes:, documents:)
+      @notes = notes
+      @documents = documents
+      @evidence = []
+      @document_results = {}
+      @extracted_text_characters = 0
+      @document_bytes = documents.sum { |document| document.blob.byte_size }
+      build
+    end
+
+    def text
+      evidence.map { |source| evidence_text(source) }.join("\n\n")
+    end
+
+    def provider_input(project_context)
+      images = evidence.select { |source| source[:kind] == :image }
+      return project_context if images.empty?
+
+      [ {
+        role: "user",
+        content: [
+          *images.map { |source| image_input(source) },
+          { type: "input_text", text: project_context }
+        ]
+      } ]
+    end
+
+    def evidence_ids
+      evidence.map { |source| source[:id] }
+    end
+
+    def source_references(evidence_ids:, work_name:, state:, priority:, milestone_name:)
+      selected = evidence.index_by { |source| source[:id] }.values_at(*Array(evidence_ids)).compact
+      completed = operationally_completed?(selected, state)
+
+      selected.map do |source|
+        base = {
+          source_kind: source[:kind].to_s,
+          source_evidence_id: source[:id],
+          filename: source[:filename],
+          source_item: source[:kind] == :structured_work ? source[:item] : work_name,
+          planning_state: state,
+          planning_priority: priority,
+          completed: completed,
+          reason: reason_for(source, milestone_name)
+        }
+
+        case source[:kind]
+        when :note
+          base.merge(note_id: source[:note].id)
+        when :structured_work
+          base.merge(
+            document_id: source[:document].id,
+            row_number: source[:row_number],
+            source_issue_key: source[:source_issue_key],
+            imported_status: source[:imported_status]
+          )
+        else
+          base.merge(document_id: source[:document].id)
+        end
+      end
+    end
+
+    private
+
+    def build
+      next_id = 0
+      @notes.each do |note|
+        requirement_chunks(note.body, join_wrapped: false).each do |content|
+          next_id += 1
+          evidence << {
+            id: next_id, kind: :note, note: note,
+            filename: "Project note · #{note.created_at.to_date.iso8601}", content: content,
+            saved_at: note.created_at.iso8601
+          }
+        end
+      end
+
+      @documents.each do |document|
+        if image?(document)
+          next_id += 1
+          evidence << {
+            id: next_id, kind: :image, document: document,
+            filename: document.filename.to_s, content_type: document.blob.content_type
+          }
+          next
+        end
+
+        result = ExtractDocumentText.new(document.blob).call
+        @document_results[document.id] = result
+        @extracted_text_characters += result.text.to_s.length
+        if result.text.blank?
+          raise Error, "We couldn't read text from #{document.filename}. Try a text-based PDF or CSV instead."
+        end
+
+        if result.source_items.any?
+          result.source_items.each do |item|
+            next_id += 1
+            evidence << item.symbolize_keys.merge(
+              id: next_id, kind: :structured_work, document: document,
+              filename: document.filename.to_s
+            )
+          end
+        else
+          requirement_chunks(result.text).each_with_index do |content, index|
+            next_id += 1
+            evidence << {
+              id: next_id, kind: :requirements_document, document: document,
+              filename: document.filename.to_s, content: content, section_number: index + 1
+            }
+          end
+        end
+      end
+    end
+
+    def evidence_text(source)
+      header = "EVIDENCE #{source[:id]} | role: #{SOURCE_ROLES.fetch(source[:kind])} | kind: #{source[:kind]} | source: #{source[:filename]}"
+      case source[:kind]
+      when :note
+        "#{header} | saved: #{source[:saved_at]}\n#{source[:content]}"
+      when :structured_work
+        "#{header} | row: #{source[:row_number]} | item: #{source[:item]} | description: #{source[:description].presence || '(none)'} | imported status: #{source[:imported_status].presence || '(none)'} | completed: #{source[:completed]}"
+      when :image
+        "#{header}\nThe image is attached to this request. Use it only as supporting evidence for concepts established by other sources, or as evidence that part of an intended experience is visually represented."
+      else
+        "#{header} | requirement section: #{source[:section_number]}\n#{source[:content]}"
+      end
+    end
+
+    def requirement_chunks(text, join_wrapped: true)
+      paragraphs = text.to_s.split(/\n\s*\n+/).map(&:squish).reject(&:blank?)
+      joined = []
+      paragraphs.each do |paragraph|
+        if join_wrapped && joined.any? && !joined.last.match?(/[.!?:]\z/) && paragraph.match?(/\A[a-z]/)
+          joined[-1] = "#{joined.last} #{paragraph}"
+        else
+          joined << paragraph
+        end
+      end
+
+      chunks = joined.flat_map { |paragraph| paragraph.split(/(?<=[.!?])\s+(?=[A-Z])/i) }
+        .flat_map { |sentence| sentence.split(/\s+and\s+(?=(?:can\b|should\b|must\b|no\b|manage\b|email verification\b|subscription\b|cancellation\b|the application\b|users?\b|workspace\b))/) }
+        .map(&:squish).reject(&:blank?)
+      chunks.presence || [ text.to_s.squish ]
+    end
+
+    def image_input(source)
+      {
+        type: "input_image",
+        image_url: "data:#{source[:content_type]};base64,#{Base64.strict_encode64(source[:document].download)}",
+        detail: "high"
+      }
+    end
+
+    def image?(document)
+      Project::MATERIAL_IMAGE_TYPES.include?(document.blob.content_type)
+    end
+
+    def operationally_completed?(sources, state)
+      structured = sources.select { |source| source[:kind] == :structured_work }
+      return structured.all? { |source| ActiveModel::Type::Boolean.new.cast(source[:completed]) } if structured.any?
+
+      state.to_s == "completed"
+    end
+
+    def reason_for(source, milestone_name)
+      case source[:kind]
+      when :structured_work
+        "Structured work state retained and grouped under #{milestone_name.to_s.squish}"
+      when :requirements_document
+        "Requirement evidence grouped under #{milestone_name.to_s.squish}"
+      when :note
+        "Project decision or priority context grouped under #{milestone_name.to_s.squish}"
+      when :image
+        "Supporting visual evidence for work grouped under #{milestone_name.to_s.squish}"
+      end
+    end
+  end
+end

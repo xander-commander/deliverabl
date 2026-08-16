@@ -204,7 +204,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='saved-project-note'] [data-action='dialog#open']", text: "Delete", count: 2
     assert_select "[data-testid='saved-project-note'] [data-turbo-confirm]", count: 0
     assert_select "details[data-controller~='note-selection']" do
-      assert_select "p.text-sm.leading-6", text: /Select project notes, PDF requirements, or CSV work/
+      assert_select "p.text-sm.leading-6", text: /Select project notes, PDF requirements, CSV work, or screenshots/
       assert_select "[data-testid='milestone-source-notes'] input[name='note_ids[]'][type='checkbox'][form='milestone-proposal-form']", count: 2
       assert_select "input[data-note-selection-target='all'][type='checkbox']", count: 1
       assert_select "input.milestone-source-submit[data-note-selection-target='button'][disabled][value='Select notes to create milestones']", count: 1

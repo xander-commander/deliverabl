@@ -118,6 +118,10 @@ class Project < ApplicationRecord
     MATERIAL_DOCUMENT_TYPES.include?(attachment.blob.content_type) || attachment.filename.extension_without_delimiter.to_s.casecmp?("csv")
   end
 
+  def self.supported_planning_source?(attachment)
+    supported_document?(attachment) || MATERIAL_IMAGE_TYPES.include?(attachment.blob.content_type)
+  end
+
   def client_authorized?(user)
     user.present? && (creator == user || membership_for(user).present? || client_email.present? && client_email.casecmp?(user.email))
   end

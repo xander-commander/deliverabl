@@ -7,9 +7,10 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  CapturingClient = Struct.new(:payload, :input, :calls) do
+  CapturingClient = Struct.new(:payload, :input, :calls, :inputs) do
     def generate(input:, **)
       self.input = input
+      self.inputs = Array(inputs) + [ input ]
       self.calls += 1
       Ai::Client::Result.new(data: payload, response_id: "resp_controller_selection_test")
     end
@@ -183,11 +184,52 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :success
-    assert_includes client.input, "DOCUMENT 1"
+    assert_includes client.input, "EVIDENCE 1"
     assert_includes client.input, "follow-up.csv"
-    assert_includes client.input, "Prepare launch email | Marketing"
+    assert_includes client.input, "item: Prepare launch email"
     assert_select "input[value='Launch communications']"
     assert_equal [ document.id ], project.ai_generations.last.source_document_ids
+  end
+
+  test "uploaded image can be selected as supporting milestone planning evidence" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    project.resources.attach(
+      io: File.open(Rails.root.join("public/icon.png")), filename: "product-dashboard.png", content_type: "image/png"
+    )
+    image = project.resources.attachments.last
+
+    get project_url(project)
+    assert_response :success
+    assert_select "input[name='document_ids[]'][value='#{image.id}'][form='milestone-proposal-form']"
+    assert_select "body", text: /Ready as supporting visual evidence/
+    assert_select "body", text: /can be selected above as supporting visual evidence/
+
+    client = CapturingClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Confirm the represented product experience", "state" => "planned", "priority" => "normal", "source_evidence_ids" => [ 1 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [
+        { "name" => "Product experience", "items" => [
+          { "name" => "Confirm the represented product experience", "unified_work_item_ids" => [ 1 ] }
+        ] }
+      ],
+      "already_represented" => [],
+      "deferred_work_items" => [],
+      "unclassified_work_items" => []
+    }, nil, 0)
+
+    with_ai_client(client) do
+      post project_milestone_proposal_url(project), params: { document_ids: [ image.id ] }
+    end
+
+    assert_response :success
+    image_input = client.inputs.first.first.fetch(:content).find { |entry| entry[:type] == "input_image" }
+    assert_match(/\Adata:image\/png;base64,/, image_input.fetch(:image_url))
+    assert_select "input[value='Confirm the represented product experience']"
+    assert_select "body", text: /product-dashboard\.png.*supporting visual evidence/m
+    assert_equal [ image.id ], project.ai_generations.last.source_document_ids
   end
 
   test "project plan cannot use a document belonging to another project" do

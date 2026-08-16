@@ -125,7 +125,12 @@ module Ai
     def completed_from(references)
       return if references.empty?
 
-      references.all? { |reference| ActiveModel::Type::Boolean.new.cast(reference["completed"] || reference[:completed]) }
+      structured = references.select do |reference|
+        source = reference.with_indifferent_access
+        source[:imported_status].present? || source[:source_kind] == "structured_work"
+      end
+      relevant = structured.presence || references
+      relevant.all? { |reference| ActiveModel::Type::Boolean.new.cast(reference.with_indifferent_access[:completed]) }
     end
 
     def source_keys(item)

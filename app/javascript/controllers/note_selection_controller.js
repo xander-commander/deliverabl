@@ -32,7 +32,7 @@ export default class extends Controller {
     const sourceKinds = [...new Set(selected.map((checkbox) => checkbox.dataset.sourceKind))]
     const sourceLabel = sourceKinds.length === 1 ? sourceKinds[0] : "source"
     this.buttonTarget.value = selectedCount === 0
-      ? "Select notes or documents"
+      ? "Select notes, documents, or images"
       : `Create milestones from ${selectedCount} ${sourceLabel}${selectedCount === 1 ? "" : "s"}`
   }
 }

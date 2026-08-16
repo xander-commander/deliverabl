@@ -148,7 +148,9 @@ module Ai
 
     def item_completed?(item_data)
       references = source_references(item_data)
-      references.any? && references.all? { |reference| ActiveModel::Type::Boolean.new.cast(reference["completed"] || reference[:completed]) }
+      structured = references.select { |reference| reference["imported_status"].present? || reference["source_kind"] == "structured_work" }
+      relevant = structured.presence || references
+      relevant.any? && relevant.all? { |reference| ActiveModel::Type::Boolean.new.cast(reference["completed"]) }
     end
 
     def source_references(item_data)
@@ -158,8 +160,9 @@ module Ai
         next unless reference.respond_to?(:to_h)
 
         reference.to_h.stringify_keys.slice(
-          "document_id", "filename", "row_number", "source_issue_key", "source_item",
-          "imported_status", "completed", "reason"
+          "document_id", "note_id", "filename", "row_number", "source_issue_key", "source_item",
+          "source_kind", "source_evidence_id", "imported_status", "planning_state", "planning_priority",
+          "completed", "reason"
         )
       end
     rescue JSON::ParserError
