@@ -8,6 +8,12 @@ class Ai::ClientTest < ActiveSupport::TestCase
     end
   end
 
+  SlowHttp = Struct.new(:delay) do
+    def request(*)
+      sleep delay
+    end
+  end
+
   test "sends a capped strict structured request and instruments safe usage metrics" do
     response = Net::HTTPOK.new("1.1", "200", "OK")
     response["x-request-id"] = "req_123"
@@ -54,5 +60,33 @@ class Ai::ClientTest < ActiveSupport::TestCase
     assert_equal 321, events.first.fetch(:document_bytes)
     assert_nil events.first[:instructions]
     assert_nil events.first[:input]
+  end
+
+  test "enforces a total provider request deadline even when the connection stays active" do
+    http = SlowHttp.new(1)
+    events = []
+    subscriber = ->(event) { events << event.payload }
+
+    original_start = Net::HTTP.method(:start)
+    Net::HTTP.define_singleton_method(:start) { |*, **, &block| block.call(http) }
+    begin
+      error = assert_raises(Ai::ProviderError) do
+        ActiveSupport::Notifications.subscribed(subscriber, "request.ai") do
+          Ai::Client.new(api_key: "secret", model: "gpt-5-mini", request_timeout: 0.01).generate(
+            instructions: "instructions",
+            input: "requirements",
+            schema_name: "test_schema",
+            schema: { type: "object" },
+            feature: :milestone_completeness_audit
+          )
+        end
+      end
+    ensure
+      Net::HTTP.define_singleton_method(:start, original_start)
+    end
+
+    assert_equal "The generation service could not be reached. Please try again.", error.message
+    assert_equal false, events.sole.fetch(:success)
+    assert_operator events.sole.fetch(:elapsed_ms), :<, 1_000
   end
 end

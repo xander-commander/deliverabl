@@ -3,8 +3,16 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["button", "overlay"]
 
+  connect() {
+    this.finish = this.finish.bind(this)
+    window.addEventListener("pagehide", this.finish)
+    window.addEventListener("pageshow", this.finish)
+  }
+
   disconnect() {
-    document.body.classList.remove("overflow-hidden")
+    window.removeEventListener("pagehide", this.finish)
+    window.removeEventListener("pageshow", this.finish)
+    this.finish()
   }
 
   start(event) {
@@ -23,5 +31,19 @@ export default class extends Controller {
     })
     this.overlayTarget.hidden = false
     document.body.classList.add("overflow-hidden")
+
+    window.addEventListener("submit", () => {
+      if (event.defaultPrevented) this.finish()
+    }, { once: true })
+  }
+
+  finish() {
+    this.submitting = false
+    this.buttonTargets.forEach((button) => {
+      button.disabled = false
+      button.removeAttribute("aria-disabled")
+    })
+    if (this.hasOverlayTarget) this.overlayTarget.hidden = true
+    document.body.classList.remove("overflow-hidden")
   }
 }

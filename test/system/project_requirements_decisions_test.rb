@@ -79,8 +79,8 @@ class ProjectRequirementsDecisionsTest < ApplicationSystemTestCase
       document.querySelector("form[action*='/project_requirements/save']").addEventListener("submit", window.regenerationSubmission)
     JS
     click_button "Regenerate"
-    assert_text "Regenerating your requirements"
-    assert_button "Regenerate", disabled: true
+    assert_no_selector "[data-generation-form-target='overlay']", visible: true
+    assert_button "Regenerate", disabled: false
     assert_button "Save requirements", disabled: false
 
     submitted = JSON.parse(client.calls.second.fetch(:input)).fetch("decisions")
@@ -111,17 +111,22 @@ class ProjectRequirementsDecisionsTest < ApplicationSystemTestCase
       assert_text "4 decisions need your input"
       within decision_for(question) { choose "Guided review" }
       page.execute_script(<<~JS)
-        window.finalizationSubmission = (event) => event.preventDefault()
+        window.finalizationSubmission = (event) => {
+          const form = event.currentTarget
+          window.finalizationLoadingWasVisible = !form.querySelector("[data-generation-form-target='overlay']").hidden
+          window.finalizationButtonWasDisabled = event.submitter.disabled
+          event.preventDefault()
+        }
         document.querySelector("form[action*='/project_requirements/resolve']").addEventListener("submit", window.finalizationSubmission)
       JS
 
       click_button "Update requirements"
 
-      assert_text "Finalizing your requirements"
-      assert_button "Update requirements", disabled: true
+      assert page.evaluate_script("window.finalizationLoadingWasVisible")
+      assert page.evaluate_script("window.finalizationButtonWasDisabled")
+      assert_no_selector "[data-generation-form-target='overlay']", visible: true
+      assert_button "Update requirements", disabled: false
       assert_button "Skip and review draft", disabled: false
-      assert_selector "[role='progressbar'][aria-label='Generation in progress']"
-      assert_no_selector "[role='progressbar'][aria-valuenow]"
     end
   end
 

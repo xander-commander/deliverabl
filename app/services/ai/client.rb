@@ -1,18 +1,21 @@
 require "net/http"
 require "json"
+require "timeout"
 
 module Ai
   class Client
     ENDPOINT = URI("https://api.openai.com/v1/responses")
+    REQUEST_TIMEOUT = 120
     Result = Data.define(:data, :response_id, :request_id, :model, :usage, :elapsed_ms) do
       def initialize(data:, response_id:, request_id: nil, model: nil, usage: {}, elapsed_ms: nil)
         super
       end
     end
 
-    def initialize(api_key: ENV.fetch("OPENAI_API_KEY") { raise ConfigurationError, "Project generation is not configured yet." }, model: Rails.application.config.x.ai.model)
+    def initialize(api_key: ENV.fetch("OPENAI_API_KEY") { raise ConfigurationError, "Project generation is not configured yet." }, model: Rails.application.config.x.ai.model, request_timeout: REQUEST_TIMEOUT)
       @api_key = api_key
       @model = model
+      @request_timeout = request_timeout
     end
 
     attr_reader :model
@@ -45,8 +48,10 @@ module Ai
       payload[:max_output_tokens] = max_output_tokens if max_output_tokens
       request.body = JSON.generate(payload)
 
-      response = Net::HTTP.start(ENDPOINT.host, ENDPOINT.port, use_ssl: true, open_timeout: 10, read_timeout: 120) do |http|
-        http.request(request)
+      response = Timeout.timeout(@request_timeout) do
+        Net::HTTP.start(ENDPOINT.host, ENDPOINT.port, use_ssl: true, open_timeout: 10, read_timeout: 120) do |http|
+          http.request(request)
+        end
       end
       instrumentation[:request_id] = response["x-request-id"]
       raise ProviderError, provider_error_message(response) unless response.is_a?(Net::HTTPSuccess)
@@ -74,7 +79,7 @@ module Ai
       )
     rescue JSON::ParserError
       raise InvalidResponseError, "Deliverabl returned an invalid structured plan. Please try again."
-    rescue Net::OpenTimeout, Net::ReadTimeout, SocketError, SystemCallError
+    rescue Timeout::Error, Net::OpenTimeout, Net::ReadTimeout, SocketError, SystemCallError
       raise ProviderError, "The generation service could not be reached. Please try again."
     ensure
       instrumentation[:elapsed_ms] = elapsed_ms_since(started_at) if instrumentation
