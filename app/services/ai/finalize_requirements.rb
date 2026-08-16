@@ -1,13 +1,22 @@
 module Ai
   class FinalizeRequirements < Generation
     MAX_OUTPUT_TOKENS = 3_000
+    RESOLVED_STATE = "resolved"
+    DEFERRED_STATE = "deferred"
+    QUESTION_STOP_WORDS = Set.new(%w[
+      a an and application are as at basic be by can choice choices do does e eg
+      for from how i in is it need needed needs of on option options or product
+      project should support supported supports system systems that the their them
+      there these this to type types use used uses using what when where which who
+      why will with work works would
+    ]).freeze
 
     INSTRUCTIONS = <<~PROMPT.freeze
       You finalize an existing project requirements draft after the user responds to important unresolved decisions.
 
-      Treat each supplied answer as confirmed product scope and update the most relevant requirements, MVP scope, workflow, constraint, or completion criterion. Remove the corresponding question from Open questions. Do not broaden a concise answer into unsupported features or implementation choices.
+      Decision state is authoritative. Apply only decisions whose state is "resolved". Treat their response as confirmed product scope and update the most relevant requirements, MVP scope, workflow, constraint, or completion criterion. Remove the corresponding question from Open questions. Do not broaden a concise answer into unsupported features or implementation choices.
 
-      A response of "Decide later" is explicitly unresolved: keep its question in Open questions and do not turn any option into an assumed requirement. Preserve all unrelated draft content and uncertainty. Return the complete finalized requirements structure in the supplied schema.
+      A decision whose state is "deferred" is explicitly unresolved and has no response. Keep its question in Open questions and do not infer or select an answer. Preserve all unrelated draft content and uncertainty. Return the complete finalized requirements structure in the supplied schema.
     PROMPT
 
     def initialize(project:, user:, draft:, decisions:, responses:, client:)
@@ -30,6 +39,7 @@ module Ai
           max_output_tokens: MAX_OUTPUT_TOKENS
         )
         data = normalize_draft(result.data)
+        remove_deferred_choice_assumptions!(data)
         enforce_open_questions!(data)
         [ { document: GenerateRequirements.render_document(data), draft: data }, result ]
       end
@@ -75,7 +85,51 @@ module Ai
     end
 
     def decisions_with_responses
-      @decisions.map { |decision| decision.merge("response" => @responses.fetch(decision)) }
+      @decisions.map do |decision|
+        response = @responses.fetch(decision)
+        deferred = response == "Decide later"
+        decision.slice("id", "question").merge(
+          "state" => deferred ? DEFERRED_STATE : RESOLVED_STATE,
+          "response" => deferred ? nil : response
+        )
+      end
+    end
+
+    def remove_deferred_choice_assumptions!(data)
+      deferred_decisions = @decisions.select { |decision| @responses.fetch(decision) == "Decide later" }
+      return if deferred_decisions.empty?
+
+      array_section_keys = GenerateRequirements::SECTION_KEYS - %w[project_overview problem open_questions]
+      array_section_keys.each do |key|
+        original_items = Array(@draft[key])
+        data[key] = Array(data[key]).reject do |item|
+          next false if original_items.any? { |original| original.casecmp?(item) }
+
+          deferred_decisions.any? { |decision| deferred_choice_assumption?(item, decision) }
+        end
+      end
+
+      %w[project_overview problem].each do |key|
+        if deferred_decisions.any? { |decision| deferred_choice_assumption?(data[key], decision) }
+          data[key] = @draft[key]
+        end
+      end
+    end
+
+    def deferred_choice_assumption?(item, decision)
+      item_text = item.to_s.downcase.gsub(/[^a-z0-9]+/, " ").squish
+      item_terms = question_terms(item)
+      question_overlap = (item_terms & question_terms(decision["question"])).size
+
+      decision["choices"].any? do |choice|
+        choice_text = choice.to_s.downcase.gsub(/[^a-z0-9]+/, " ").squish
+        next true if choice_text.present? && item_text.include?(choice_text)
+
+        choice_terms = question_terms(choice)
+        shared_choice_terms = (item_terms & choice_terms).size
+        enough_choice_terms = choice_terms.one? ? shared_choice_terms == 1 : shared_choice_terms >= 2 && shared_choice_terms.fdiv(choice_terms.size) >= 0.6
+        enough_choice_terms && (question_overlap.positive? || shared_choice_terms == choice_terms.size)
+      end
     end
 
     def enforce_open_questions!(data)
@@ -83,12 +137,43 @@ module Ai
       @decisions.each do |decision|
         question = decision["question"]
         if @responses.fetch(decision) == "Decide later"
-          questions << question unless questions.any? { |item| item.casecmp?(question) }
+          questions << question unless questions.any? { |item| same_decision_question?(item, decision) }
         else
-          questions.reject! { |item| item.casecmp?(question) }
+          questions.reject! { |item| same_decision_question?(item, decision) }
         end
       end
       data["open_questions"] = questions
+    end
+
+    def same_decision_question?(open_question, decision)
+      return true if open_question.to_s.casecmp?(decision["question"])
+
+      decision_terms = question_terms("#{decision["id"]} #{decision["question"]}")
+      open_question_terms = question_terms(open_question)
+      shared_terms = decision_terms & open_question_terms
+      return false if shared_terms.size < 2
+
+      smaller_question_size = [ decision_terms.size, open_question_terms.size ].min
+      union_size = (decision_terms | open_question_terms).size
+      shared_terms.size.fdiv(smaller_question_size) >= 0.6 ||
+        (shared_terms.size >= 3 && shared_terms.size.fdiv(union_size) >= 0.35)
+    end
+
+    def question_terms(value)
+      value.to_s
+        .downcase
+        .gsub(/\((?:e\.g\.|for example|such as)[^)]*\)/, " ")
+        .scan(/[a-z0-9]+/)
+        .map { |term| normalized_question_term(term) }
+        .reject { |term| term.length < 2 || QUESTION_STOP_WORDS.include?(term) }
+        .to_set
+    end
+
+    def normalized_question_term(term)
+      return term.delete_suffix("ed") if term.length > 5 && term.end_with?("ed")
+      return term.delete_suffix("s") if term.length > 3 && term.end_with?("s") && !term.end_with?("ss")
+
+      term
     end
 
     def final_schema

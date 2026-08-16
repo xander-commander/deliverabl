@@ -88,8 +88,8 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
       assert_select "[data-generation-form-target='overlay'][role='status'][hidden]", text: /Generating your project plan/
       assert_select "[data-generation-form-target='overlay']", text: /Deliverabl is working/
       assert_select "input[type='submit'][data-generation-form-target='button']"
-      assert_select "[data-generation-form-target='progressTrack'][role='progressbar'][aria-valuenow='8']"
-      assert_select "[data-generation-form-target='progress'][style='width: 8%']"
+      assert_select "[role='progressbar'][aria-label='Generation in progress']:not([aria-valuenow])"
+      assert_select "[role='progressbar'] .animate-pulse.w-full"
     end
     assert_select "body", text: /\bAI\b/, count: 0
     assert_select "textarea[name='requirements'][maxlength='#{Ai::GenerateProjectPlan::MAX_CONTEXT_LENGTH}']"
@@ -259,7 +259,8 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     image_input = client.inputs.first.first.fetch(:content).find { |entry| entry[:type] == "input_image" }
     assert_match(/\Adata:image\/png;base64,/, image_input.fetch(:image_url))
     assert_select "input[value='Confirm the represented product experience']"
-    assert_select "body", text: /product-dashboard\.png.*supporting visual evidence/m
+    assert_select "input[type='hidden'][name$='[source_references_json]'][value*='product-dashboard.png']", count: 1
+    assert_select "p", text: /product-dashboard\.png/, count: 0
     assert_equal [ image.id ], project.ai_generations.last.source_document_ids
   end
 
@@ -386,6 +387,91 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal "Write the launch email", note.reload.body
     assert_equal "Keep this unrelated brainstorm private", unselected_note.reload.body
+  end
+
+  test "fresh sourced proposal review hides provenance and redundant new item badges" do
+    sign_in users(:one)
+    project = users(:one).projects.create!(name: "Generated requirements review", project_kind: :personal_project)
+    project.resources.attach(io: StringIO.new("pdf"), filename: "generated-requirements.pdf", content_type: "application/pdf")
+    requirements = project.resources.attachments.last
+    requirements.blob.update!(metadata: requirements.blob.metadata.merge(
+      Ai::ExtractDocumentText::CACHE_VERSION_KEY => Ai::ExtractDocumentText::CACHE_VERSION,
+      Ai::ExtractDocumentText::CACHE_TEXT_KEY => "Teams can create accounts and invite collaborators."
+    ))
+    client = CapturingClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Create team accounts", "state" => "planned", "priority" => "high", "source_evidence_ids" => [ 1 ] },
+        { "id" => 2, "name" => "Invite collaborators", "state" => "planned", "priority" => "normal", "source_evidence_ids" => [ 1 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [ { "name" => "Teams get started", "items" => [
+        { "name" => "Create team accounts", "unified_work_item_ids" => [ 1 ] },
+        { "name" => "Invite collaborators", "unified_work_item_ids" => [ 2 ] }
+      ] } ],
+      "already_represented" => [], "deferred_work_items" => [], "unclassified_work_items" => []
+    }, nil, 0)
+
+    with_ai_client(client) do
+      post project_milestone_proposal_url(project), params: { document_ids: [ requirements.id ] }
+    end
+
+    assert_response :success
+    assert_select "input[value='Create team accounts']"
+    assert_select "input[value='Invite collaborators']"
+    assert_select "[data-proposal-state-badge]", count: 0
+    assert_select "input[type='hidden'][name$='[source_references_json]'][value*='generated-requirements.pdf']", count: 2
+    assert_select "p", text: /generated-requirements\.pdf/, count: 0
+  end
+
+  test "existing roadmap review keeps meaningful mixed reconciliation states visible and applies safely" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    existing_item = milestone_items(:repository)
+    note = project.project_notes.create!(user: users(:one), body: "Keep the repository and add launch communications")
+    client = CapturingClient.new({
+      "actionable_note_items" => [
+        { "id" => 1, "note_index" => 1, "text" => existing_item.name },
+        { "id" => 2, "note_index" => 1, "text" => "Publish launch communications" }
+      ],
+      "existing_milestone_suggestions" => [ { "milestone_id" => milestones(:setup).id, "items" => [
+        { "name" => existing_item.name, "source_item_ids" => [ 1 ] }
+      ] } ],
+      "new_milestones" => [ { "name" => "Launch ready", "items" => [
+        { "name" => "Publish launch communications", "source_item_ids" => [ 2 ] }
+      ] } ],
+      "already_represented" => []
+    }, nil, 0)
+
+    with_ai_client(client) do
+      post project_milestone_proposal_url(project), params: { note_ids: [ note.id ] }
+    end
+
+    assert_response :success
+    assert_select "[data-proposal-state-badge]", count: 2
+    assert_select "[data-proposal-state-badge]", text: "Existing", count: 1
+    assert_select "[data-proposal-state-badge]", text: "New", count: 1
+    assert_select "input[type='hidden'][name$='[target_item_id]'][value='#{existing_item.id}']", count: 1
+
+    assert_difference("Milestone.count", 1) do
+      assert_difference("MilestoneItem.count", 1) do
+        post apply_project_milestone_proposal_url(project), params: {
+          proposal: {
+            existing_milestone_suggestions: { "0" => {
+              milestone_id: milestones(:setup).id,
+              milestone_name: milestones(:setup).name,
+              items: { "0" => { name: existing_item.name, operation: "Existing", target_item_id: existing_item.id,
+                target_milestone_id: milestones(:setup).id } }
+            } },
+            new_milestones: { "0" => { name: "Launch ready", operation: "New", items: {
+              "0" => { name: "Publish launch communications", operation: "New" }
+            } } }
+          }
+        }
+      end
+    end
+
+    assert_predicate existing_item.reload, :completed?
+    assert project.reload.milestones.joins(:milestone_items).exists?(milestone_items: { name: "Publish launch communications" })
   end
 
   test "saved notes proposal uses only the selected project notes and counts once" do

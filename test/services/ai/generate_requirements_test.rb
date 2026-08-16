@@ -1,11 +1,21 @@
 require "test_helper"
 
 class Ai::GenerateRequirementsTest < ActiveSupport::TestCase
-  CapturingClient = Struct.new(:payload, :instructions, :input) do
-    def generate(instructions:, input:, **)
-      self.instructions = instructions
-      self.input = input
+  CapturingClient = Struct.new(:payload, :instructions, :input, :calls) do
+    def generate(instructions:, input:, **arguments)
+      self.calls ||= []
+      calls << arguments.merge(instructions: instructions, input: input)
+      self.instructions ||= instructions
+      self.input ||= input
       Ai::Client::Result.new(data: payload, response_id: "resp_requirements_service")
+    end
+  end
+
+  SequenceClient = Struct.new(:payloads, :calls) do
+    def generate(**arguments)
+      self.calls ||= []
+      calls << arguments
+      Ai::Client::Result.new(data: payloads.fetch(calls.length - 1), response_id: "resp_requirements_#{calls.length}")
     end
   end
 
@@ -55,17 +65,71 @@ class Ai::GenerateRequirementsTest < ActiveSupport::TestCase
     assert_match(/application always adds it/, client.instructions)
   end
 
-  test "finalization confirms answered scope and preserves deferred open questions" do
+  test "asks the provider to identify material decisions when a fresh draft has unresolved questions but no decisions" do
     project = projects(:public_website)
     draft = Ai::GenerateRequirements::SECTION_KEYS.index_with { |key| key.in?(%w[project_overview problem]) ? "SignalNest" : [] }
-    draft["open_questions"] = [ "How should themes work in the MVP?", "Should mentions send email notifications?" ]
+    draft["open_questions"] = [
+      "What billing model and payment methods should the MVP support?",
+      "How should tags and themes work?",
+      "Are there future privacy or compliance considerations?"
+    ]
+    draft["decisions"] = []
+    extracted = {
+      "decisions" => [
+        {
+          "id" => "billing_model",
+          "question" => "Which billing model should the MVP use?",
+          "response_type" => "multiple_choice",
+          "choices" => [ "Subscription-based payments", "One-time payments" ]
+        },
+        {
+          "id" => "theme_workflow",
+          "question" => "How should themes be created in the MVP?",
+          "response_type" => "multiple_choice",
+          "choices" => [ "Manual only", "AI suggested", "Both" ]
+        }
+      ]
+    }
+    client = SequenceClient.new([ draft, extracted ])
+
+    result = Ai::GenerateRequirements.new(
+      project: project,
+      user: users(:one),
+      answers: signal_nest_answers,
+      client: client
+    ).call
+
+    assert_equal %w[billing_model theme_workflow], result[:decisions].pluck("id")
+    assert_equal 2, client.calls.size
+    assert_equal Ai::GenerateRequirements::DECISIONS_SCHEMA, client.calls.second.fetch(:schema)
+    assert_match(/Do not turn every Open question into a decision/, client.calls.second.fetch(:instructions))
+    assert_includes client.calls.second.fetch(:input), "Are there future privacy or compliance considerations?"
+    assert_includes result[:document], "Which billing model should the MVP use?"
+    assert_includes result[:document], "Are there future privacy or compliance considerations?"
+  end
+
+  test "finalization removes answered decision questions by meaning and preserves unresolved and unrelated questions" do
+    project = projects(:public_website)
+    draft = Ai::GenerateRequirements::SECTION_KEYS.index_with { |key| key.in?(%w[project_overview problem]) ? "SignalNest" : [] }
+    billing_question = "What payment methods and billing models should the basic billing support (e.g., subscription, pay-as-you-go)?"
+    draft["open_questions"] = [
+      billing_question,
+      "Should mentions send email notifications?",
+      "How long should feedback be retained?",
+      "Should the basic billing system support refunds?"
+    ]
     decisions = [
-      { "id" => "themes", "question" => "How should themes work in the MVP?", "response_type" => "multiple_choice", "choices" => [ "Manual only", "AI suggested", "Both" ] },
-      { "id" => "mention_notifications", "question" => "Should mentions send email notifications?", "response_type" => "multiple_choice", "choices" => [ "In-app only", "In-app + email" ] }
+      { "id" => "billing_model", "question" => "What billing model should the basic billing system support?", "response_type" => "multiple_choice", "choices" => [ "Subscription-based payments", "Pay as you go" ] },
+      { "id" => "mention_notifications", "question" => "Should mentions send email notifications?", "response_type" => "multiple_choice", "choices" => [ "In-app only", "In-app + email" ] },
+      { "id" => "retention", "question" => "How long should feedback be retained?", "response_type" => "free_text", "choices" => [] }
     ]
     payload = draft.deep_dup
-    payload["mvp_must_haves"] = [ "Users manually create and organize themes" ]
-    payload["open_questions"] = [] # Exercise the server-side deferred-question guard.
+    payload["core_requirements"] = [ "The basic billing system supports subscription-based payments" ]
+    payload["open_questions"] = [
+      billing_question,
+      "Should email notifications be sent when teammates are mentioned?",
+      "Should the basic billing system support refunds?"
+    ]
     client = CapturingClient.new(payload)
 
     result = Ai::FinalizeRequirements.new(
@@ -73,15 +137,139 @@ class Ai::GenerateRequirementsTest < ActiveSupport::TestCase
       user: users(:one),
       draft: draft,
       decisions: decisions,
-      responses: { "themes" => "Manual only", "mention_notifications" => "Decide later" },
+      responses: { "billing_model" => "Subscription-based payments", "mention_notifications" => "Decide later" },
       client: client
     ).call
 
-    assert_includes result[:document], "Users manually create and organize themes"
-    assert_not_includes result[:document], "How should themes work in the MVP?"
-    assert_includes result[:document], "Should mentions send email notifications?"
-    assert_includes client.input, '"response": "Manual only"'
-    assert_includes client.input, '"response": "Decide later"'
+    assert_includes result[:document], "The basic billing system supports subscription-based payments"
+    assert_not_includes result[:document], billing_question
+    assert_includes result[:document], "Should email notifications be sent when teammates are mentioned?"
+    assert_not_includes result[:document], "Should mentions send email notifications?"
+    assert_includes result[:document], "How long should feedback be retained?"
+    assert_includes result[:document], "Should the basic billing system support refunds?"
+    assert_includes client.input, '"response": "Subscription-based payments"'
+    assert_includes client.input, '"state": "deferred"'
+    assert_includes client.input, '"response": null'
     assert_match(/explicitly unresolved/, client.instructions)
+  end
+
+  test "first and later multiple choice options are incorporated exactly" do
+    project = projects(:public_website)
+    question = "Which review workflow should be used?"
+    decision = { "id" => "review_workflow", "question" => question, "response_type" => "multiple_choice", "choices" => [ "Guided review", "Self-service review", "Assisted review" ] }
+
+    [ "Guided review", "Assisted review" ].each do |selected_option|
+      draft = requirements_draft_with(question)
+      payload = draft.deep_dup
+      payload["core_requirements"] = [ "The workflow uses #{selected_option}" ]
+      payload["open_questions"] = []
+      client = CapturingClient.new(payload)
+
+      result = Ai::FinalizeRequirements.new(
+        project: project,
+        user: users(:one),
+        draft: draft,
+        decisions: [ decision ],
+        responses: { "review_workflow" => selected_option },
+        client: client
+      ).call
+
+      assert_includes result[:document], "The workflow uses #{selected_option}"
+      assert_not_includes result[:document], question
+      assert_includes client.input, '"state": "resolved"'
+      assert_includes client.input, %("response": "#{selected_option}")
+    end
+  end
+
+  test "explicitly deferred and unanswered decisions cannot incorporate a substantive option" do
+    project = projects(:public_website)
+    question = "Which access model should collaborators use?"
+    decision = { "id" => "access_model", "question" => question, "response_type" => "multiple_choice", "choices" => [ "Read only", "Can edit", "Full access" ] }
+
+    [ { "access_model" => "Decide later" }, {} ].each do |responses|
+      draft = requirements_draft_with(question)
+      payload = draft.deep_dup
+      payload["core_requirements"] = [ "Collaborators have read-only access" ]
+      payload["key_workflows"] = [ "A read-only collaborator reviews the work" ]
+      payload["mvp_must_haves"] = [ "Read-only collaborator permissions" ]
+      payload["completion_criteria"] = [ "Read-only access works for collaborators" ]
+      payload["open_questions"] = []
+      client = CapturingClient.new(payload)
+
+      result = Ai::FinalizeRequirements.new(
+        project: project,
+        user: users(:one),
+        draft: draft,
+        decisions: [ decision ],
+        responses: responses,
+        client: client
+      ).call
+
+      assert_includes result[:document], question
+      assert_not_includes result[:document], "read-only"
+      assert_not_includes result[:document], "Read-only"
+      assert_includes client.input, '"state": "deferred"'
+      assert_includes client.input, '"response": null'
+      assert_not_includes client.input, '"choices"'
+    end
+  end
+
+  test "resolved and deferred decisions finalize independently" do
+    project = projects(:public_website)
+    payment_question = "Which payment method should checkout accept?"
+    access_question = "Which access model should collaborators use?"
+    decisions = [
+      { "id" => "payment_method", "question" => payment_question, "response_type" => "multiple_choice", "choices" => [ "Cards", "Bank transfer" ] },
+      { "id" => "access_model", "question" => access_question, "response_type" => "multiple_choice", "choices" => [ "Read only", "Can edit" ] }
+    ]
+    draft = requirements_draft_with(payment_question, access_question)
+    payload = draft.deep_dup
+    payload["core_requirements"] = [ "Checkout accepts cards", "Collaborators have read-only access" ]
+    payload["open_questions"] = []
+    client = CapturingClient.new(payload)
+
+    result = Ai::FinalizeRequirements.new(
+      project: project,
+      user: users(:one),
+      draft: draft,
+      decisions: decisions,
+      responses: { "payment_method" => "Cards", "access_model" => "Decide later" },
+      client: client
+    ).call
+
+    assert_includes result[:document], "Checkout accepts cards"
+    assert_not_includes result[:document], payment_question
+    assert_includes result[:document], access_question
+    assert_not_includes result[:document], "read-only"
+    submitted_decisions = JSON.parse(client.input).fetch("decisions")
+    assert_equal({ "id" => "payment_method", "question" => payment_question, "state" => "resolved", "response" => "Cards" }, submitted_decisions.first)
+    assert_equal({ "id" => "access_model", "question" => access_question, "state" => "deferred", "response" => nil }, submitted_decisions.second)
+  end
+
+  private
+
+  def requirements_draft_with(*open_questions)
+    Ai::GenerateRequirements::SECTION_KEYS.index_with do |key|
+      if key.in?(%w[project_overview problem])
+        "Confirmed existing scope"
+      elsif key == "open_questions"
+        open_questions
+      else
+        []
+      end
+    end
+  end
+
+  def signal_nest_answers
+    {
+      building: "A simple app called SignalNest for keeping track of customer feedback and figuring out what people are asking for.",
+      audience: "Mostly founders and small product teams. People who are getting a decent amount of customer feedback but don’t need some huge complicated system.",
+      problem: "Feedback ends up everywhere — emails, calls, notes, support messages, whatever. After a while you forget who asked for what and it’s hard to tell what customers actually care about.",
+      capabilities: "Add feedback, connect it to customers, organize it with tags and themes, search through it, and see what keeps coming up. I also want teammates to be able to comment and work together on it.",
+      mvp: "Yes",
+      first_version: "People need to be able to sign up, create a workspace, invite teammates, add and organize feedback, keep track of customers, search and filter things, comment and mention teammates, and see the main themes in their feedback. We’ll also need basic billing so people can actually pay for it.",
+      later: "Dark mode, bulk actions, advanced analytics, fancy dashboards, lots of integrations, enterprise stuff, and anything else that isn’t really necessary to make the core product useful.",
+      additional_context: "I want it to feel really simple and polished. More like a focused modern SaaS than a big enterprise tool. I’d rather have fewer features that work really well than try to do everything."
+    }
   end
 end

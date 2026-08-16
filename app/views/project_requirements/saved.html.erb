@@ -7,7 +7,11 @@
       <h1 class="mt-3 text-3xl font-black">Turn these requirements into milestones</h1>
       <p class="mt-3 leading-7 text-stone-700">Your reviewed document is now project context and appears in Project Resources.</p>
       <div class="mt-7 flex flex-col gap-3 sm:flex-row">
-        <%= button_to "Generate milestones from these requirements", project_milestone_proposal_path(@project), method: :post, params: { document_ids: [ @requirements.id ] }, class: "internal-primary-action px-5 py-3 font-black text-white", form: { data: { turbo: false } } %>
+        <%= form_with url: project_milestone_proposal_path(@project), data: { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } do |form| %>
+          <%= hidden_field_tag "document_ids[]", @requirements.id %>
+          <%= form.submit "Generate milestones from these requirements", class: "internal-primary-action px-5 py-3 font-black text-white disabled:cursor-wait disabled:opacity-70", data: { generation_form_target: "button" } %>
+          <%= render "shared/generation_loading", title: "Building your milestone plan", message: "Deliverabl is turning these requirements into a complete, outcome-oriented roadmap for you to review." %>
+        <% end %>
         <%= link_to "Back to project", friendly_project_path(@project.creator.username, @project.slug), class: "internal-secondary-action border-2 border-stone-950 bg-white px-5 py-3 text-center font-black" %>
       </div>
     </section>

@@ -16,6 +16,12 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  ErrorClient = Struct.new(:message) do
+    def generate(**)
+      raise Ai::ProviderError, message
+    end
+  end
+
   test "dedicated upload explicitly marks requirements and hides the generator card" do
     sign_in users(:one)
     project = users(:one).projects.create!(name: "Upload requirements path", project_kind: :personal_project)
@@ -72,6 +78,10 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "textarea[name='answers[building]'][required]"
     assert_select "input[name='answers[mvp]'][value='Not sure'][required]"
+    assert_select "form[data-controller='generation-form']" do
+      assert_select "input[value='Generate requirements'][data-generation-form-target='button']"
+      assert_select "[data-generation-form-target='overlay'][hidden]", text: /Generating your requirements/
+    end
 
     with_ai_client(client) do
       post project_project_requirements_url(project), params: { answers: answers }
@@ -80,7 +90,11 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", text: "Your project requirements"
     assert_select "textarea[name='document']", text: /## Project overview.*## Open questions/m
-    assert_select "button[formaction='#{project_project_requirements_path(project)}']", text: "Regenerate"
+    assert_select "form[data-controller='generation-form']" do
+      assert_select "button[formaction='#{project_project_requirements_path(project)}'][data-generation-form-target='button']", text: "Regenerate"
+      assert_select "[data-generation-form-target='overlay'][hidden]", text: /Regenerating your requirements/
+      assert_select "input[value='Save requirements']:not([data-generation-form-target])"
+    end
     assert_select "button[formaction='#{change_answers_project_project_requirements_path(project)}']", text: "Change answers"
     generation = project.ai_generations.last
     assert_predicate generation, :requirements_generation?
@@ -103,13 +117,64 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     assert project.ai_generations.find(generation.id).applied_at.present?
 
     follow_redirect!
-    assert_select "form[action='#{project_milestone_proposal_path(project)}'] input[name='document_ids[]'][value='#{attachment.id}']"
-    assert_select "button", text: "Generate milestones from these requirements"
+    assert_select "form[action='#{project_milestone_proposal_path(project)}'][data-controller='generation-form']" do
+      assert_select "input[name='document_ids[]'][value='#{attachment.id}']"
+      assert_select "input[value='Generate milestones from these requirements'][data-generation-form-target='button']"
+      assert_select "[data-generation-form-target='overlay'][hidden]", text: /Building your milestone plan/
+    end
 
     get friendly_project_url(project.creator.username, project.slug)
     assert_select "[data-testid='requirements-generator-card']", count: 0
     assert_select "[data-testid='requirements-resource-badge']", text: "Requirements"
     assert_select "input[name='document_ids[]'][value='#{attachment.id}'][form='milestone-proposal-form']"
+  end
+
+  test "failed requirements generation returns to an enabled recoverable form" do
+    sign_in users(:one)
+    project = users(:one).projects.create!(name: "Recoverable requirements generation", project_kind: :personal_project)
+
+    with_ai_client(ErrorClient.new("Generation is temporarily unavailable.")) do
+      post project_project_requirements_url(project), params: { answers: answers }
+    end
+
+    assert_response :unprocessable_content
+    assert_select "body", text: /Generation is temporarily unavailable/
+    assert_select "form[data-controller='generation-form']" do
+      assert_select "input[value='Generate requirements'][data-generation-form-target='button']:not([disabled])"
+      assert_select "[data-generation-form-target='overlay'][hidden]"
+    end
+  end
+
+  test "fresh SignalNest generation with material unresolved questions routes to decisions" do
+    sign_in users(:one)
+    project = users(:one).projects.create!(name: "SignalNest fresh flow", project_kind: :personal_project)
+    initial = requirements_payload.merge(
+      "project_overview" => "SignalNest turns scattered feedback into organized product insight.",
+      "open_questions" => [
+        "What billing model and payment methods should the MVP support?",
+        "How should tags and themes work?",
+        "What form should the theme summary take?",
+        "Are there future privacy or compliance considerations?"
+      ],
+      "decisions" => []
+    )
+    identified = {
+      "decisions" => [
+        { "id" => "billing_model", "question" => "Which billing model should the MVP use?", "response_type" => "multiple_choice", "choices" => [ "Subscription-based payments", "One-time payments" ] },
+        { "id" => "theme_workflow", "question" => "How should themes be created?", "response_type" => "multiple_choice", "choices" => [ "Manual only", "AI suggested", "Both" ] }
+      ]
+    }
+    client = SequenceClient.new([ initial, identified ])
+
+    with_ai_client(client) do
+      post project_project_requirements_url(project), params: { answers: signal_nest_answers }
+    end
+
+    assert_response :success
+    assert_select "h1", text: "2 decisions need your input"
+    assert_select "[data-testid='requirements-decision']", count: 2
+    assert_select "input[type='radio'][value='Subscription-based payments']"
+    assert_equal 2, client.calls.size
   end
 
   test "SignalNest decisions update saved requirements while deferred scope reaches milestone planning unresolved" do
@@ -126,6 +191,10 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     )
     finalized = initial.slice(*Ai::GenerateRequirements::SECTION_KEYS)
     finalized["mvp_must_haves"] = [ *finalized["mvp_must_haves"], "Users manually create and organize themes" ]
+    finalized["core_requirements"] = [ *finalized["core_requirements"], "Mentions use in-app only notifications" ]
+    finalized["key_workflows"] = [ *finalized["key_workflows"], "A teammate receives an in-app only mention" ]
+    finalized["mvp_must_haves"] << "In-app only mention notifications"
+    finalized["completion_criteria"] = [ *finalized["completion_criteria"], "In-app only mention notifications work" ]
     finalized["open_questions"] = []
     requirements_client = SequenceClient.new([ initial, finalized ])
 
@@ -135,9 +204,16 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
       assert_select "h1", text: "3 decisions need your input"
       assert_select "[data-testid='requirements-decision']", count: 3
       assert_select "input[type='radio'][value='Manual only']"
-      assert_select "input[type='radio'][value='Decide later']", count: 2
+      assert_select "input[type='radio'][name='decision_deferred[themes]'][value='1']"
+      assert_select "input[type='radio'][name='decision_deferred[mention_notifications]'][value='1']"
       assert_select "input[type='checkbox'][name='decision_deferred[retention]']"
       assert_select "button", text: "Skip and review draft"
+      assert_select "form[data-controller='generation-form']" do
+        assert_select "input[value='Update requirements'][data-generation-form-target='button']"
+        assert_select "button", text: "Skip and review draft"
+        assert_select "button[data-generation-form-target]", count: 0
+        assert_select "[data-generation-form-target='overlay'][hidden]", text: /Finalizing your requirements/
+      end
 
       draft = css_select("input[name='draft']").first["value"]
       decisions = css_select("input[name='decisions']").first["value"]
@@ -147,8 +223,8 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
         draft: draft,
         decisions: decisions,
         answers: answers,
-        decision_responses: { themes: "Manual only", mention_notifications: "Decide later" },
-        decision_deferred: { retention: "1" }
+        decision_responses: { themes: "Manual only", mention_notifications: "In-app only" },
+        decision_deferred: { mention_notifications: "1", retention: "1" }
       }
     end
 
@@ -159,6 +235,13 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes document, "How should themes work in the MVP?"
     assert_includes document, "Should mentions send email notifications?"
     assert_includes document, "How long should feedback be retained?"
+    assert_not_includes document, "in-app only"
+    assert_not_includes document, "In-app only"
+    submitted_decisions = JSON.parse(requirements_client.calls.second.fetch(:input)).fetch("decisions")
+    assert_equal "resolved", submitted_decisions.first.fetch("state")
+    assert_equal "Manual only", submitted_decisions.first.fetch("response")
+    assert_equal "deferred", submitted_decisions.second.fetch("state")
+    assert_nil submitted_decisions.second.fetch("response")
 
     final_generation = project.ai_generations.last
     post save_project_project_requirements_url(project), params: { generation_id: final_generation.id, document: document, answers: answers }
@@ -186,17 +269,26 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     ])
     client = FakeClient.new(payload, 0)
 
-    with_ai_client(client) do
-      post project_project_requirements_url(project), params: { answers: answers }
-    end
-    draft = css_select("input[name='draft']").first["value"]
-    decisions = css_select("input[name='decisions']").first["value"]
-    generation = project.ai_generations.last
+    with_forgery_protection do
+      get new_project_project_requirements_url(project)
+      questionnaire_token = css_select("form[action='#{project_project_requirements_path(project)}'] input[name='authenticity_token']").first["value"]
+      with_ai_client(client) do
+        post project_project_requirements_url(project), params: { authenticity_token: questionnaire_token, answers: answers }
+      end
+      draft = css_select("input[name='draft']").first["value"]
+      decisions = css_select("input[name='decisions']").first["value"]
+      skip_token = css_select("form[action='#{resolve_project_project_requirements_path(project)}'] input[name='authenticity_token']").first["value"]
+      generation = project.ai_generations.last
 
-    assert_no_difference("project.ai_generations.count") do
-      post skip_decisions_project_project_requirements_url(project), params: {
-        generation_id: generation.id, draft: draft, decisions: decisions, answers: answers
-      }
+      assert_no_difference("project.ai_generations.count") do
+        post skip_decisions_project_project_requirements_url(project), params: {
+          authenticity_token: skip_token,
+          generation_id: generation.id,
+          draft: draft,
+          decisions: decisions,
+          answers: answers
+        }
+      end
     end
 
     assert_response :success
@@ -234,11 +326,32 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     }
   end
 
+  def signal_nest_answers
+    {
+      building: "A simple app called SignalNest for keeping track of customer feedback and figuring out what people are asking for.",
+      audience: "Mostly founders and small product teams. People who are getting a decent amount of customer feedback but don’t need some huge complicated system.",
+      problem: "Feedback ends up everywhere — emails, calls, notes, support messages, whatever. After a while you forget who asked for what and it’s hard to tell what customers actually care about.",
+      capabilities: "Add feedback, connect it to customers, organize it with tags and themes, search through it, and see what keeps coming up. I also want teammates to be able to comment and work together on it.",
+      mvp: "Yes",
+      first_version: "People need to be able to sign up, create a workspace, invite teammates, add and organize feedback, keep track of customers, search and filter things, comment and mention teammates, and see the main themes in their feedback. We’ll also need basic billing so people can actually pay for it.",
+      later: "Dark mode, bulk actions, advanced analytics, fancy dashboards, lots of integrations, enterprise stuff, and anything else that isn’t really necessary to make the core product useful.",
+      additional_context: "I want it to feel really simple and polished. More like a focused modern SaaS than a big enterprise tool. I’d rather have fewer features that work really well than try to do everything."
+    }
+  end
+
   def with_ai_client(client)
     original = Rails.application.config.x.ai.client_factory
     Rails.application.config.x.ai.client_factory = ->(**) { client }
     yield
   ensure
     Rails.application.config.x.ai.client_factory = original
+  end
+
+  def with_forgery_protection
+    previous = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    yield
+  ensure
+    ActionController::Base.allow_forgery_protection = previous
   end
 end

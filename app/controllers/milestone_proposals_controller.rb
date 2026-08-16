@@ -36,7 +36,14 @@ class MilestoneProposalsController < ApplicationController
     if @proposal_kind == :additional_milestone
       Ai::GenerateAdditionalMilestone.new(project: @project, user: current_user, client: ai_client)
     else
-      Ai::GenerateMilestoneProposal.new(project: @project, user: current_user, notes: selected_notes, documents: selected_documents, client: ai_client)
+      Ai::GenerateMilestoneProposal.new(
+        project: @project,
+        user: current_user,
+        notes: selected_notes,
+        documents: selected_documents,
+        client: ai_client,
+        audit_client: Rails.application.config.x.ai.client_factory.call(feature: :milestone_completeness_audit)
+      )
     end
   end
 

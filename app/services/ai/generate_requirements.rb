@@ -33,6 +33,15 @@ module Ai
       }
     }.freeze
 
+    DECISIONS_SCHEMA = {
+      type: "object",
+      additionalProperties: false,
+      required: [ "decisions" ],
+      properties: {
+        decisions: { type: "array", items: DECISION_SCHEMA }
+      }
+    }.freeze
+
     SCHEMA = {
       type: "object",
       additionalProperties: false,
@@ -63,6 +72,14 @@ module Ai
       Also return a small, useful set of decisions for unresolved questions that could materially change requirements, MVP scope, a key workflow, or milestone planning. Do not create decisions for minor implementation details. Every decision question must also appear in Open questions. Use multiple_choice when a few distinct product choices are useful, otherwise use free_text. Supply 2–4 concise choices for multiple_choice and no choices for free_text. Do not include "Decide later" in choices; the application always adds it. Use a short stable id containing only lowercase letters, numbers, and underscores. Return no decisions when there are no material unresolved choices.
     PROMPT
 
+    DECISION_INSTRUCTIONS = <<~PROMPT.freeze
+      You identify the small, useful set of unresolved product decisions that need user input before project requirements are finalized.
+
+      Review the questionnaire and generated requirements together. Return decisions only for ambiguity that could materially change confirmed requirements, MVP scope, a key workflow, or milestone planning. Do not turn every Open question into a decision, and do not create decisions for minor implementation details, speculative future concerns, or questions that do not need to block useful planning. Do not invent ambiguity that is not grounded in the supplied questionnaire or draft.
+
+      Use multiple_choice when a few distinct product choices are useful, otherwise use free_text. Supply 2–4 concise choices for multiple_choice and no choices for free_text. Do not include "Decide later" in choices; the application always adds it. Use a short stable id containing only lowercase letters, numbers, and underscores. Return no decisions when there are no material unresolved choices.
+    PROMPT
+
     def initialize(project:, user:, answers:, client:)
       @project = project
       @user = user
@@ -82,6 +99,12 @@ module Ai
           max_output_tokens: MAX_OUTPUT_TOKENS
         )
         data = normalize_data(result.data)
+        if data["decisions"].empty? && data["open_questions"].any?
+          decision_result = identify_material_decisions(data)
+          data["decisions"] = normalize_decisions(decision_result.data["decisions"])
+          add_decisions_to_open_questions(data)
+          result = combine_results(result, decision_result)
+        end
         [ { document: self.class.render_document(data), draft: data.slice(*SECTION_KEYS), decisions: data["decisions"] }, result ]
       end
     end
@@ -104,11 +127,42 @@ module Ai
       normalized = SECTION_KEYS.index_with { |key| data[key] }
       normalized["decisions"] = normalize_decisions(data["decisions"])
       normalized["open_questions"] = Array(normalized["open_questions"])
-      normalized["decisions"].each do |decision|
-        question = decision["question"]
-        normalized["open_questions"] << question unless normalized["open_questions"].any? { |item| item.to_s.casecmp?(question) }
-      end
+      add_decisions_to_open_questions(normalized)
       normalized
+    end
+
+    def add_decisions_to_open_questions(data)
+      data["open_questions"] = Array(data["open_questions"])
+      data["decisions"].each do |decision|
+        question = decision["question"]
+        data["open_questions"] << question unless data["open_questions"].any? { |item| item.to_s.casecmp?(question) }
+      end
+    end
+
+    def identify_material_decisions(draft)
+      @client.generate(
+        instructions: DECISION_INSTRUCTIONS,
+        input: JSON.pretty_generate({ questionnaire: questionnaire_text, requirements_draft: draft.slice(*SECTION_KEYS) }),
+        schema_name: "project_requirement_decisions",
+        schema: DECISIONS_SCHEMA,
+        feature: :requirements_generation,
+        max_output_tokens: MAX_OUTPUT_TOKENS
+      )
+    end
+
+    def combine_results(first, second)
+      usage = %w[input_tokens output_tokens total_tokens].to_h do |key|
+        value = first.usage.to_h[key].to_i + second.usage.to_h[key].to_i
+        [ key, value.positive? ? value : nil ]
+      end.compact
+      Client::Result.new(
+        data: second.data,
+        response_id: second.response_id,
+        request_id: second.request_id,
+        model: second.model || first.model,
+        usage: usage,
+        elapsed_ms: first.elapsed_ms.to_i + second.elapsed_ms.to_i
+      )
     end
 
     def normalize_decisions(value)

@@ -41,6 +41,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:project_plan)
     assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:milestone_proposal)
     assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:additional_milestone)
+    assert_equal Rails.application.config.x.ai.model, Rails.application.config.x.ai.model_for.call(:milestone_completeness_audit)
   end
 
   test "project plan generation records a successful project-scoped use" do
@@ -206,10 +207,18 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_equal [ note.id ], project.ai_generations.last.source_note_ids
 
     assert_match(/Build unified_work_items before creating milestones/, client.instructions)
+    assert_match(/path from the project's current state to the project described/, client.instructions)
+    assert_match(/Decompose a broad requirement into the independently completable outcome-level capabilities/, client.instructions)
+    assert_match(/One broad evidence section may therefore support several unified items/, client.instructions)
+    assert_match(/Infer necessary outcome-level work strongly implied by confirmed context/, client.instructions)
+    assert_match(/Reconcile the same requirement repeated across goals, workflows, must-haves, and completion criteria/, client.instructions)
+    assert_match(/related but independently completable outcomes/, client.instructions)
+    assert_match(/substantial project may naturally require twenty, thirty, or more meaningful items/, client.instructions)
+    assert_match(/genuinely simple project should remain small/, client.instructions)
     assert_match(/Structured CSV current state controls operational facts/, client.instructions)
     assert_match(/Project notes may contain newer decisions, deferments, priority changes/, client.instructions)
     assert_match(/Images are supporting visual evidence/, client.instructions)
-    assert_match(/approximately 5–7 meaningful outcome-oriented milestones/, client.instructions)
+    assert_match(/roughly 5–8 milestones.*guidance rather than a hard constraint/, client.instructions)
     assert_match(/derive an execution narrative from the project's current completion state/, client.instructions)
     assert_match(/Each milestone must describe a product or customer outcome/, client.instructions)
     assert_match(/earliest milestone containing unfinished work is the current focus/, client.instructions)
@@ -219,6 +228,9 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_match(/exact supplied milestone ID and milestone item ID/, client.instructions)
     assert_match(/milestone titles between 1 and 120 characters/, client.instructions)
     assert_match(/milestone items between 1 and 160 characters/, client.instructions)
+    assert_match(/whether completing every milestone item.*would reasonably realize the project/m, client.instructions)
+    assert_match(/Roadmap size must follow meaningful work, not a target count/, client.instructions)
+    assert_match(/schema changes, endpoints, components, style edits, or particular unit tests/, client.instructions)
 
     existing_schema = client.schema.dig(:properties, :existing_milestone_suggestions, :items)
     new_schema = client.schema.dig(:properties, :new_milestones, :items)
@@ -273,30 +285,44 @@ class Ai::GenerationTest < ActiveSupport::TestCase
       end,
       "already_represented" => []
     }
-    client = SequenceClient.new([ first_payload, second_payload ])
+    audit_payload = { "unified_work_items" => first_payload["unified_work_items"], "completeness_checks" => [] }
+    client = SequenceClient.new([ first_payload, audit_payload, second_payload ])
 
     proposal = Ai::GenerateMilestoneProposal.new(
       project: project, user: users(:one), notes: [], documents: [ csv ], client: client
     ).call
 
-    assert_equal 2, client.calls.length
-    synthesis = client.calls.second
+    assert_equal 3, client.calls.length
+    audit = client.calls.second
+    synthesis = client.calls.third
+    assert_match(/completeness-audit stage/, audit.fetch(:instructions))
+    assert_match(/if all unfinished audited items were completed/, audit.fetch(:instructions))
+    assert_match(/Unresolved open questions are uncertainty, not confirmed project scope/, audit.fetch(:instructions))
+    assert_equal %w[unified_work_items completeness_checks], audit.fetch(:schema).fetch(:required)
+    assert_match(/Build completeness_checks for every confirmed requirement, workflow, and completion criterion/, audit.fetch(:instructions))
+    assert_includes audit.fetch(:input), '"source_evidence"'
     assert_match(/STAGE 1 — IDENTIFY OUTCOMES/, synthesis.fetch(:instructions))
     assert_match(/STAGE 2 — ASSIGN WORK/, synthesis.fetch(:instructions))
+    assert_match(/STAGE 3 — COMPLETENESS PASS/, synthesis.fetch(:instructions))
     assert_equal %w[outcomes already_represented], synthesis.fetch(:schema).fetch(:required)
     assert_equal 1, synthesis.dig(:schema, :properties, :outcomes, :items, :properties, :items, :items, :properties, :unified_work_item_ids, :maxItems)
     assert_includes synthesis.fetch(:input), '"state": "completed"'
+    assert_includes synthesis.fetch(:input), '"unified_work"'
     assert_not_includes synthesis.fetch(:input), "draft_roadmap"
     assert_match(/Every outcome name must be unique/, synthesis.fetch(:instructions))
+    assert_match(/preserve each audited unified work item as its own deliverable/, synthesis.fetch(:instructions))
+    assert_match(/never combine multiple audited IDs into one checkbox/, synthesis.fetch(:instructions))
+    assert_match(/Stay between high-level strategy and issue-tracker tickets/, synthesis.fetch(:instructions))
+    assert_match(/would the project described by the unified work reasonably be realized/, synthesis.fetch(:instructions))
     assert_equal [ "Complete subscription and billing management", "Pass launch readiness gates" ], proposal[:new_milestones].last(2).pluck(:name)
     assert_equal 1, proposal[:new_milestones].first[:items].count { |item| item[:completed] }
     assert_equal "Authentication", proposal[:new_milestones].first[:items].first[:name]
     generation = project.ai_generations.last
-    assert_equal "resp_2", generation.provider_response_id
-    assert_equal 20, generation.input_tokens
-    assert_equal 10, generation.output_tokens
-    assert_equal 30, generation.total_tokens
-    assert_equal 40, generation.openai_elapsed_ms
+    assert_equal "resp_3", generation.provider_response_id
+    assert_equal 30, generation.input_tokens
+    assert_equal 15, generation.output_tokens
+    assert_equal 45, generation.total_tokens
+    assert_equal 60, generation.openai_elapsed_ms
   end
 
   test "multisource proposal unifies PDF CSV note and image evidence before roadmap synthesis" do

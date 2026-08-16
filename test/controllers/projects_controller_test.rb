@@ -241,6 +241,9 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
       assert_select "[data-testid='milestone-source-notes'] input[name='note_ids[]'][type='checkbox'][form='milestone-proposal-form']", count: 2
       assert_select "input[data-note-selection-target='all'][type='checkbox']", count: 1
       assert_select "input.milestone-source-submit[data-note-selection-target='button'][disabled][value='Select notes to create milestones']", count: 1
+      assert_select "form#milestone-proposal-form[data-controller='generation-form']" do
+        assert_select "[data-generation-form-target='overlay'][hidden]", text: /Turning sources into milestones/
+      end
     end
     assert_operator response.body.index("project_note_body"), :<, response.body.index("saved-project-notes")
   end

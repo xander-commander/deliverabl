@@ -45,7 +45,7 @@ module Ai
       payload[:max_output_tokens] = max_output_tokens if max_output_tokens
       request.body = JSON.generate(payload)
 
-      response = Net::HTTP.start(ENDPOINT.host, ENDPOINT.port, use_ssl: true, open_timeout: 10, read_timeout: 60) do |http|
+      response = Net::HTTP.start(ENDPOINT.host, ENDPOINT.port, use_ssl: true, open_timeout: 10, read_timeout: 120) do |http|
         http.request(request)
       end
       instrumentation[:request_id] = response["x-request-id"]
