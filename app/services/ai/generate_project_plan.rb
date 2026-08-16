@@ -67,7 +67,7 @@ module Ai
       @user = user
       @requirements = requirements.to_s.strip
       @documents = Array(documents.presence || document).compact
-      @client = client || Client.new(model: Rails.application.config.x.ai.project_plan_model)
+      @client = client || Client.new
     end
 
     def call
@@ -137,7 +137,7 @@ module Ai
             *images.map { |source| {
               type: "input_image",
               image_url: "data:#{source.blob.content_type};base64,#{Base64.strict_encode64(source.download)}",
-              detail: "high"
+              detail: "low"
             } },
             *unextracted.map { |selected_document| {
               type: "input_file",

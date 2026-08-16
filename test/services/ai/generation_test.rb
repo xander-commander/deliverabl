@@ -35,21 +35,16 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     end
   end
 
-  test "all important planning flows use centrally configured GPT-5.6 with proportional reasoning" do
-    assert_equal ENV.fetch("OPENAI_MODEL", "gpt-5.6"), Rails.application.config.x.ai.model
-    assert_equal ENV.fetch("OPENAI_PROJECT_PLAN_MODEL", Rails.application.config.x.ai.model), Rails.application.config.x.ai.project_plan_model
-    assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:project_plan)
-    assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:milestone_proposal)
-    assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:additional_milestone)
-    assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:milestone_work_audit)
-    assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:milestone_roadmap_synthesis)
-    assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:requirements_generation)
-    assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:requirements_material_decisions)
-    assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:requirements_finalization)
-    assert_equal "high", Rails.application.config.x.ai.reasoning_effort_for.call(:project_plan)
-    assert_equal "high", Rails.application.config.x.ai.reasoning_effort_for.call(:milestone_roadmap_synthesis)
-    assert_equal "high", Rails.application.config.x.ai.reasoning_effort_for.call(:requirements_generation)
-    assert_equal "medium", Rails.application.config.x.ai.reasoning_effort_for.call(:additional_milestone)
+  test "all substantive AI generation uses the centralized Terra Low baseline" do
+    assert_equal ENV.fetch("OPENAI_MODEL", "gpt-5.6-terra"), Rails.application.config.x.ai.model
+    assert_equal ENV.fetch("OPENAI_REASONING_EFFORT", "low"), Rails.application.config.x.ai.reasoning_effort
+
+    client = Rails.application.config.x.ai.client_factory.call
+    assert_equal Rails.application.config.x.ai.model, client.model
+    assert_equal Rails.application.config.x.ai.reasoning_effort, client.send(:reasoning_effort_for)
+    assert_nil Rails.application.config.x.ai.project_plan_model
+    assert_nil Rails.application.config.x.ai.model_for
+    assert_nil Rails.application.config.x.ai.reasoning_effort_for
   end
 
   test "project plan generation records a successful project-scoped use" do
@@ -109,7 +104,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     image_input, text_input = client.input.first.fetch(:content)
     assert_equal "input_image", image_input.fetch(:type)
     assert_match(/\Adata:image\/png;base64,/, image_input.fetch(:image_url))
-    assert_equal "high", image_input.fetch(:detail)
+    assert_equal "low", image_input.fetch(:detail)
     assert_equal "input_text", text_input.fetch(:type)
     assert_match(/Images are visual planning sources/, client.instructions)
   end
@@ -253,8 +248,8 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_equal Ai::GenerateMilestoneProposal::MAX_OUTPUT_TOKENS, client.max_output_tokens
   end
 
-  test "milestone proposal designs outcomes in a separate synthesis pass before assigning work" do
-    project = users(:one).projects.create!(name: "Two-stage roadmap", project_kind: :personal_project)
+  test "milestone proposal audits and synthesizes the roadmap in one model call" do
+    project = users(:one).projects.create!(name: "Single-call roadmap", project_kind: :personal_project)
     project.resources.attach(
       io: StringIO.new(<<~CSV), filename: "work.csv", content_type: "text/csv"
         Summary,Status
@@ -267,7 +262,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
       CSV
     )
     csv = project.resources.attachments.last
-    first_payload = {
+    payload = {
       "unified_work_items" => [
         { "id" => 1, "name" => "Authentication", "state" => "completed", "priority" => "high", "source_evidence_ids" => [ 1 ] },
         { "id" => 2, "name" => "Capture feedback", "state" => "in_progress", "priority" => "high", "source_evidence_ids" => [ 2 ] },
@@ -278,62 +273,36 @@ class Ai::GenerationTest < ActiveSupport::TestCase
       ],
       "existing_milestone_suggestions" => [],
       "new_milestones" => [
-        { "name" => "Draft work", "items" => (1..6).map { |id| { "name" => "Work #{id}", "unified_work_item_ids" => [ id ] } } }
+        { "name" => "Account access works", "items" => [ { "name" => "Authentication", "unified_work_item_ids" => [ 1 ] } ] },
+        { "name" => "Feedback becomes actionable", "items" => (2..4).map { |id| { "name" => [ "Capture feedback", "Insights dashboard", "Team comments" ][id - 2], "unified_work_item_ids" => [ id ] } } },
+        { "name" => "Customers can subscribe", "items" => [ { "name" => "Subscription checkout", "unified_work_item_ids" => [ 5 ] } ] },
+        { "name" => "MVP passes launch gates", "items" => [ { "name" => "Automated launch tests", "unified_work_item_ids" => [ 6 ] } ] }
       ],
       "already_represented" => [], "deferred_work_items" => [], "unclassified_work_items" => []
     }
-    second_payload = {
-      "outcomes" => [
-        [ "Account access works", "Users can securely access the product.", 1 ],
-        [ "Feedback workflow works", "Users can capture feedback.", 2 ],
-        [ "Feedback becomes actionable", "Teams can understand feedback patterns.", 3 ],
-        [ "Teams collaborate on feedback", "Teams can discuss feedback together.", 4 ],
-        [ "MVP passes launch gates", "The product meets its final launch criteria.", 6 ],
-        [ "Customers can subscribe", "Customers can purchase the required plan.", 5 ]
-      ].map do |name, outcome, id|
-        { "name" => name, "outcome" => outcome, "existing_milestone_id" => nil,
-          "items" => [ { "name" => id == 1 ? "Authentication and deferred bulk tagging" : first_payload["unified_work_items"][id - 1]["name"], "unified_work_item_ids" => [ id ] } ] }
-      end,
-      "already_represented" => []
-    }
-    audit_payload = { "unified_work_items" => first_payload["unified_work_items"], "completeness_checks" => [] }
-    client = SequenceClient.new([ first_payload, audit_payload, second_payload ])
+    client = SequenceClient.new([ payload ])
 
     proposal = Ai::GenerateMilestoneProposal.new(
       project: project, user: users(:one), notes: [], documents: [ csv ], client: client
     ).call
 
-    assert_equal 3, client.calls.length
-    audit = client.calls.second
-    synthesis = client.calls.third
-    assert_match(/completeness-audit stage/, audit.fetch(:instructions))
-    assert_match(/if all unfinished audited items were completed/, audit.fetch(:instructions))
-    assert_match(/Unresolved open questions are uncertainty, not confirmed project scope/, audit.fetch(:instructions))
-    assert_equal %w[unified_work_items completeness_checks], audit.fetch(:schema).fetch(:required)
-    assert_match(/Build completeness_checks for every confirmed outcome, workflow, and completion criterion/, audit.fetch(:instructions))
-    assert_includes audit.fetch(:input), '"source_evidence"'
-    assert_match(/STAGE 1 — IDENTIFY OUTCOMES/, synthesis.fetch(:instructions))
-    assert_match(/STAGE 2 — ASSIGN WORK/, synthesis.fetch(:instructions))
-    assert_match(/STAGE 3 — COMPLETENESS PASS/, synthesis.fetch(:instructions))
-    assert_equal %w[outcomes already_represented], synthesis.fetch(:schema).fetch(:required)
-    assert_equal 1, synthesis.dig(:schema, :properties, :outcomes, :items, :properties, :items, :items, :properties, :unified_work_item_ids, :maxItems)
-    assert_includes synthesis.fetch(:input), '"state": "completed"'
-    assert_includes synthesis.fetch(:input), '"unified_work"'
-    assert_not_includes synthesis.fetch(:input), "draft_roadmap"
-    assert_match(/Every outcome name must be unique/, synthesis.fetch(:instructions))
-    assert_match(/preserve each audited unified work item as its own deliverable/, synthesis.fetch(:instructions))
-    assert_match(/never combine multiple audited IDs into one checkbox/, synthesis.fetch(:instructions))
-    assert_match(/Stay between high-level strategy and issue-tracker tickets/, synthesis.fetch(:instructions))
-    assert_match(/would the project described by the unified work reasonably be realized/, synthesis.fetch(:instructions))
+    assert_equal 1, client.calls.length
+    request = client.calls.sole
+    assert_match(/complete analysis, audit, and roadmap synthesis within this single response/, request.fetch(:instructions))
+    assert_match(/Perform an atomicity scan before grouping the roadmap/, request.fetch(:instructions))
+    assert_match(/Identify the meaningful product or project outcomes before assigning unified work/, request.fetch(:instructions))
+    assert_match(/perform a private completeness pass/, request.fetch(:instructions))
+    assert_match(/would reasonably realize the project described/, request.fetch(:instructions))
+    assert_equal Ai::GenerateMilestoneProposal::SCHEMA, request.fetch(:schema)
     assert_equal [ "Complete subscription and billing management", "Pass launch readiness gates" ], proposal[:new_milestones].last(2).pluck(:name)
     assert_equal 1, proposal[:new_milestones].first[:items].count { |item| item[:completed] }
     assert_equal "Authentication", proposal[:new_milestones].first[:items].first[:name]
     generation = project.ai_generations.last
-    assert_equal "resp_3", generation.provider_response_id
-    assert_equal 30, generation.input_tokens
-    assert_equal 15, generation.output_tokens
-    assert_equal 45, generation.total_tokens
-    assert_equal 60, generation.openai_elapsed_ms
+    assert_equal "resp_1", generation.provider_response_id
+    assert_equal 10, generation.input_tokens
+    assert_equal 5, generation.output_tokens
+    assert_equal 15, generation.total_tokens
+    assert_equal 20, generation.openai_elapsed_ms
   end
 
   test "multisource proposal unifies PDF CSV note and image evidence before roadmap synthesis" do
@@ -1017,6 +986,23 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_equal [ 1, 2, 3 ], context.evidence_ids
     assert_includes context.text, "requirement section: 3"
     assert_includes context.text, "Core workflows need automated tests."
+  end
+
+  test "large requirements documents use bounded deterministic evidence groups" do
+    project = users(:one).projects.create!(name: "Bounded requirement evidence", project_kind: :personal_project)
+    project.resources.attach(io: StringIO.new("pdf"), filename: "requirements.pdf", content_type: "application/pdf")
+    pdf = project.resources.attachments.last
+    requirements = 48.times.map { |index| "Requirement #{index + 1} must produce a distinct observable outcome." }.join("\n\n")
+    pdf.blob.update!(metadata: pdf.blob.metadata.merge(
+      Ai::ExtractDocumentText::CACHE_VERSION_KEY => Ai::ExtractDocumentText::CACHE_VERSION,
+      Ai::ExtractDocumentText::CACHE_TEXT_KEY => requirements
+    ))
+
+    context = Ai::UnifiedProjectContext.new(notes: [], documents: [ pdf ])
+
+    assert_operator context.evidence.size, :<=, Ai::UnifiedProjectContext::MAX_REQUIREMENT_EVIDENCE
+    assert_includes context.text, "Requirement 1"
+    assert_includes context.text, "Requirement 48"
   end
 
   test "milestone proposal recovers extracted actionable items omitted from the model's accounting" do

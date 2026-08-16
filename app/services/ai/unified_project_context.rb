@@ -9,6 +9,7 @@ module Ai
       structured_work: "structured current work state; its status controls operational completion and its hierarchy informs roadmap structure",
       image: "supporting visual evidence only; visible UI is not automatically a requirement"
     }.freeze
+    MAX_REQUIREMENT_EVIDENCE = 12
 
     attr_reader :evidence, :document_results, :extracted_text_characters, :document_bytes
 
@@ -23,7 +24,8 @@ module Ai
     end
 
     def text
-      evidence.map { |source| evidence_text(source) }.join("\n\n")
+      role_guide = SOURCE_ROLES.map { |kind, role| "#{kind}=#{role}" }.join("; ")
+      "Evidence role guide: #{role_guide}\n\n#{evidence.map { |source| evidence_text(source) }.join("\n\n")}"
     end
 
     def provider_input(project_context)
@@ -123,7 +125,7 @@ module Ai
             )
           end
         else
-          requirement_chunks(result.text).each_with_index do |content, index|
+          compact_requirement_chunks(requirement_chunks(result.text)).each_with_index do |content, index|
             next_id += 1
             evidence << {
               id: next_id, kind: Project.requirements_resource?(document) ? :requirements_document : :context_document, document: document,
@@ -135,10 +137,8 @@ module Ai
     end
 
     def evidence_text(source)
-      role = source[:kind] == :image && image_only? ?
-        "primary visual planning input; infer only concrete capabilities visible in the image" :
-        SOURCE_ROLES.fetch(source[:kind])
-      header = "EVIDENCE #{source[:id]} | role: #{role} | kind: #{source[:kind]} | source: #{source[:filename]}"
+      header = "EVIDENCE #{source[:id]} | kind: #{source[:kind]} | source: #{source[:filename]}"
+      header += " | role: primary visual planning input; infer only concrete visible capabilities" if source[:kind] == :image && image_only?
       case source[:kind]
       when :note
         "#{header} | saved: #{source[:saved_at]}\n#{source[:content]}"
@@ -150,7 +150,17 @@ module Ai
         else
           "parent: (none)"
         end
-        "#{header} | row: #{source[:row_number]} | item: #{source[:item]} | type: #{source[:item_type].presence || '(none)'} | description: #{source[:description].presence || '(none)'} | imported status: #{source[:imported_status].presence || '(none)'} | completed: #{source[:completed]} | priority: #{source[:priority].presence || '(none)'} | labels: #{Array(source[:labels]).presence&.join(', ') || '(none)'} | #{hierarchy}"
+        fields = [
+          "row: #{source[:row_number]}", "item: #{source[:item]}",
+          ("type: #{source[:item_type]}" if source[:item_type].present?),
+          ("description: #{source[:description]}" if source[:description].present?),
+          ("imported status: #{source[:imported_status]}" if source[:imported_status].present?),
+          "completed: #{source[:completed]}",
+          ("priority: #{source[:priority]}" if source[:priority].present?),
+          ("labels: #{Array(source[:labels]).join(', ')}" if Array(source[:labels]).any?),
+          hierarchy
+        ].compact
+        "#{header} | #{fields.join(' | ')}"
       when :image
         if image_only?
           "#{header}\nThe image is attached to this request. Treat visible screens, controls, states, and workflows as planning intent. Propose only work grounded in what is visibly represented; do not invent hidden systems or unrelated requirements."
@@ -179,11 +189,18 @@ module Ai
       chunks.presence || [ text.to_s.squish ]
     end
 
+    def compact_requirement_chunks(chunks)
+      return chunks if chunks.length <= MAX_REQUIREMENT_EVIDENCE
+
+      group_size = (chunks.length.to_f / MAX_REQUIREMENT_EVIDENCE).ceil
+      chunks.each_slice(group_size).map { |group| group.join(" ") }
+    end
+
     def image_input(source)
       {
         type: "input_image",
         image_url: "data:#{source[:content_type]};base64,#{Base64.strict_encode64(source[:document].download)}",
-        detail: "high"
+        detail: "low"
       }
     end
 

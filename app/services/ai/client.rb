@@ -5,7 +5,8 @@ require "timeout"
 module Ai
   class Client
     ENDPOINT = URI("https://api.openai.com/v1/responses")
-    REQUEST_TIMEOUT = 300
+    REQUEST_TIMEOUT = 30
+    PRODUCTION_REASONING_EFFORTS = %w[low medium].freeze
     Result = Data.define(:data, :response_id, :request_id, :model, :usage, :elapsed_ms) do
       def initialize(data:, response_id:, request_id: nil, model: nil, usage: {}, elapsed_ms: nil)
         super
@@ -46,7 +47,7 @@ module Ai
           }
         }
       }
-      reasoning_effort = reasoning_effort_for(feature)
+      reasoning_effort = reasoning_effort_for
       payload[:reasoning] = { effort: reasoning_effort } if reasoning_effort
       payload[:max_output_tokens] = max_output_tokens if max_output_tokens
       request.body = JSON.generate(payload)
@@ -68,6 +69,7 @@ module Ai
         model: payload["model"].presence || model,
         input_tokens: usage["input_tokens"],
         output_tokens: usage["output_tokens"],
+        reasoning_tokens: usage.dig("output_tokens_details", "reasoning_tokens"),
         total_tokens: usage["total_tokens"]
       )
       raise ProviderError, incomplete_response_message(payload) if payload["status"] == "incomplete"
@@ -87,7 +89,10 @@ module Ai
       )
     rescue JSON::ParserError
       raise InvalidResponseError, "Deliverabl returned an invalid structured plan. Please try again."
-    rescue Timeout::Error, Net::OpenTimeout, Net::ReadTimeout, SocketError, SystemCallError
+    rescue Timeout::Error, Net::OpenTimeout, Net::ReadTimeout
+      instrumentation[:failure_reason] = "performance_timeout" if instrumentation
+      raise PerformanceError, "AI generation exceeded the 30-second production limit. Please try again."
+    rescue SocketError, SystemCallError
       raise ProviderError, "The generation service could not be reached. Please try again."
     ensure
       instrumentation[:elapsed_ms] = elapsed_ms_since(started_at) if instrumentation
@@ -96,14 +101,14 @@ module Ai
 
     private
 
-    def reasoning_effort_for(feature)
+    def reasoning_effort_for
       return unless reasoning_model?
-      return @reasoning_effort if @reasoning_effort
+      effort = @reasoning_effort.presence || Rails.application.config.x.ai.reasoning_effort.presence || "low"
+      unless effort.in?(PRODUCTION_REASONING_EFFORTS)
+        raise ConfigurationError, "AI reasoning effort must be low or medium."
+      end
 
-      resolver = Rails.application.config.x.ai.reasoning_effort_for
-      return resolver.call(feature) if resolver.respond_to?(:call)
-
-      feature == :additional_milestone ? "medium" : "high"
+      effort
     end
 
     def reasoning_model?

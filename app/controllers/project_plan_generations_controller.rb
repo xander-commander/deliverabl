@@ -21,7 +21,7 @@ class ProjectPlanGenerationsController < ApplicationController
   private
 
   def ai_client
-    Rails.application.config.x.ai.client_factory.call(feature: :project_plan)
+    Rails.application.config.x.ai.client_factory.call
   end
 
   def project_params

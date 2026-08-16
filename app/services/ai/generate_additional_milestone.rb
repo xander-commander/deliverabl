@@ -48,7 +48,7 @@ module Ai
     def initialize(project:, user:, client: nil)
       @project = project
       @user = user
-      @client = client || Client.new(model: Rails.application.config.x.ai.project_plan_model)
+      @client = client || Client.new
     end
 
     def call

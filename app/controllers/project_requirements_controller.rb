@@ -111,7 +111,7 @@ class ProjectRequirementsController < ApplicationController
   end
 
   def ai_client
-    Rails.application.config.x.ai.client_factory.call(feature: :requirements_generation)
+    Rails.application.config.x.ai.client_factory.call
   end
 
   def answers_from_params

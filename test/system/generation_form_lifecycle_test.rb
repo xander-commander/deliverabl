@@ -14,6 +14,12 @@ class GenerationFormLifecycleTest < ApplicationSystemTestCase
     end
   end
 
+  TimeoutClient = Data.define(:message) do
+    def generate(**)
+      raise Ai::PerformanceError, message
+    end
+  end
+
   class CountingFailingClient
     attr_reader :calls
 
@@ -138,6 +144,28 @@ class GenerationFormLifecycleTest < ApplicationSystemTestCase
       assert_no_selector "[data-generation-form-target='overlay']", visible: true
       assert_button "Generate requirements", disabled: false
       assert_equal 2, client.calls
+    end
+  end
+
+  test "timed out requirements generation restores the form and permits retry" do
+    project = users(:one).projects.create!(name: "Requirements timeout", project_kind: :personal_project)
+    message = "AI generation exceeded the 30-second production limit. Please try again."
+
+    with_ai_client(TimeoutClient.new(message)) do
+      log_in
+      visit new_project_project_requirements_path(project)
+      fill_in "What are you building?", with: "A feedback organizer"
+      fill_in "Who is it for?", with: "Small product teams"
+      fill_in "What problem are you trying to solve?", with: "Feedback is scattered"
+      fill_in "What should someone be able to do when it’s finished?", with: "Organize feedback"
+      choose "Yes"
+      fill_in "What absolutely needs to work in the first version?", with: "Capture and search feedback"
+
+      click_button "Generate requirements"
+
+      assert_text message
+      assert_no_selector "[data-generation-form-target='overlay']", visible: true
+      assert_button "Generate requirements", disabled: false
     end
   end
 

@@ -21,7 +21,7 @@ class Ai::ClientTest < ActiveSupport::TestCase
     response.instance_variable_set(:@body, JSON.generate(
       id: "resp_123",
       model: "gpt-5-mini-2025-08-07",
-      usage: { input_tokens: 100, output_tokens: 50, total_tokens: 150 },
+      usage: { input_tokens: 100, output_tokens: 50, output_tokens_details: { reasoning_tokens: 20 }, total_tokens: 150 },
       output: [ { type: "message", content: [ { type: "output_text", text: '{"ok":true}' } ] } ]
     ))
     http = FakeHttp.new(response)
@@ -51,11 +51,12 @@ class Ai::ClientTest < ActiveSupport::TestCase
 
     assert_equal 4_000, http.request_body.fetch("max_output_tokens")
     assert_equal true, http.request_body.dig("text", "format", "strict")
-    assert_equal({ "effort" => "high" }, http.request_body.fetch("reasoning"))
+    assert_equal({ "effort" => "low" }, http.request_body.fetch("reasoning"))
     assert_equal 1, events.size
     assert_equal true, events.first.fetch(:success)
     assert_equal 100, events.first.fetch(:input_tokens)
     assert_equal 50, events.first.fetch(:output_tokens)
+    assert_equal 20, events.first.fetch(:reasoning_tokens)
     assert_equal 150, events.first.fetch(:total_tokens)
     assert_equal 321, events.first.fetch(:document_bytes)
     assert_nil events.first[:instructions]
@@ -77,7 +78,7 @@ class Ai::ClientTest < ActiveSupport::TestCase
             input: "requirements",
             schema_name: "test_schema",
             schema: { type: "object" },
-            feature: :milestone_completeness_audit
+            feature: :project_plan
           )
         end
       end
@@ -85,8 +86,10 @@ class Ai::ClientTest < ActiveSupport::TestCase
       Net::HTTP.define_singleton_method(:start, original_start)
     end
 
-    assert_equal "The generation service could not be reached. Please try again.", error.message
+    assert_instance_of Ai::PerformanceError, error
+    assert_equal "AI generation exceeded the 30-second production limit. Please try again.", error.message
     assert_equal false, events.sole.fetch(:success)
+    assert_equal "performance_timeout", events.sole.fetch(:failure_reason)
     assert_operator events.sole.fetch(:elapsed_ms), :<, 1_000
   end
 
@@ -145,15 +148,24 @@ class Ai::ClientTest < ActiveSupport::TestCase
     Net::HTTP.define_singleton_method(:start, original_start) if original_start
   end
 
-  test "falls back safely when a reloaded client is running with the previous initializer state" do
-    original = Rails.application.config.x.ai.reasoning_effort_for
-    Rails.application.config.x.ai.reasoning_effort_for = nil
+  test "falls back to the centralized reasoning effort" do
     client = Ai::Client.new(api_key: "secret", model: "gpt-5.6")
 
-    assert_equal "high", client.send(:reasoning_effort_for, :requirements_generation)
-    assert_equal "medium", client.send(:reasoning_effort_for, :additional_milestone)
-  ensure
-    Rails.application.config.x.ai.reasoning_effort_for = original
+    assert_equal "low", client.send(:reasoning_effort_for)
+  end
+
+  test "rejects reasoning above the production maximum" do
+    client = Ai::Client.new(api_key: "secret", model: "gpt-5.6-sol", reasoning_effort: "high")
+
+    error = assert_raises(Ai::ConfigurationError) do
+      client.send(:reasoning_effort_for)
+    end
+
+    assert_equal "AI reasoning effort must be low or medium.", error.message
+  end
+
+  test "uses a 30-second production request ceiling" do
+    assert_equal 30, Ai::Client::REQUEST_TIMEOUT
   end
 
   test "does not send reasoning parameters to a legacy model during a partial reload" do

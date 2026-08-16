@@ -29,7 +29,7 @@ class MilestoneProposalsController < ApplicationController
   private
 
   def ai_client
-    Rails.application.config.x.ai.client_factory.call(feature: @proposal_kind == :additional_milestone ? :additional_milestone : :milestone_proposal)
+    Rails.application.config.x.ai.client_factory.call
   end
 
   def proposal_generator
@@ -41,8 +41,7 @@ class MilestoneProposalsController < ApplicationController
         user: current_user,
         notes: selected_notes,
         documents: selected_documents,
-        client: ai_client,
-        audit_client: Rails.application.config.x.ai.client_factory.call(feature: :milestone_completeness_audit)
+        client: ai_client
       )
     end
   end

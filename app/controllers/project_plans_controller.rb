@@ -61,7 +61,7 @@ class ProjectPlansController < ApplicationController
   private
 
   def ai_client
-    Rails.application.config.x.ai.client_factory.call(feature: :project_plan)
+    Rails.application.config.x.ai.client_factory.call
   end
 
   def set_project

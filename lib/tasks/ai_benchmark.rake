@@ -2,54 +2,54 @@ require "yaml"
 
 namespace :ai do
   namespace :benchmark do
-    desc "Evaluate the current project-planning model on the representative roadmap corpus"
+    desc "Evaluate one representative input with the current production project-planning configuration"
     task project_plans: :environment do
       unless ENV["CONFIRM_PAID_OPENAI_BENCHMARK"] == "yes"
         abort "Set CONFIRM_PAID_OPENAI_BENCHMARK=yes to authorize the paid representative API requests."
       end
 
-      models = [ Rails.application.config.x.ai.project_plan_model ]
       inputs = YAML.safe_load_file(Rails.root.join("benchmark/ai/project_plan_inputs.yml"))
-      abort "Benchmark corpus must contain 5–10 inputs." unless (5..10).cover?(inputs.size)
+      sample_id = ENV.fetch("AI_BENCHMARK_SAMPLE", "signalnest_reconstructed")
+      sample = inputs.find { |input| input.fetch("id") == sample_id }
+      abort "Unknown AI_BENCHMARK_SAMPLE=#{sample_id.inspect}." unless sample
+      model = Rails.application.config.x.ai.model
 
       output_path = Rails.root.join("tmp/ai_project_plan_benchmark_#{Time.current.utc.strftime('%Y%m%dT%H%M%SZ')}.jsonl")
       FileUtils.mkdir_p(output_path.dirname)
 
       File.open(output_path, "w") do |output|
-        inputs.product(models).each do |sample, model|
-          record = { sample: sample.fetch("id"), model: model, success: false }
-          begin
-            result = Ai::Client.new(model: model, reasoning_effort: "high").generate(
-              instructions: Ai::GenerateProjectPlan::INSTRUCTIONS,
-              input: "Current project name: #{sample.fetch('project_name')}\n\nUser context:\n#{sample.fetch('requirements')}",
-              schema_name: "deliverabl_project_plan_benchmark",
-              schema: Ai::GenerateProjectPlan::SCHEMA,
-              feature: :project_plan_benchmark,
-              max_output_tokens: Ai::GenerateProjectPlan::MAX_OUTPUT_TOKENS
-            )
-            milestones = Array(result.data["milestones"])
-            usage = result.usage || {}
-            record.merge!(
-              success: true,
-              wall_clock_ms: result.elapsed_ms,
-              request_id: result.request_id,
-              response_id: result.response_id,
-              input_tokens: usage["input_tokens"],
-              output_tokens: usage["output_tokens"],
-              total_tokens: usage["total_tokens"],
-              milestone_count: milestones.size,
-              milestone_item_count: milestones.sum { |milestone| Array(milestone["items"]).size },
-              structured_validation: valid_project_plan?(result.data),
-              estimated_cost_usd: estimated_cost(model, usage),
-              plan: result.data
-            )
-          rescue Ai::Error => error
-            record.merge!(error_class: error.class.name, error_code: error.class.name.demodulize.underscore)
-          ensure
-            output.puts(JSON.generate(record))
-            output.flush
-            puts JSON.generate(record.except(:plan))
-          end
+        record = { sample: sample.fetch("id"), model: model, success: false }
+        begin
+          result = Rails.application.config.x.ai.client_factory.call.generate(
+            instructions: Ai::GenerateProjectPlan::INSTRUCTIONS,
+            input: "Current project name: #{sample.fetch('project_name')}\n\nUser context:\n#{sample.fetch('requirements')}",
+            schema_name: "deliverabl_project_plan_benchmark",
+            schema: Ai::GenerateProjectPlan::SCHEMA,
+            feature: :project_plan_benchmark,
+            max_output_tokens: Ai::GenerateProjectPlan::MAX_OUTPUT_TOKENS
+          )
+          milestones = Array(result.data["milestones"])
+          usage = result.usage || {}
+          record.merge!(
+            success: true,
+            wall_clock_ms: result.elapsed_ms,
+            request_id: result.request_id,
+            response_id: result.response_id,
+            input_tokens: usage["input_tokens"],
+            output_tokens: usage["output_tokens"],
+            total_tokens: usage["total_tokens"],
+            milestone_count: milestones.size,
+            milestone_item_count: milestones.sum { |milestone| Array(milestone["items"]).size },
+            structured_validation: valid_project_plan?(result.data),
+            estimated_cost_usd: estimated_cost(model, usage),
+            plan: result.data
+          )
+        rescue Ai::Error => error
+          record.merge!(error_class: error.class.name, error_code: error.class.name.demodulize.underscore)
+        ensure
+          output.puts(JSON.generate(record))
+          output.flush
+          puts JSON.generate(record.except(:plan))
         end
       end
 
@@ -83,7 +83,8 @@ end
 def estimated_cost(model, usage)
   prices_per_million = {
     "gpt-5.6" => { input: 5.00, output: 30.00 },
-    "gpt-5.6-sol" => { input: 5.00, output: 30.00 }
+    "gpt-5.6-sol" => { input: 5.00, output: 30.00 },
+    "gpt-5.6-terra" => { input: 2.00, output: 12.00 }
   }.fetch(model)
   ((usage["input_tokens"].to_i * prices_per_million.fetch(:input) +
     usage["output_tokens"].to_i * prices_per_million.fetch(:output)) / 1_000_000).round(6)
