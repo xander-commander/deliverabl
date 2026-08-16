@@ -1,19 +1,39 @@
 module Ai
   class GenerateRequirements < Generation
     MAX_ANSWER_LENGTH = 4_000
-    MAX_OUTPUT_TOKENS = 3_000
+    MAX_OUTPUT_TOKENS = 8_000
     MAX_DECISIONS = 12
 
-    QUESTIONS = {
+    CORE_QUESTIONS = {
       building: "What are you building?",
       audience: "Who is it for?",
       problem: "What problem are you trying to solve?",
       capabilities: "What should someone be able to do when it’s finished?",
       mvp: "Are you building an MVP?",
       first_version: "What absolutely needs to work in the first version?",
-      later: "What can wait until later?",
-      additional_context: "Anything else Deliverabl should know?"
+      later: "What can wait until later?"
     }.freeze
+    BUILD_METHOD_QUESTION = "How are you planning to build this?".freeze
+    BUILD_METHODS = [
+      "I’m coding it myself",
+      "I’m using an AI / no-code builder",
+      "Someone else is building it",
+      "I’m not sure yet"
+    ].freeze
+    CONDITIONAL_BUILD_QUESTIONS = {
+      tech_stack: "What tech stack are you using, if you know?",
+      outside_services: "Any APIs or outside services you already know you’ll use?",
+      hosting: "Where do you plan to deploy or host it, if you know?",
+      technical_decisions: "Any other technical decisions already made?",
+      no_code_builder: "What are you using to build it?",
+      no_code_context: "Anything else you already know you’ll use?",
+      external_builder_decisions: "Are any tools, platforms, or technical choices already decided?"
+    }.freeze
+    QUESTIONS = CORE_QUESTIONS
+      .merge(build_method: BUILD_METHOD_QUESTION)
+      .merge(CONDITIONAL_BUILD_QUESTIONS)
+      .merge(additional_context: "Anything else Deliverabl should know?")
+      .freeze
 
     REQUIRED_ANSWERS = %i[building audience problem capabilities mvp first_version].freeze
     SECTION_KEYS = %w[
@@ -69,6 +89,8 @@ module Ai
 
       Write plain language, preserve the user's terminology, and avoid implementation detail unless the user supplied it. Separate first-version must-haves from work that can wait. Completion criteria must be observable outcomes grounded in the answers. Keep the result concise and useful for milestone planning.
 
+      Match technical specificity to the user's chosen build method. If they are coding it themselves, retain the stack, services, hosting, and decisions they supplied without adding unconfirmed choices. For an AI or no-code builder, stay practical and non-technical; do not introduce database, backend architecture, hosting infrastructure, authentication-provider, or deployment-pipeline decisions they did not volunteer. If someone else is building it, retain only choices already decided. If they are not sure how it will be built, ask no technical follow-up questions and keep the requirements implementation-agnostic.
+
       Also return a small, useful set of decisions for unresolved questions that could materially change requirements, MVP scope, a key workflow, or milestone planning. Do not create decisions for minor implementation details. Every decision question must also appear in Open questions. Use multiple_choice when a few distinct product choices are useful, otherwise use free_text. Supply 2–4 concise choices for multiple_choice and no choices for free_text. Do not include "Decide later" in choices; the application always adds it. Use a short stable id containing only lowercase letters, numbers, and underscores. Return no decisions when there are no material unresolved choices.
     PROMPT
 
@@ -84,6 +106,7 @@ module Ai
       @project = project
       @user = user
       @answers = QUESTIONS.keys.index_with { |key| answers[key].to_s.strip.first(MAX_ANSWER_LENGTH) }
+      remove_irrelevant_build_answers!
       @client = client
     end
 
@@ -120,7 +143,28 @@ module Ai
     end
 
     def questionnaire_text
-      [ "Project: #{project.name}", *QUESTIONS.map { |key, question| "#{question}\n#{@answers[key].presence || '(No answer supplied)'}" } ].join("\n\n")
+      questions = CORE_QUESTIONS.merge(build_method: BUILD_METHOD_QUESTION)
+      questions.merge!(relevant_build_questions)
+      questions[:additional_context] = QUESTIONS.fetch(:additional_context)
+      [ "Project: #{project.name}", *questions.map { |key, question| "#{question}\n#{@answers[key].presence || '(No answer supplied)'}" } ].join("\n\n")
+    end
+
+    def relevant_build_questions
+      case @answers[:build_method]
+      when BUILD_METHODS.first
+        CONDITIONAL_BUILD_QUESTIONS.slice(:tech_stack, :outside_services, :hosting, :technical_decisions)
+      when BUILD_METHODS.second
+        CONDITIONAL_BUILD_QUESTIONS.slice(:no_code_builder, :no_code_context)
+      when BUILD_METHODS.third
+        CONDITIONAL_BUILD_QUESTIONS.slice(:external_builder_decisions)
+      else
+        {}
+      end
+    end
+
+    def remove_irrelevant_build_answers!
+      relevant = relevant_build_questions.keys
+      CONDITIONAL_BUILD_QUESTIONS.each_key { |key| @answers[key] = "" unless relevant.include?(key) }
     end
 
     def normalize_data(data)
@@ -145,7 +189,7 @@ module Ai
         input: JSON.pretty_generate({ questionnaire: questionnaire_text, requirements_draft: draft.slice(*SECTION_KEYS) }),
         schema_name: "project_requirement_decisions",
         schema: DECISIONS_SCHEMA,
-        feature: :requirements_generation,
+        feature: :requirements_material_decisions,
         max_output_tokens: MAX_OUTPUT_TOKENS
       )
     end

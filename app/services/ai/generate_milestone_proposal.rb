@@ -1,7 +1,7 @@
 module Ai
   class GenerateMilestoneProposal < Generation
     MAX_NOTES_CONTEXT_LENGTH = 60_000
-    MAX_OUTPUT_TOKENS = 8_000
+    MAX_OUTPUT_TOKENS = 16_000
     MAX_GROUPS = 8
     MAX_ITEMS_PER_GROUP = 8
     MAX_SOURCE_ITEMS = 200
@@ -154,7 +154,9 @@ module Ai
     }.freeze
 
     WORK_AUDIT_INSTRUCTIONS = <<~PROMPT.freeze
-      You are the completeness-audit stage for Deliverabl. Re-read the supplied source evidence and return the complete audited unified_work_items list. The preliminary list has reconciled obvious repetition and current-state evidence, but broad prose requirements may still be under-decomposed.
+      #{PlanningContract::CORE}
+
+      You are the completeness-audit stage. Re-read the supplied project evidence and existing roadmap, then return the complete audited unified_work_items list. The preliminary list has reconciled obvious repetition and current-state evidence, but may still reflect source wording instead of everything necessary to realize the project.
 
       Treat the list as the meaningful path from the project's current state to the realized project described by the source. Preserve correct preliminary items and their evidence. Split any broad item whose completion could hide multiple independently unfinished capabilities, end-to-end workflow steps, outcomes, states, or readiness results. Compound requirements and words such as "manage", "system", "process", or "workflow" require scrutiny: preserve each independently completable user-visible result supported or necessarily implied by the context. A single broad prose evidence ID may support several audited items.
 
@@ -168,13 +170,15 @@ module Ai
 
       Do not merely restate each source bullet as one item, and do not preserve a shallow preliminary item just because its wording mirrors the document. Check what must become true for every confirmed capability and completion criterion, and whether one checkbox could conceal several independently incomplete results. When a substantial context spans multiple end-to-end workflows, a list close to the number of top-level source bullets is a warning sign that the audit has only paraphrased rather than decomposed the work. Let meaningful work determine size: a substantial project may need twenty, thirty, or more items, while a genuinely simple project should remain small. Never add filler.
 
-      Build completeness_checks for every confirmed requirement, workflow, and completion criterion, grouping only repeated evidence for the same underlying scope. For each check, state the observable realization test and cite every audited work item needed to make it true. Use these checks to catch missing workflow entry, successful result, necessary ongoing management, and cross-capability links. Do not create checks for headings, background, exclusions, or unresolved open questions.
+      Build completeness_checks for every confirmed outcome, workflow, and completion criterion, grouping only repeated evidence for the same underlying scope. For each check, state the observable realization test and cite every audited work item needed to make it true. Use these checks to catch missing workflow entry, successful result, necessary ongoing management, and cross-capability links. Do not create checks for headings, background, exclusions, or unresolved open questions.
 
       Before returning ask: if all unfinished audited items were completed, combined with existing completed work, would every completeness check pass and would the supplied project reasonably be realized? Refine until the answer is yes. Use only real source evidence IDs, assign unique positive integer work IDs, and return only data matching the schema.
     PROMPT
 
     OUTCOME_SYNTHESIS_INSTRUCTIONS = <<~PROMPT.freeze
-      You are the roadmap synthesis stage for Deliverabl. The supplied unified work has passed a dedicated completeness audit and is authoritative. Do not reinterpret source documents, change completion state, invent unsupported scope, or drop awkward requirements.
+      #{PlanningContract.full}
+
+      You are the roadmap synthesis stage. The supplied unified work has passed a project-completeness audit. Preserve its scope, identity, evidence, and completion state while turning it into the recommended build progression. Do not fall back to categorizing or source-to-milestone mapping.
 
       STAGE 1 — IDENTIFY OUTCOMES
       Before assigning work, identify meaningful product or project states. A substantial project will often have roughly 5–8 milestones, but this is guidance rather than a quota; a genuinely small project should remain small, and unusually broad work may need more. For each outcome ask: what becomes true for the product or user when this milestone is complete? Outcomes must be mutually coherent and together tell a believable execution story. Every outcome name must be unique and describe its own result. Use concise, natural roadmap titles rather than categories, departments, source types, or verbose AI phrasing. Prefer additional depth within coherent milestones over creating one milestone per feature or small cross-cutting concern.
@@ -184,7 +188,7 @@ module Ai
       Launch readiness is the final gate, not a miscellaneous bucket. It may include genuine cross-cutting launch criteria such as automated core-workflow coverage, security or data-isolation verification, performance readiness, production monitoring, and required legal or production setup. Ordinary product functionality and local usability improvements belong with the outcome they affect.
 
       STAGE 2 — ASSIGN WORK
-      Only after the outcomes exist, assign every active unified_work_item_id exactly once to the outcome it most directly enables, or to already_represented when a supplied existing milestone item already covers it. For every assignment ask: why must this deliverable be completed for this outcome to be true? If there is no direct answer, choose or create a better outcome.
+      Only after the outcomes exist, connect every active unified_work_item_id exactly once to the outcome it most directly enables, or to already_represented when an existing milestone item already covers it. IDs preserve evidence and identity; they must not dictate roadmap grouping. For every assignment ask: why must this deliverable be completed for this outcome to be true? If there is no direct answer, choose or create a better outcome.
 
       Keep each outcome to at most #{MAX_ITEMS_PER_GROUP} concise, understandable deliverables. Each deliverable should be a recognizable capability, workflow, outcome, or readiness state that can be completed and verified independently where appropriate. The audit has already reconciled repeated evidence and decomposed broad work, so preserve each audited unified work item as its own deliverable; never combine multiple audited IDs into one checkbox. Do not optimize for the fewest deliverables. Never combine completed and unfinished work. Account for every active unified work item exactly once across the roadmap or already_represented. Stay between high-level strategy and issue-tracker tickets: do not emit implementation steps such as individual schema changes, endpoints, components, style edits, or particular unit tests. Do not create catch-all outcomes, source-oriented outcomes, or a milestone for deferred/context work. Return outcome as one short sentence explaining what will be true; it is reasoning context and must not be a feature list.
 
@@ -195,10 +199,12 @@ module Ai
     PROMPT
 
     INSTRUCTIONS = <<~PROMPT.freeze
-      You are an organizational assistant for Deliverabl. Understand the project once from all selected evidence, then build one coherent roadmap. Perform the work in two explicit phases represented by the response schema.
+      #{PlanningContract.full}
+
+      Understand the project once from all selected evidence and the existing roadmap, then return one coherent maintained roadmap. Perform the work in two explicit phases represented by the response schema.
 
       PHASE 1 — UNIFIED PROJECT CONTEXT
-      Build unified_work_items before creating milestones. Each unified item is one underlying requirement or body of work, with every supporting source_evidence_id attached. Do not independently turn each source into more work. When a PDF, CSV row, note, and image refer to the same concept, create one unified item with all relevant evidence.
+      Build unified_work_items before creating milestones. Each unified item is one meaningful outcome or body of work, with every supporting source_evidence_id attached. Evidence IDs preserve identity and provenance; they are not a list to convert mechanically into tasks. When a PDF, CSV row, note, and image support the same concept, create one unified item with all relevant evidence.
       Treat unified_work_items as the meaningful path from the project's current state to the project described by the supplied context. Decompose a broad requirement into the independently completable outcome-level capabilities, workflows, states, or readiness work necessary for that requirement to actually be true. One broad evidence section may therefore support several unified items. Infer necessary outcome-level work strongly implied by confirmed context, but do not invent technologies, vendors, architecture, roles, integrations, workflows, or product features that are unsupported. Describe what must work, not how engineers must implement it.
       Reconcile the same requirement repeated across goals, workflows, must-haves, and completion criteria into one coherent unified item with all supporting evidence. Do not mistake related but independently completable outcomes for duplicates merely because they use similar words or participate in the same workflow. Do not optimize for the smallest possible unified work list: a substantial project may naturally require twenty, thirty, or more meaningful items, while a genuinely simple project should remain small. Never add filler to reach a count.
       Stay above issue-tracker granularity. Do not create unified work for individual schema changes, endpoints, components, style edits, or particular unit tests; represent the meaningful capability or readiness outcome those steps enable.
@@ -209,13 +215,13 @@ module Ai
       - Evidence explicitly labeled with the requirements_document role establishes intended scope, including launch, security, testing, data isolation, and auditability requirements even when no CSV row exists. A context_document is supporting context, not automatically confirmed scope.
       - Images are supporting visual evidence when notes, PDFs, or CSV work are also selected. They may corroborate that navigation, workflows, actions, or UI states are represented, but visible elements are not automatically requirements.
       - When every selected source is an image, treat the images as primary visual planning input. Convert concrete visible screens, controls, states, content structures, and workflows into conservative planned work. Do not invent hidden backend behavior, integrations, security rules, or unrelated product scope that the images do not support.
-      Account for every supplied EVIDENCE ID in at least one unified item. Explicit requirements documents are divided into evidence sections so launch and cross-cutting requirements cannot disappear merely because they have no matching CSV row. Several evidence sections may support one unified item, and non-actionable headings, exclusions, background, or generic context may be grouped into state=context items.
+      Account for every supplied EVIDENCE ID as support for a meaningful item or as state=context. This is a provenance and omission check, not permission to create one task per source fragment. Explicit requirements documents are divided into evidence sections so material scope cannot disappear merely because it has no matching CSV row. Several evidence sections may support one item, while headings, exclusions, background, or generic context belong in state=context.
       For every image evidence, attach its ID to the unified items that the visible UI genuinely corroborates. If non-image evidence is also selected and the image corroborates no work, create a state=context item that concisely describes what the image contributes. For image-only input, create planned unified work items for concrete visible capabilities and use context only for genuinely non-actionable visual details. Never silently ignore a selected image and never infer major functionality from visual plausibility alone.
       Split a prose requirement when one part is already completed in CSV and another part remains unfinished. For example, completed password reset and still-required email verification are separate unified items. Never combine completed and unfinished structured work into one unified item.
       Classify each unified item as completed, in_review, in_progress, planned, deferred, or context. Context is non-actionable evidence and must not become a deliverable.
 
       PHASE 2 — ROADMAP SYNTHESIS
-      First derive an execution narrative from the project's current completion state: what foundation already exists, what outcome is being finished now, what user value logically follows, and which gates belong at launch. Then map the unified work into meaningful outcome-oriented milestones. A substantial project will often have roughly 5–8 milestones, but this is guidance rather than a hard constraint; choose the number that best fits the complete project context and keep genuinely simple projects small. Each milestone must describe a product or customer outcome, not a feature category, department, source type, or generic engineering phase. Prefer titles such as "Teams securely reach their first insight" over titles such as "User Management Enhancements" or "Product Stability Improvements".
+      First derive an execution narrative from the project's current completion state: what foundation already exists, what outcome is being finished now, what user value logically follows, and which gates truly belong at launch. Then organize the unified work into outcome-oriented milestones. Choose the number that fits the complete project and keep genuinely simple projects small. Each milestone must describe a product or customer outcome, not a feature category, department, source type, or generic engineering phase.
       Never create catch-all milestones such as "Other actionable work", "Miscellaneous", or source-oriented buckets.
       Keep launch testing, security, data-isolation gates, monitoring, and operational checks in one coherent readiness outcome.
       Use concise, understandable deliverables that make each outcome actionable and trackable without becoming an issue list. A deliverable should represent a recognizable capability, workflow, outcome, or launch criterion that the user can tell is complete, not implementation trivia. Do not optimize for the fewest deliverables. Consolidate repeated evidence for the same outcome, but keep related outcomes separate when each can be completed independently or one could remain unfinished while another is checked off. Never combine completed and unfinished work, and preserve every cited evidence ID when consolidating.
@@ -307,7 +313,7 @@ module Ai
         input: work_audit_context(canonical_data),
         schema_name: "deliverabl_complete_unified_work",
         schema: WORK_AUDIT_SCHEMA,
-        feature: :milestone_completeness_audit,
+        feature: :milestone_work_audit,
         max_output_tokens: MAX_OUTPUT_TOKENS
       )
     end
@@ -318,7 +324,7 @@ module Ai
         input: outcome_synthesis_context(canonical_data),
         schema_name: "deliverabl_outcome_roadmap",
         schema: OUTCOME_SYNTHESIS_SCHEMA,
-        feature: :milestone_completeness_audit,
+        feature: :milestone_roadmap_synthesis,
         max_output_tokens: MAX_OUTPUT_TOKENS
       )
     end
@@ -434,13 +440,13 @@ module Ai
         normalized_milestone.merge(change_kind: matching ? "Merged" : "New")
       end
       already_represented = normalize_already_represented(data) + applied_unstructured_mappings
-      raise InvalidResponseError, "Deliverabl did not find any new work to propose." if existing.empty? && new_milestones.empty? && already_represented.empty?
-
       proposal = ReconcileMilestoneProposal.new(
         project: project,
         proposal: { existing_milestone_suggestions: existing, new_milestones: new_milestones, already_represented: already_represented }
       ).call
-      realign_reconciled_project_structure!(proposal)
+      realign_reconciled_project_structure!(proposal).tap do |maintained|
+        maintained[:no_changes] = maintained[:existing_milestone_suggestions].empty? && maintained[:new_milestones].empty?
+      end
     end
 
     def normalize_unified(data)
@@ -493,10 +499,7 @@ module Ai
         }
       ).call
       realign_reconciled_project_structure!(proposal)
-      if proposal[:existing_milestone_suggestions].empty? && proposal[:new_milestones].empty? &&
-          proposal[:already_represented].empty? && proposal[:deferred_work_items].empty? && proposal[:unclassified_work_items].empty?
-        raise InvalidResponseError, "Deliverabl did not find any project work to propose."
-      end
+      proposal[:no_changes] = proposal[:existing_milestone_suggestions].empty? && proposal[:new_milestones].empty?
 
       proposal
     end

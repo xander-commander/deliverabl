@@ -78,6 +78,16 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "textarea[name='answers[building]'][required]"
     assert_select "input[name='answers[mvp]'][value='Not sure'][required]"
+    assert_select "fieldset[data-controller='build-method']" do
+      assert_select "legend", text: /How are you planning to build this/
+      assert_select "input[name='answers[build_method]']", count: 4
+      assert_select "[data-build-method='I’m coding it myself'][hidden] textarea[disabled]", count: 4
+      assert_select "[data-build-method='I’m using an AI / no-code builder'][hidden]" do
+        assert_select "select[name='answers[no_code_builder]'][disabled] option", text: "Lovable"
+        assert_select "option", text: "Base44"
+      end
+      assert_select "[data-build-method='Someone else is building it'][hidden] textarea[disabled]", count: 1
+    end
     assert_select "form[data-controller='generation-form']" do
       assert_select "input[value='Generate requirements'][data-generation-form-target='button']"
       assert_select "[data-generation-form-target='overlay'][hidden]", text: /Generating your requirements/

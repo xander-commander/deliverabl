@@ -14,6 +14,20 @@ class GenerationFormLifecycleTest < ApplicationSystemTestCase
     end
   end
 
+  class CountingFailingClient
+    attr_reader :calls
+
+    def initialize(message)
+      @message = message
+      @calls = 0
+    end
+
+    def generate(**)
+      @calls += 1
+      raise Ai::ProviderError, @message
+    end
+  end
+
   test "milestone generation removes its loading overlay when the review navigation completes" do
     project = users(:one).projects.create!(name: "Loading lifecycle", project_kind: :personal_project)
     project.resources.attach(
@@ -94,6 +108,61 @@ class GenerationFormLifecycleTest < ApplicationSystemTestCase
       assert_field "proposal_document_#{requirements.id}", checked: true
       assert_selector "input[type='submit'][value^='Create milestones from 1']:not([disabled])"
     end
+  end
+
+  test "failed requirements generation removes its loading overlay and permits retry" do
+    project = users(:one).projects.create!(name: "Requirements retry", project_kind: :personal_project)
+    message = "Generation reached its output limit before finishing. Please retry."
+    client = CountingFailingClient.new(message)
+
+    with_ai_client(client) do
+      log_in
+      visit new_project_project_requirements_path(project)
+      fill_in "What are you building?", with: "A feedback organizer"
+      fill_in "Who is it for?", with: "Small product teams"
+      fill_in "What problem are you trying to solve?", with: "Feedback is scattered"
+      fill_in "What should someone be able to do when it’s finished?", with: "Organize feedback"
+      choose "Yes"
+      fill_in "What absolutely needs to work in the first version?", with: "Capture and search feedback"
+
+      click_button "Generate requirements"
+
+      assert_text message
+      assert_no_selector "[data-generation-form-target='overlay']", visible: true
+      assert_button "Generate requirements", disabled: false
+      assert_equal 1, client.calls
+
+      click_button "Generate requirements"
+
+      assert_text message
+      assert_no_selector "[data-generation-form-target='overlay']", visible: true
+      assert_button "Generate requirements", disabled: false
+      assert_equal 2, client.calls
+    end
+  end
+
+  test "requirements build-method questions reveal only the selected level of technical detail" do
+    project = users(:one).projects.create!(name: "Conditional requirements", project_kind: :personal_project)
+    log_in
+    visit new_project_project_requirements_path(project)
+
+    assert_selector "textarea[name='answers[tech_stack]'][disabled]", visible: :all
+    assert_selector "select[name='answers[no_code_builder]'][disabled]", visible: :all
+
+    choose "I’m coding it myself"
+    assert_selector "textarea[name='answers[tech_stack]']:not([disabled])", visible: true
+    assert_selector "textarea[name='answers[hosting]']:not([disabled])", visible: true
+    assert_selector "select[name='answers[no_code_builder]'][disabled]", visible: :all
+
+    choose "I’m using an AI / no-code builder"
+    assert_selector "select[name='answers[no_code_builder]']:not([disabled])", visible: true
+    assert_selector "textarea[name='answers[no_code_context]']:not([disabled])", visible: true
+    assert_selector "textarea[name='answers[tech_stack]'][disabled]", visible: :all
+
+    choose "I’m not sure yet"
+    assert_selector "textarea[name='answers[tech_stack]'][disabled]", visible: :all
+    assert_selector "select[name='answers[no_code_builder]'][disabled]", visible: :all
+    assert_selector "textarea[name='answers[external_builder_decisions]'][disabled]", visible: :all
   end
 
   private

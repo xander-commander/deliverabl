@@ -23,3 +23,13 @@
   project_name: CohortLab
   requirements: |
     Build a cohort-based learning experience where instructors publish weekly modules, assignments, resources, and live-session links. Learners track progress, submit work, receive feedback, discuss lessons, and get reminders. Instructors need cohort insights, late-work visibility, rubrics, announcements, and CSV exports. Support keyboard navigation, mobile use, time zones, privacy, and a small beta before general launch.
+
+- id: professor_syllabus_planner
+  project_name: ClassPlan
+  requirements: |
+    Build an MVP for professors who upload a syllabus and receive a useful plan for what should happen during every class meeting across the semester. The syllabus may contain course topics, readings, assignments, exams, semester dates, and a weekly meeting pattern, but details can be incomplete. Professors need to review the generated semester plan, adjust individual meetings, and return to it later. Keep the plan implementation-agnostic and do not invent institutional integrations.
+
+- id: tiny_event_page
+  project_name: Neighborhood Cleanup Page
+  requirements: |
+    Create a single-page website for one neighborhood cleanup. It should show the date, meeting place, a short description of what to bring, and an email link for questions. It does not need accounts, registration, payments, a content-management system, or ongoing event management.

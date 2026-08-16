@@ -35,13 +35,21 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     end
   end
 
-  test "all planning flows use the low-latency project planning model" do
-    assert_equal ENV.fetch("OPENAI_PROJECT_PLAN_MODEL", "gpt-4.1-mini"), Rails.application.config.x.ai.project_plan_model
-    assert_equal ENV.fetch("OPENAI_MODEL", "gpt-5-mini"), Rails.application.config.x.ai.model
+  test "all important planning flows use centrally configured GPT-5.6 with proportional reasoning" do
+    assert_equal ENV.fetch("OPENAI_MODEL", "gpt-5.6"), Rails.application.config.x.ai.model
+    assert_equal ENV.fetch("OPENAI_PROJECT_PLAN_MODEL", Rails.application.config.x.ai.model), Rails.application.config.x.ai.project_plan_model
     assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:project_plan)
     assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:milestone_proposal)
     assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:additional_milestone)
-    assert_equal Rails.application.config.x.ai.model, Rails.application.config.x.ai.model_for.call(:milestone_completeness_audit)
+    assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:milestone_work_audit)
+    assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:milestone_roadmap_synthesis)
+    assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:requirements_generation)
+    assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:requirements_material_decisions)
+    assert_equal Rails.application.config.x.ai.project_plan_model, Rails.application.config.x.ai.model_for.call(:requirements_finalization)
+    assert_equal "high", Rails.application.config.x.ai.reasoning_effort_for.call(:project_plan)
+    assert_equal "high", Rails.application.config.x.ai.reasoning_effort_for.call(:milestone_roadmap_synthesis)
+    assert_equal "high", Rails.application.config.x.ai.reasoning_effort_for.call(:requirements_generation)
+    assert_equal "medium", Rails.application.config.x.ai.reasoning_effort_for.call(:additional_milestone)
   end
 
   test "project plan generation records a successful project-scoped use" do
@@ -144,14 +152,17 @@ class Ai::GenerationTest < ActiveSupport::TestCase
 
     Ai::GenerateProjectPlan.new(project: project, user: users(:one), requirements: "Plan a SaaS MVP", client: client).call
 
-    assert_match(/5–8 meaningful milestones/, client.instructions)
-    assert_match(/roughly 3–6 meaningful items per milestone/, client.instructions)
-    assert_match(/meaningful product capability, substantial outcome, delivery checkpoint, or major phase/, client.instructions)
-    assert_match(/instead of mirroring every requirements section/, client.instructions)
-    assert_match(/implementation-neutral language/, client.instructions)
-    assert_match(/Do not invent frameworks, libraries, branching strategies/, client.instructions)
-    assert_match(/loading states.*accessibility.*testing.*security.*monitoring.*cross-cutting concerns/m, client.instructions)
-    assert_match(/final launch\/readiness milestone/, client.instructions)
+    assert_match(/experienced product builder/, client.instructions)
+    assert_match(/Project resources are evidence.*not content to summarize/m, client.instructions)
+    assert_match(/what must be true for that project to exist and work end to end/, client.instructions)
+    assert_match(/roughly 5–7 major milestones and twenty, thirty, or more meaningful items/, client.instructions)
+    assert_match(/Keep genuinely small projects small/, client.instructions)
+    assert_match(/Complete on creation\. Conservative on update/, client.instructions)
+    assert_match(/smallest meaningful delta/, client.instructions)
+    assert_match(/Do not mirror requirements sections, convert each CSV row into a task/, client.instructions)
+    assert_match(/Do not assume technologies, vendors, architecture, integrations/, client.instructions)
+    assert_match(/final readiness gate only for genuine launch criteria/, client.instructions)
+    assert_match(/if the user completed every milestone and item.*reasonably exist and work/m, client.instructions)
     assert_match(/project title and each milestone title between 1 and 120 characters/, client.instructions)
     assert_match(/milestone item between 1 and 160 characters/, client.instructions)
 
@@ -218,7 +229,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_match(/Structured CSV current state controls operational facts/, client.instructions)
     assert_match(/Project notes may contain newer decisions, deferments, priority changes/, client.instructions)
     assert_match(/Images are supporting visual evidence/, client.instructions)
-    assert_match(/roughly 5–8 milestones.*guidance rather than a hard constraint/, client.instructions)
+    assert_match(/roughly 5–7 major milestones.*guides, not quotas/, client.instructions)
     assert_match(/derive an execution narrative from the project's current completion state/, client.instructions)
     assert_match(/Each milestone must describe a product or customer outcome/, client.instructions)
     assert_match(/earliest milestone containing unfinished work is the current focus/, client.instructions)
@@ -299,7 +310,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_match(/if all unfinished audited items were completed/, audit.fetch(:instructions))
     assert_match(/Unresolved open questions are uncertainty, not confirmed project scope/, audit.fetch(:instructions))
     assert_equal %w[unified_work_items completeness_checks], audit.fetch(:schema).fetch(:required)
-    assert_match(/Build completeness_checks for every confirmed requirement, workflow, and completion criterion/, audit.fetch(:instructions))
+    assert_match(/Build completeness_checks for every confirmed outcome, workflow, and completion criterion/, audit.fetch(:instructions))
     assert_includes audit.fetch(:input), '"source_evidence"'
     assert_match(/STAGE 1 — IDENTIFY OUTCOMES/, synthesis.fetch(:instructions))
     assert_match(/STAGE 2 — ASSIGN WORK/, synthesis.fetch(:instructions))
@@ -1080,6 +1091,97 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_equal existing_item.name, proposal[:already_represented].first[:milestone_item_name]
   end
 
+  test "minor confirming context can produce a successful no-change maintenance result" do
+    project = projects(:public_website)
+    note = project.project_notes.create!(user: users(:one), body: "The existing blue dashboard matches what I expected.")
+    payload = {
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Existing dashboard appearance confirmed", "state" => "context", "priority" => "normal", "source_evidence_ids" => [ 1 ] }
+      ],
+      "existing_milestone_suggestions" => [], "new_milestones" => [], "already_represented" => [],
+      "deferred_work_items" => [], "unclassified_work_items" => []
+    }
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [ note ], client: FakeClient.new(payload, 0)
+    ).call
+
+    assert proposal[:no_changes]
+    assert_empty proposal[:existing_milestone_suggestions]
+    assert_empty proposal[:new_milestones]
+    assert_empty proposal[:deferred_work_items]
+    assert_empty proposal[:unclassified_work_items]
+  end
+
+  test "material new scope adds only the necessary delta and preserves completed work" do
+    project = users(:one).projects.create!(name: "Mature roadmap", project_kind: :personal_project)
+    access = project.milestones.create!(name: "Customers access the product", position: 1, status: :completed, completed_at: 1.day.ago)
+    completed = access.milestone_items.create!(name: "Email and password access", position: 1, completed: true)
+    core = project.milestones.create!(name: "Customers complete the core workflow", position: 2, status: :current)
+    core.milestone_items.create!(name: "Finish the primary customer workflow", position: 1, completed: false)
+    note = project.project_notes.create!(user: users(:one), body: "Add SSO login for enterprise customers.")
+    payload = {
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Enterprise customers can use SSO", "state" => "planned", "priority" => "high", "source_evidence_ids" => [ 1 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [
+        { "name" => "Enterprise customers gain required access", "items" => [ { "name" => "Enterprise customers can use SSO", "unified_work_item_ids" => [ 1 ] } ] }
+      ],
+      "already_represented" => [], "deferred_work_items" => [], "unclassified_work_items" => []
+    }
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [ note ], client: FakeClient.new(payload, 0)
+    ).call
+
+    assert_not proposal[:no_changes]
+    assert_empty proposal[:existing_milestone_suggestions]
+    assert_equal [ "Enterprise customers can use SSO" ], proposal[:new_milestones].sole[:items].pluck(:name)
+
+    Ai::ApplyMilestoneProposal.new(project: project, proposal: proposal).call
+    assert_equal 3, project.milestones.count
+    assert_equal 1, access.reload.milestone_items.count
+    assert_predicate access, :completed?
+    assert_predicate completed.reload, :completed?
+    assert_equal "Email and password access", completed.name
+    assert_predicate core.reload, :current?
+  end
+
+  test "one source section may support several necessary independently completable outcomes" do
+    project = users(:one).projects.create!(name: "Syllabus planner decomposition", project_kind: :personal_project)
+    note = project.project_notes.create!(user: users(:one), body: "Professors upload a syllabus and get a plan for every class meeting.")
+    works = [
+      "Interpret the syllabus topics, readings, assignments, and exams",
+      "Determine the semester dates and actual class meeting cadence",
+      "Generate a useful plan for every class meeting",
+      "Let professors review and adjust individual meeting plans",
+      "Save and revisit the semester plan"
+    ]
+    payload = {
+      "unified_work_items" => works.each_with_index.map do |name, index|
+        { "id" => index + 1, "name" => name, "state" => "planned", "priority" => "high", "source_evidence_ids" => [ 1 ] }
+      end,
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [
+        { "name" => "Syllabus becomes a semester structure", "items" => works.first(2).each_with_index.map { |name, index| { "name" => name, "unified_work_item_ids" => [ index + 1 ] } } },
+        { "name" => "Professors control a useful meeting-by-meeting plan", "items" => works.drop(2).each_with_index.map { |name, index| { "name" => name, "unified_work_item_ids" => [ index + 3 ] } } }
+      ],
+      "already_represented" => [], "deferred_work_items" => [], "unclassified_work_items" => []
+    }
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [ note ], client: FakeClient.new(payload, 0)
+    ).call
+
+    items = proposal[:new_milestones].flat_map { |milestone| milestone[:items] }
+    assert_equal 5, items.size
+    assert items.all? { |item| item[:source_references].sole[:note_id] == note.id }
+    assert_includes items.pluck(:name), "Determine the semester dates and actual class meeting cadence"
+    assert_includes items.pluck(:name), "Let professors review and adjust individual meeting plans"
+    assert_includes items.pluck(:name), "Save and revisit the semester plan"
+  end
+
   test "additional milestone uses only current project structure and records its own feature" do
     project = projects(:public_website)
     project.project_notes.create!(user: users(:one), body: "This private note must not be sent")
@@ -1841,7 +1943,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "invalid structured data records a failed generation" do
-    project = projects(:public_website)
+    project = users(:one).projects.create!(name: "Empty new plan", project_kind: :personal_project)
     client = FakeClient.new({ "project_title" => nil, "milestones" => [] }, 0)
 
     assert_raises(Ai::InvalidResponseError) do
@@ -1849,6 +1951,19 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     end
 
     assert project.ai_generations.last.failed?
+  end
+
+  test "existing project plan generation accepts a no-change result" do
+    project = projects(:public_website)
+    client = FakeClient.new({ "project_title" => nil, "milestones" => [] }, 0)
+
+    plan = Ai::GenerateProjectPlan.new(
+      project: project, user: users(:one), requirements: "The current product still matches the brief", client: client
+    ).call
+
+    assert plan[:no_changes]
+    assert_empty plan[:milestones]
+    assert project.ai_generations.last.succeeded?
   end
 
   test "project plan still rejects names outside server-side limits" do

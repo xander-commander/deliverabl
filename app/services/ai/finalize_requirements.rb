@@ -1,6 +1,6 @@
 module Ai
   class FinalizeRequirements < Generation
-    MAX_OUTPUT_TOKENS = 3_000
+    MAX_OUTPUT_TOKENS = 8_000
     RESOLVED_STATE = "resolved"
     DEFERRED_STATE = "deferred"
     QUESTION_STOP_WORDS = Set.new(%w[
@@ -35,7 +35,7 @@ module Ai
           input: JSON.pretty_generate({ project: project.name, draft: @draft, decisions: decisions_with_responses }),
           schema_name: "finalized_project_requirements",
           schema: final_schema,
-          feature: :requirements_generation,
+          feature: :requirements_finalization,
           max_output_tokens: MAX_OUTPUT_TOKENS
         )
         data = normalize_draft(result.data)

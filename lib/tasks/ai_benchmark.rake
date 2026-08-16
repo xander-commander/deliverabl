@@ -2,13 +2,13 @@ require "yaml"
 
 namespace :ai do
   namespace :benchmark do
-    desc "Compare project-plan generation on gpt-5-mini and gpt-4.1-mini (10 paid requests)"
+    desc "Evaluate the current project-planning model on the representative roadmap corpus"
     task project_plans: :environment do
       unless ENV["CONFIRM_PAID_OPENAI_BENCHMARK"] == "yes"
-        abort "Set CONFIRM_PAID_OPENAI_BENCHMARK=yes to authorize exactly 10 paid API requests."
+        abort "Set CONFIRM_PAID_OPENAI_BENCHMARK=yes to authorize the paid representative API requests."
       end
 
-      models = %w[gpt-5-mini gpt-4.1-mini]
+      models = [ Rails.application.config.x.ai.project_plan_model ]
       inputs = YAML.safe_load_file(Rails.root.join("benchmark/ai/project_plan_inputs.yml"))
       abort "Benchmark corpus must contain 5–10 inputs." unless (5..10).cover?(inputs.size)
 
@@ -19,7 +19,7 @@ namespace :ai do
         inputs.product(models).each do |sample, model|
           record = { sample: sample.fetch("id"), model: model, success: false }
           begin
-            result = Ai::Client.new(model: model).generate(
+            result = Ai::Client.new(model: model, reasoning_effort: "high").generate(
               instructions: Ai::GenerateProjectPlan::INSTRUCTIONS,
               input: "Current project name: #{sample.fetch('project_name')}\n\nUser context:\n#{sample.fetch('requirements')}",
               schema_name: "deliverabl_project_plan_benchmark",
@@ -82,8 +82,8 @@ end
 
 def estimated_cost(model, usage)
   prices_per_million = {
-    "gpt-5-mini" => { input: 0.25, output: 2.00 },
-    "gpt-4.1-mini" => { input: 0.40, output: 1.60 }
+    "gpt-5.6" => { input: 5.00, output: 30.00 },
+    "gpt-5.6-sol" => { input: 5.00, output: 30.00 }
   }.fetch(model)
   ((usage["input_tokens"].to_i * prices_per_million.fetch(:input) +
     usage["output_tokens"].to_i * prices_per_million.fetch(:output)) / 1_000_000).round(6)

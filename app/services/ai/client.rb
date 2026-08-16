@@ -5,16 +5,17 @@ require "timeout"
 module Ai
   class Client
     ENDPOINT = URI("https://api.openai.com/v1/responses")
-    REQUEST_TIMEOUT = 120
+    REQUEST_TIMEOUT = 300
     Result = Data.define(:data, :response_id, :request_id, :model, :usage, :elapsed_ms) do
       def initialize(data:, response_id:, request_id: nil, model: nil, usage: {}, elapsed_ms: nil)
         super
       end
     end
 
-    def initialize(api_key: ENV.fetch("OPENAI_API_KEY") { raise ConfigurationError, "Project generation is not configured yet." }, model: Rails.application.config.x.ai.model, request_timeout: REQUEST_TIMEOUT)
+    def initialize(api_key: ENV.fetch("OPENAI_API_KEY") { raise ConfigurationError, "Project generation is not configured yet." }, model: Rails.application.config.x.ai.model, reasoning_effort: nil, request_timeout: REQUEST_TIMEOUT)
       @api_key = api_key
       @model = model
+      @reasoning_effort = reasoning_effort
       @request_timeout = request_timeout
     end
 
@@ -45,11 +46,13 @@ module Ai
           }
         }
       }
+      reasoning_effort = reasoning_effort_for(feature)
+      payload[:reasoning] = { effort: reasoning_effort } if reasoning_effort
       payload[:max_output_tokens] = max_output_tokens if max_output_tokens
       request.body = JSON.generate(payload)
 
       response = Timeout.timeout(@request_timeout) do
-        Net::HTTP.start(ENDPOINT.host, ENDPOINT.port, use_ssl: true, open_timeout: 10, read_timeout: 120) do |http|
+        Net::HTTP.start(ENDPOINT.host, ENDPOINT.port, use_ssl: true, open_timeout: 10, read_timeout: @request_timeout) do |http|
           http.request(request)
         end
       end
@@ -59,11 +62,16 @@ module Ai
       payload = JSON.parse(response.body)
       usage = payload.fetch("usage", {})
       instrumentation.merge!(
+        response_id: payload["id"],
+        response_status: payload["status"],
+        incomplete_reason: payload.dig("incomplete_details", "reason"),
         model: payload["model"].presence || model,
         input_tokens: usage["input_tokens"],
         output_tokens: usage["output_tokens"],
         total_tokens: usage["total_tokens"]
       )
+      raise ProviderError, incomplete_response_message(payload) if payload["status"] == "incomplete"
+
       text = extract_output_text(payload)
       raise InvalidResponseError, "Deliverabl returned no structured plan." if text.blank?
       data = JSON.parse(text)
@@ -88,6 +96,20 @@ module Ai
 
     private
 
+    def reasoning_effort_for(feature)
+      return unless reasoning_model?
+      return @reasoning_effort if @reasoning_effort
+
+      resolver = Rails.application.config.x.ai.reasoning_effort_for
+      return resolver.call(feature) if resolver.respond_to?(:call)
+
+      feature == :additional_milestone ? "medium" : "high"
+    end
+
+    def reasoning_model?
+      model.to_s.start_with?("gpt-5")
+    end
+
     def elapsed_ms_since(started_at)
       ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at) * 1_000).round
     end
@@ -105,10 +127,20 @@ module Ai
     end
 
     def provider_error_message(response)
-      JSON.parse(response.body)
-      "Deliverabl could not generate this proposal."
+      message = JSON.parse(response.body).dig("error", "message").to_s.squish.first(500)
+      return "Deliverabl could not generate this proposal." if message.blank?
+
+      "The generation request was rejected: #{message}"
     rescue JSON::ParserError
       "Deliverabl could not generate this proposal."
+    end
+
+    def incomplete_response_message(payload)
+      if payload.dig("incomplete_details", "reason") == "max_output_tokens"
+        "Generation reached its output limit before finishing. Please retry."
+      else
+        "Generation stopped before it finished. Please retry."
+      end
     end
   end
 end

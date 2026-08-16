@@ -32,9 +32,11 @@ module Ai
     }.freeze
 
     INSTRUCTIONS = <<~PROMPT.freeze
-      You are an organizational assistant for Deliverabl. Propose exactly one new outcome-oriented milestone that complements the project's existing milestones.
+      #{PlanningContract::CORE}
 
-      Use only the supplied project summary and existing milestone hierarchy. Do not assume access to an original requirements document or regenerate the project plan. Identify a meaningful capability, outcome, delivery checkpoint, or next phase that is not already represented. Avoid duplicating or renaming existing milestones and items.
+      Propose exactly one new outcome-oriented milestone that complements the project's existing milestones.
+
+      Use only the supplied project summary and existing milestone hierarchy. Do not assume access to an original requirements document or regenerate the project plan. Existing structure has strong inertia. Identify one meaningful missing capability, outcome, delivery checkpoint, or next phase that is not already represented. Avoid duplicating, renaming, or reorganizing existing milestones and items.
 
       Include roughly 3–6 concise, actionable milestone items when appropriate. Use implementation-neutral language and do not invent technical choices, integrations, infrastructure, or requirements absent from the supplied project context. Fold cross-cutting concerns into the milestone items only when they are relevant to the proposed outcome.
 

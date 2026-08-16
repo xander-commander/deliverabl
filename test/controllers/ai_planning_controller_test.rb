@@ -283,6 +283,20 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /Choose one or more PDF, CSV, or image sources uploaded to this project/
   end
 
+  test "existing project plan can report that no roadmap changes are needed" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    client = FakeClient.new({ "project_title" => nil, "milestones" => [] })
+
+    with_ai_client(client) do
+      post project_project_plan_url(project), params: { requirements: "The current product still matches the brief" }
+    end
+
+    assert_response :success
+    assert_select "[data-testid='no-project-plan-changes']", text: /No milestone changes are needed/
+    assert_select "form[action='#{apply_project_project_plan_path(project)}']", count: 0
+  end
+
   test "reviewed project plan is applied transactionally as normal records" do
     sign_in users(:one)
     project = users(:one).projects.create!(name: "Draft plan", project_kind: :personal_project)
@@ -522,6 +536,51 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /Already on your plan.*#{Regexp.escape(existing_item.name)}.*#{Regexp.escape(milestones(:setup).name)}/m
     assert_select "input[type='text']", count: 0
     assert_equal "Already covered: #{existing_item.name}", note.reload.body
+  end
+
+  test "minor confirming note returns a clean no-change review" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    note = project.project_notes.create!(user: users(:one), body: "The existing blue dashboard matches what I expected.")
+    client = FakeClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Existing dashboard appearance confirmed", "state" => "context", "priority" => "normal", "source_evidence_ids" => [ 1 ] }
+      ],
+      "existing_milestone_suggestions" => [], "new_milestones" => [], "already_represented" => [],
+      "deferred_work_items" => [], "unclassified_work_items" => []
+    })
+
+    with_ai_client(client) do
+      post project_milestone_proposal_url(project), params: { note_ids: [ note.id ] }
+    end
+
+    assert_response :success
+    assert_select "[data-testid='no-roadmap-changes']", text: /No milestone changes are needed/
+    assert_select "form[action='#{apply_project_milestone_proposal_path(project)}']", count: 0
+    assert_select "body", text: /smallest meaningful delta/i, count: 0
+  end
+
+  test "confirming screenshot can produce a clean no-change review" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    project.resources.attach(io: File.open(Rails.root.join("public/icon.png")), filename: "current-dashboard.png", content_type: "image/png")
+    image = project.resources.attachments.last
+    client = CapturingClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Current dashboard visual context", "state" => "context", "priority" => "normal", "source_evidence_ids" => [ 1 ] }
+      ],
+      "existing_milestone_suggestions" => [], "new_milestones" => [], "already_represented" => [],
+      "deferred_work_items" => [], "unclassified_work_items" => []
+    }, nil, 0)
+
+    with_ai_client(client) do
+      post project_milestone_proposal_url(project), params: { document_ids: [ image.id ] }
+    end
+
+    assert_response :success
+    assert_select "[data-testid='no-roadmap-changes']", text: /No milestone changes are needed/
+    image_input = client.inputs.first.first.fetch(:content).find { |entry| entry[:type] == "input_image" }
+    assert_match(/\Adata:image\/png;base64,/, image_input.fetch(:image_url))
   end
 
   test "saved notes proposal requires an explicit selection before provider use" do

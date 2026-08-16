@@ -246,7 +246,70 @@ class Ai::GenerateRequirementsTest < ActiveSupport::TestCase
     assert_equal({ "id" => "access_model", "question" => access_question, "state" => "deferred", "response" => nil }, submitted_decisions.second)
   end
 
+  test "coding answers preserve supplied technical context" do
+    client = CapturingClient.new(requirements_payload)
+    Ai::GenerateRequirements.new(
+      project: projects(:public_website), user: users(:one), client: client,
+      answers: base_answers.merge(
+        build_method: Ai::GenerateRequirements::BUILD_METHODS.first,
+        tech_stack: "Rails and PostgreSQL", outside_services: "Stripe",
+        hosting: "Render", technical_decisions: "Use Hotwire"
+      )
+    ).call
+
+    assert_includes client.input, "What tech stack are you using, if you know?\nRails and PostgreSQL"
+    assert_includes client.input, "Any APIs or outside services you already know you’ll use?\nStripe"
+    assert_includes client.input, "Where do you plan to deploy or host it, if you know?\nRender"
+    assert_includes client.input, "Any other technical decisions already made?\nUse Hotwire"
+  end
+
+  test "no-code answers exclude unasked infrastructure context" do
+    client = CapturingClient.new(requirements_payload)
+    Ai::GenerateRequirements.new(
+      project: projects(:public_website), user: users(:one), client: client,
+      answers: base_answers.merge(
+        build_method: Ai::GenerateRequirements::BUILD_METHODS.second,
+        no_code_builder: "Lovable", no_code_context: "Stripe for payments",
+        tech_stack: "stale PostgreSQL value", hosting: "stale AWS value"
+      )
+    ).call
+
+    assert_includes client.input, "What are you using to build it?\nLovable"
+    assert_includes client.input, "Anything else you already know you’ll use?\nStripe for payments"
+    assert_not_includes client.input, "What tech stack"
+    assert_not_includes client.input, "Where do you plan to deploy"
+    assert_not_includes client.input, "stale PostgreSQL value"
+    assert_not_includes client.input, "stale AWS value"
+  end
+
+  test "unsure builders receive no technical questions" do
+    client = CapturingClient.new(requirements_payload)
+    Ai::GenerateRequirements.new(
+      project: projects(:public_website), user: users(:one), client: client,
+      answers: base_answers.merge(
+        build_method: Ai::GenerateRequirements::BUILD_METHODS.fourth,
+        tech_stack: "stale stack", no_code_builder: "stale builder",
+        external_builder_decisions: "stale decision"
+      )
+    ).call
+
+    assert_includes client.input, "How are you planning to build this?\nI’m not sure yet"
+    Ai::GenerateRequirements::CONDITIONAL_BUILD_QUESTIONS.each_value do |question|
+      assert_not_includes client.input, question
+    end
+    assert_not_includes client.input, "stale"
+  end
+
   private
+
+  def requirements_payload
+    Ai::GenerateRequirements::SECTION_KEYS.index_with { |key| key.in?(%w[project_overview problem]) ? "Confirmed text" : [] }
+      .merge("decisions" => [])
+  end
+
+  def base_answers
+    Ai::GenerateRequirements::CORE_QUESTIONS.keys.index_with { |key| key == :mvp ? "Yes" : "Answer for #{key}" }
+  end
 
   def requirements_draft_with(*open_questions)
     Ai::GenerateRequirements::SECTION_KEYS.index_with do |key|

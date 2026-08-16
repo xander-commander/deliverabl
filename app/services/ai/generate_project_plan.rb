@@ -3,7 +3,7 @@ module Ai
     require "base64"
     MAX_CONTEXT_LENGTH = 20_000
     MAX_DOCUMENT_BYTES = 50.megabytes
-    MAX_OUTPUT_TOKENS = 4_000
+    MAX_OUTPUT_TOKENS = 8_000
     MAX_MILESTONES = 20
     MAX_ITEMS_PER_MILESTONE = 50
     TITLE_PATTERN = "^\\S(?:.{0,118}\\S)?$".freeze
@@ -43,21 +43,19 @@ module Ai
     }.freeze
 
     INSTRUCTIONS = <<~PROMPT.freeze
-      You are an organizational assistant for Deliverabl. Turn the user's rough requirements, brief, lists, or notes into a practical Project → Milestones → Milestone Items plan.
+      #{PlanningContract.full}
 
-      Create a concise, outcome-oriented plan that preserves the user's intent and supplied scope. For a typical medium-sized project, aim for 5–8 meaningful milestones, adapting the count when the actual project is materially smaller or larger. Do not pad the plan or force it into a standard template.
+      Create a practical Project → Milestones → Milestone Items plan from the complete supplied context. First form one project-level understanding, then recommend the build path. Do not mirror requirements sections, convert each CSV row into a task, or use source types as the organizing structure.
 
-      Each milestone should represent a meaningful product capability, substantial outcome, delivery checkpoint, or major phase. Group related requirements into cohesive milestones instead of mirroring every requirements section or turning every task into a milestone. Avoid narrow, arbitrary, duplicate, or generic engineering-discipline milestones.
-
-      Keep milestone items actionable and specific. For a typical medium-sized project, prefer roughly 3–6 meaningful items per milestone, adapting when the source scope calls for fewer or more. Use implementation-neutral language unless the user explicitly supplied a technical choice. Do not invent frameworks, libraries, branching strategies, CI/CD environments, hosting infrastructure, database architecture, deployment topology, monitoring vendors, or other implementation details.
-
-      Treat responsiveness, loading states, empty states, error states, accessibility, testing, security, performance, monitoring, and auditability as cross-cutting concerns. Usually incorporate them into the relevant capability milestones or, when appropriate, a final launch/readiness milestone. Create a standalone milestone for one of these concerns only when the supplied requirements make it a genuine major phase of work.
+      Treat responsiveness, loading, empty and error states, accessibility, testing, security, performance, monitoring, and auditability as work only where needed for the confirmed outcome. Put ordinary concerns inside the capability they support; use a final readiness gate only for genuine launch criteria.
 
       Keep the project title and each milestone title between 1 and 120 characters. Keep each milestone item between 1 and 160 characters. Use concise phrases and never return blank names.
 
-      CSV rows are supplied as numbered CSV SOURCE ITEM records. Preserve each row's source_item_id on the milestone item that represents it. Do not combine completed and unfinished CSV rows into one milestone item. A source status of Done, Complete, Completed, or Closed is completed work; do not infer completion from ambiguous statuses. Existing project structure is authoritative: do not propose work that is already represented there.
+      CSV rows are structured evidence about current work, not the roadmap template. Preserve each represented row's source_item_id, never combine completed and unfinished rows, and treat Done, Complete, Completed, or Closed as completed. Do not infer completion from ambiguous statuses. Existing structure and completed work are authoritative.
 
       Images are visual planning sources. When images are the only selected sources, convert concrete visible screens, controls, states, content structures, and workflows into conservative planned milestones and items. When text or structured sources are also selected, use images to support and clarify that scope. Do not invent hidden backend behavior, integrations, security rules, or unrelated functionality that the images do not support.
+
+      Order milestones as a believable execution progression. Before returning, apply the realization test and refine missing necessary outcomes, overly broad checkboxes, source-summary groupings, and unsupported technical assumptions.
 
       Return only data matching the supplied schema.
     PROMPT
@@ -154,7 +152,12 @@ module Ai
 
     def normalize(data)
       milestones = Array(data["milestones"])
-      raise InvalidResponseError, "Deliverabl did not suggest any milestones. Add more detail and try again." if milestones.empty?
+      if milestones.empty?
+        if project.milestones.any?
+          return { project_title: project.name, milestones: [], no_changes: true }
+        end
+        raise InvalidResponseError, "Deliverabl did not suggest any milestones. Add more detail and try again."
+      end
 
       plan = {
         project_title: data["project_title"].present? ? normalized_name(data["project_title"], maximum: 120) : project.name,
@@ -170,7 +173,11 @@ module Ai
         project: project,
         proposal: { existing_milestone_suggestions: [], new_milestones: plan[:milestones] }
       ).call
-      plan.merge(milestones: reconciled[:new_milestones])
+      maintained = reconciled[:new_milestones]
+      no_changes = project.milestones.any? && maintained.all? do |milestone|
+        milestone[:change_kind] == "Existing" && milestone[:items].all? { |item| item[:operation] == "Existing" }
+      end
+      plan.merge(milestones: maintained, no_changes: no_changes)
     end
 
     def build_source_items

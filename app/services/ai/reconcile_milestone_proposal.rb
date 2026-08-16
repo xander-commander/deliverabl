@@ -63,13 +63,22 @@ module Ai
 
     def matching_milestone(group)
       name = group[:name].to_s
-      ranked = @milestones.map { |milestone| [ milestone, semantic_rank(milestone.name, name) ] }
+      ranked = @milestones.reject { |milestone| completed_milestone_with_new_work?(milestone, group) }
+        .map { |milestone| [ milestone, semantic_rank(milestone.name, name) ] }
         .select { |_milestone, rank| rank.first >= 0.5 }
         .sort_by { |_milestone, rank| [ -rank.first, -rank.second ] }
       return if ranked.empty?
       return if ranked.second && ranked.first.last == ranked.second.last
 
       ranked.first.first
+    end
+
+    def completed_milestone_with_new_work?(milestone, group)
+      return false unless milestone.completed?
+
+      collection(group[:items]).any? do |item|
+        deterministic_item_match(item, @items)&.milestone_id != milestone.id
+      end
     end
 
     def annotate_item(item, preferred_milestone)

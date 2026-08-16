@@ -51,7 +51,7 @@ class Ai::ClientTest < ActiveSupport::TestCase
 
     assert_equal 4_000, http.request_body.fetch("max_output_tokens")
     assert_equal true, http.request_body.dig("text", "format", "strict")
-    assert_nil http.request_body["reasoning"]
+    assert_equal({ "effort" => "high" }, http.request_body.fetch("reasoning"))
     assert_equal 1, events.size
     assert_equal true, events.first.fetch(:success)
     assert_equal 100, events.first.fetch(:input_tokens)
@@ -88,5 +88,93 @@ class Ai::ClientTest < ActiveSupport::TestCase
     assert_equal "The generation service could not be reached. Please try again.", error.message
     assert_equal false, events.sole.fetch(:success)
     assert_operator events.sole.fetch(:elapsed_ms), :<, 1_000
+  end
+
+  test "reports an incomplete response and instruments the provider reason" do
+    response = Net::HTTPOK.new("1.1", "200", "OK")
+    response["x-request-id"] = "req_incomplete"
+    response.instance_variable_set(:@read, true)
+    response.instance_variable_set(:@body, JSON.generate(
+      id: "resp_incomplete",
+      status: "incomplete",
+      incomplete_details: { reason: "max_output_tokens" },
+      model: "gpt-5.6-sol",
+      usage: { input_tokens: 1_038, output_tokens: 3_000, total_tokens: 4_038 },
+      output: [ { type: "reasoning" } ]
+    ))
+    http = FakeHttp.new(response)
+    events = []
+    original_start = Net::HTTP.method(:start)
+    Net::HTTP.define_singleton_method(:start) { |*, **, &block| block.call(http) }
+
+    error = assert_raises(Ai::ProviderError) do
+      ActiveSupport::Notifications.subscribed(->(event) { events << event.payload }, "request.ai") do
+        Ai::Client.new(api_key: "secret", model: "gpt-5.6").generate(
+          instructions: "instructions", input: "requirements", schema_name: "schema",
+          schema: { type: "object" }, feature: :requirements_generation, max_output_tokens: 3_000
+        )
+      end
+    end
+
+    assert_equal "Generation reached its output limit before finishing. Please retry.", error.message
+    assert_equal "resp_incomplete", events.sole.fetch(:response_id)
+    assert_equal "incomplete", events.sole.fetch(:response_status)
+    assert_equal "max_output_tokens", events.sole.fetch(:incomplete_reason)
+    assert_equal 3_000, events.sole.fetch(:output_tokens)
+  ensure
+    Net::HTTP.define_singleton_method(:start, original_start) if original_start
+  end
+
+  test "surfaces the provider message for a rejected request" do
+    response = Net::HTTPBadRequest.new("1.1", "400", "Bad Request")
+    response.instance_variable_set(:@read, true)
+    response.instance_variable_set(:@body, JSON.generate(error: { message: "Unsupported parameter: temperature" }))
+    http = FakeHttp.new(response)
+    original_start = Net::HTTP.method(:start)
+    Net::HTTP.define_singleton_method(:start) { |*, **, &block| block.call(http) }
+
+    error = assert_raises(Ai::ProviderError) do
+      Ai::Client.new(api_key: "secret", model: "gpt-5.6").generate(
+        instructions: "instructions", input: "requirements", schema_name: "schema",
+        schema: { type: "object" }, feature: :requirements_generation
+      )
+    end
+
+    assert_equal "The generation request was rejected: Unsupported parameter: temperature", error.message
+  ensure
+    Net::HTTP.define_singleton_method(:start, original_start) if original_start
+  end
+
+  test "falls back safely when a reloaded client is running with the previous initializer state" do
+    original = Rails.application.config.x.ai.reasoning_effort_for
+    Rails.application.config.x.ai.reasoning_effort_for = nil
+    client = Ai::Client.new(api_key: "secret", model: "gpt-5.6")
+
+    assert_equal "high", client.send(:reasoning_effort_for, :requirements_generation)
+    assert_equal "medium", client.send(:reasoning_effort_for, :additional_milestone)
+  ensure
+    Rails.application.config.x.ai.reasoning_effort_for = original
+  end
+
+  test "does not send reasoning parameters to a legacy model during a partial reload" do
+    response = Net::HTTPOK.new("1.1", "200", "OK")
+    response.instance_variable_set(:@read, true)
+    response.instance_variable_set(:@body, JSON.generate(
+      id: "resp_legacy_reload",
+      model: "gpt-4.1-mini",
+      output: [ { type: "message", content: [ { type: "output_text", text: '{"ok":true}' } ] } ]
+    ))
+    http = FakeHttp.new(response)
+    original_start = Net::HTTP.method(:start)
+    Net::HTTP.define_singleton_method(:start) { |*, **, &block| block.call(http) }
+
+    Ai::Client.new(api_key: "secret", model: "gpt-4.1-mini").generate(
+      instructions: "instructions", input: "input", schema_name: "schema",
+      schema: { type: "object" }, feature: :requirements_generation
+    )
+
+    assert_nil http.request_body["reasoning"]
+  ensure
+    Net::HTTP.define_singleton_method(:start, original_start) if original_start
   end
 end
