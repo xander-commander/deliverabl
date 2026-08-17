@@ -35,13 +35,13 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     end
   end
 
-  test "all substantive AI generation uses the centralized Terra Low baseline" do
-    assert_equal ENV.fetch("OPENAI_MODEL", "gpt-5.6-terra"), Rails.application.config.x.ai.model
-    assert_equal ENV.fetch("OPENAI_REASONING_EFFORT", "low"), Rails.application.config.x.ai.reasoning_effort
+  test "all substantive AI generation uses the centralized GPT-4.1 baseline without reasoning" do
+    assert_equal ENV.fetch("OPENAI_MODEL", "gpt-4.1"), Rails.application.config.x.ai.model
+    assert_nil Rails.application.config.x.ai.reasoning_effort
 
     client = Rails.application.config.x.ai.client_factory.call
     assert_equal Rails.application.config.x.ai.model, client.model
-    assert_equal Rails.application.config.x.ai.reasoning_effort, client.send(:reasoning_effort_for)
+    assert_nil client.send(:reasoning_effort_for)
     assert_nil Rails.application.config.x.ai.project_plan_model
     assert_nil Rails.application.config.x.ai.model_for
     assert_nil Rails.application.config.x.ai.reasoning_effort_for

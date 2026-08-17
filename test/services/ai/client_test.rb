@@ -168,19 +168,19 @@ class Ai::ClientTest < ActiveSupport::TestCase
     assert_equal 30, Ai::Client::REQUEST_TIMEOUT
   end
 
-  test "does not send reasoning parameters to a legacy model during a partial reload" do
+  test "does not send reasoning parameters to the production GPT-4.1 model" do
     response = Net::HTTPOK.new("1.1", "200", "OK")
     response.instance_variable_set(:@read, true)
     response.instance_variable_set(:@body, JSON.generate(
       id: "resp_legacy_reload",
-      model: "gpt-4.1-mini",
+      model: "gpt-4.1-2025-04-14",
       output: [ { type: "message", content: [ { type: "output_text", text: '{"ok":true}' } ] } ]
     ))
     http = FakeHttp.new(response)
     original_start = Net::HTTP.method(:start)
     Net::HTTP.define_singleton_method(:start) { |*, **, &block| block.call(http) }
 
-    Ai::Client.new(api_key: "secret", model: "gpt-4.1-mini").generate(
+    Ai::Client.new(api_key: "secret", model: "gpt-4.1").generate(
       instructions: "instructions", input: "input", schema_name: "schema",
       schema: { type: "object" }, feature: :requirements_generation
     )

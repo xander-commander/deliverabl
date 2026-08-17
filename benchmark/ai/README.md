@@ -37,10 +37,9 @@ Review each output on a 0–2 scale for each criterion (0 = unacceptable,
 - no obvious duplicates;
 - a positive realization test: completing the plan would make the project real.
 
-Production AI calls use the single centrally configured GPT-5.6 Terra model and
-default to Low reasoning. Medium exceeded the production latency target in the
-SignalNest roadmap verification. High is rejected and must never be benchmarked
-or used as a fallback.
+Production AI calls use the single centrally configured non-reasoning GPT-4.1
+model. The Responses API request omits the reasoning parameter. Model routing
+and fallback models are not used.
 
 Record model, reasoning effort, latency, tokens, structured validation, milestone
 count, item count, and the qualitative rubric for every run.

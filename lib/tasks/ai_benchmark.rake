@@ -82,6 +82,7 @@ end
 
 def estimated_cost(model, usage)
   prices_per_million = {
+    "gpt-4.1" => { input: 2.00, output: 8.00 },
     "gpt-5.6" => { input: 5.00, output: 30.00 },
     "gpt-5.6-sol" => { input: 5.00, output: 30.00 },
     "gpt-5.6-terra" => { input: 2.00, output: 12.00 }
