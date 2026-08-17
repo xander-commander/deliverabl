@@ -24,7 +24,7 @@ module Ai
         document_bytes: document_bytes,
         extracted_text_characters: extracted_text_characters,
         completed_at: Time.current,
-        result_payload: generation.project_plan? ? data : generation.result_payload
+        result_payload: generation.project_plan? || generation.milestone_implementation_prompt? ? data : generation.result_payload
       )
       data.is_a?(Hash) ? data.merge(generation_id: generation.id) : data
     rescue Error => error

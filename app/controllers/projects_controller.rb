@@ -10,6 +10,7 @@ class ProjectsController < ApplicationController
     sync_signalnest_demo_content
     load_used_milestone_sources
     load_roadmap_generation
+    load_milestone_implementation_prompts
   end
 
   def friendly
@@ -19,6 +20,7 @@ class ProjectsController < ApplicationController
     sync_signalnest_demo_content
     load_used_milestone_sources
     load_roadmap_generation
+    load_milestone_implementation_prompts
     render :show
   end
 
@@ -169,6 +171,14 @@ class ProjectsController < ApplicationController
   def load_roadmap_generation
     @project.ai_generations.pending.project_plan.find_each(&:mark_stale_failed!)
     @roadmap_generation = @project.ai_generations.project_plan.unapplied.order(generated_at: :desc).first
+  end
+
+  def load_milestone_implementation_prompts
+    @milestone_implementation_prompts = {}
+    @project.ai_generations.succeeded.milestone_implementation_prompt.order(generated_at: :desc).each do |generation|
+      milestone_id = generation.request_payload["milestone_id"].to_i
+      @milestone_implementation_prompts[milestone_id] ||= generation if milestone_id.positive?
+    end
   end
 
   def sync_signalnest_demo_content
