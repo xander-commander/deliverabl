@@ -70,4 +70,24 @@ class ApplicationController < ActionController::Base
   def after_sign_out_path_for(_resource_or_scope)
     root_path
   end
+
+  private
+
+  def project_onboarding_state(project)
+    states = session[:project_onboarding].is_a?(Hash) ? session[:project_onboarding] : {}
+    states[project.id.to_s] ||= {}
+  end
+
+  def update_project_onboarding_state(project, attributes)
+    states = session[:project_onboarding].is_a?(Hash) ? session[:project_onboarding].deep_dup : {}
+    states[project.id.to_s] = (states[project.id.to_s] || {}).merge(attributes.stringify_keys)
+    session[:project_onboarding] = states
+    states[project.id.to_s]
+  end
+
+  def clear_project_onboarding_state(project)
+    states = session[:project_onboarding].is_a?(Hash) ? session[:project_onboarding].deep_dup : {}
+    states.delete(project.id.to_s)
+    session[:project_onboarding] = states
+  end
 end

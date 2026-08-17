@@ -1,0 +1,85 @@
+<% content_for :title, "Set up #{@project.name} | deliverabl" %>
+<% step_number = { "requirements" => 1, "jira" => 2, "notion" => 3, "upload" => 4, "notes" => 5, "milestones" => 6 }[@step] %>
+
+<section class="internal-shell min-h-screen">
+  <%= render "layouts/app_header" %>
+  <main class="mx-auto max-w-3xl px-5 py-10 sm:px-8 sm:py-16">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="text-xs font-black uppercase tracking-[0.18em] text-orange-600"><%= step_number ? "Optional setup · Step #{step_number} of 6" : "Optional setup" %></p>
+      <span class="rounded-full border border-emerald-700 bg-emerald-50 px-3 py-1.5 text-xs font-black text-emerald-800">✓ <%= @project.name %> is created</span>
+    </div>
+
+    <section class="internal-panel mt-6 border-2 border-stone-950 bg-white p-7 shadow-[8px_8px_0_#1c1917] sm:p-10" data-testid="project-onboarding" data-step="<%= @step %>">
+      <% case @step %>
+      <% when "requirements" %>
+        <p class="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Start with an idea</p>
+        <h1 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Would you like Deliverabl to help create project requirements?</h1>
+        <p class="mt-4 max-w-2xl leading-7 text-stone-600">Answer a few questions and Deliverabl will turn your idea into a structured project requirements document you can review and edit before saving.</p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <%= link_to "Generate requirements", requirements_project_onboarding_path(@project), class: "internal-primary-action px-6 py-3 text-center font-black text-white" %>
+          <%= link_to "Not now", project_onboarding_path(@project, step: "jira"), class: "internal-secondary-action border-2 border-stone-950 bg-white px-6 py-3 text-center font-black" %>
+        </div>
+      <% when "jira" %>
+        <p class="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Bring existing work</p>
+        <h1 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Do you have existing project work in Jira you’d like to bring in?</h1>
+        <p class="mt-4 max-w-2xl leading-7 text-stone-600">Import a Jira CSV so Deliverabl can use that work as project context.</p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <%= link_to "Import from Jira", jira_project_onboarding_path(@project), class: "internal-primary-action px-6 py-3 text-center font-black text-white" %>
+          <%= link_to "Not now", project_onboarding_path(@project, step: "notion"), class: "internal-secondary-action border-2 border-stone-950 bg-white px-6 py-3 text-center font-black" %>
+        </div>
+      <% when "notion" %>
+        <p class="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Bring existing work</p>
+        <h1 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Do you have project work or notes in Notion you’d like to bring in?</h1>
+        <p class="mt-4 max-w-2xl leading-7 text-stone-600">Export your Notion content as a PDF or CSV and add it to this project.</p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <%= link_to "Import from Notion", notion_project_onboarding_path(@project), class: "internal-primary-action px-6 py-3 text-center font-black text-white" %>
+          <%= link_to "Not now", project_onboarding_path(@project, step: "upload"), class: "internal-secondary-action border-2 border-stone-950 bg-white px-6 py-3 text-center font-black" %>
+        </div>
+      <% when "upload" %>
+        <p class="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Add what you have</p>
+        <h1 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Do you have any other project files, screenshots, photos, or resources you’d like to add?</h1>
+        <p class="mt-4 max-w-2xl leading-7 text-stone-600">Add requirements documents, PDFs, screenshots or photos, CSVs, briefs, specs, or other useful project files. They’ll be attached to <strong><%= @project.name %></strong>.</p>
+        <% unless current_user.demo_account? %>
+          <%= form_with url: upload_project_onboarding_path(@project), multipart: true, class: "mt-8 grid gap-4", data: { controller: "file-picker", file_picker_submit_label_value: "Upload resources" } do |form| %>
+            <%= form.file_field :resources, name: "project[resources][]", multiple: true, accept: ".jpg,.jpeg,.png,.webp,.pdf,.csv,image/jpeg,image/png,image/webp,application/pdf,text/csv,application/csv", required: true, class: "sr-only", data: { file_picker_target: "input", action: "change->file-picker#update" } %>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <%= form.label :resources, "Select files", class: "internal-secondary-action shrink-0 cursor-pointer border-2 border-stone-950 bg-white px-5 py-3 text-center font-black" %>
+              <span class="min-w-0 truncate text-sm text-stone-500" data-file-picker-target="filename" aria-live="polite">No files selected</span>
+            </div>
+            <div class="flex flex-col gap-3 sm:flex-row">
+              <%= form.submit "Upload resources", disabled: true, class: "internal-primary-action cursor-pointer px-6 py-3 font-black text-white disabled:cursor-not-allowed disabled:opacity-40", data: { file_picker_target: "submit" } %>
+              <%= link_to "Not now", project_onboarding_path(@project, step: "notes"), class: "internal-secondary-action border-2 border-stone-950 bg-white px-6 py-3 text-center font-black" %>
+            </div>
+            <p class="text-xs text-stone-500">PDF, CSV, JPEG, PNG, or WebP · up to 10 MB each</p>
+          <% end %>
+        <% else %>
+          <div class="mt-8"><%= link_to "Not now", project_onboarding_path(@project, step: "notes"), class: "internal-secondary-action inline-flex border-2 border-stone-950 bg-white px-6 py-3 text-center font-black" %></div>
+        <% end %>
+      <% when "notes" %>
+        <p class="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Keep it lightweight</p>
+        <h1 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Want to add anything else about the project?</h1>
+        <p class="mt-4 max-w-2xl leading-7 text-stone-600">Paste whatever you already know—rough notes, ideas, requirements, lists, things to remember, or anything else that could help Deliverabl understand the project.</p>
+        <%= form_with url: note_project_onboarding_path(@project), scope: :project_note, class: "mt-8 grid gap-4" do |form| %>
+          <%= form.label :body, "Project notes", class: "text-sm font-black" %>
+          <%= form.text_area :body, rows: 10, maxlength: 10_000, required: true, autofocus: true, placeholder: "Paste rough ideas, requirements, decisions, or useful context…", class: "w-full rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" %>
+          <%= form.submit "Add notes", class: "internal-primary-action w-fit cursor-pointer px-6 py-3 font-black text-white" %>
+        <% end %>
+        <%= link_to "Not now", project_onboarding_path(@project, step: "milestones"), class: "internal-secondary-action mt-3 inline-flex w-full justify-center border-2 border-stone-950 bg-white px-6 py-3 text-center font-black sm:w-auto" %>
+      <% when "milestones" %>
+        <p class="text-xs font-black uppercase tracking-[0.16em] text-emerald-700">Context added</p>
+        <h1 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Ready to build your roadmap?</h1>
+        <p class="mt-4 max-w-2xl leading-7 text-stone-600">Deliverabl can use everything you’ve added to create an ordered plan for completing the project.</p>
+        <p class="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">Your project context is saved to <%= @project.name %>. Deliverabl will use all relevant project resources and notes together.</p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <%= form_with url: generate_milestones_project_onboarding_path(@project), data: { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } do |form| %>
+            <%= form.submit "Generate milestones", class: "internal-primary-action w-full cursor-pointer px-6 py-3 font-black text-white disabled:cursor-wait disabled:opacity-70", data: { generation_form_target: "button" } %>
+            <%= render "shared/generation_loading", title: "Starting your roadmap", message: "Deliverabl is safely starting the background generation. You’ll be able to leave as soon as it is queued." %>
+          <% end %>
+          <%= button_to "Go to project", finish_project_onboarding_path(@project), class: "internal-secondary-action w-full border-2 border-stone-950 bg-white px-6 py-3 text-center font-black sm:w-auto" %>
+        </div>
+      <% end %>
+    </section>
+
+    <p class="mt-8 text-center text-sm text-stone-600">Your project already exists. Setup is optional, and you can add any of this later.</p>
+  </main>
+</section>

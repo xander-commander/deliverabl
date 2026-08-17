@@ -75,7 +75,12 @@ class ProjectRequirementsController < ApplicationController
     })
     generation.update!(applied_at: Time.current)
     @project.record_activity(current_user, "created", "requirements", attachment.filename.to_s)
-    redirect_to saved_project_project_requirements_path(@project, resource_id: attachment.id)
+    if project_onboarding_state(@project)["active_action"] == "requirements"
+      update_project_onboarding_state(@project, step: "jira", active_action: nil, context_kind: "requirements")
+      redirect_to project_onboarding_path(@project)
+    else
+      redirect_to saved_project_project_requirements_path(@project, resource_id: attachment.id)
+    end
   rescue ActiveRecord::RecordNotFound
     redirect_to new_project_project_requirements_path(@project), alert: "Generate the requirements again before saving."
   end

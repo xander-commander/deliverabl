@@ -10,7 +10,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     end
     project = Project.order(:created_at).last
     assert project.private_project?
-    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+    assert_redirected_to project_onboarding_url(project)
   end
 
   test "creator is told when a project name is already in use" do
@@ -80,8 +80,10 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='project-activity-panel'][aria-labelledby='project-activity-heading']"
     assert_select "[data-testid='project-activity-scroll'].overflow-y-auto"
     assert_select "[data-testid='jira-import-card'] a[href='#{project_jira_import_path(project)}']", text: "Import Jira CSV →"
+    assert_select "[data-testid='notion-import-card'] a[href='#{project_notion_import_path(project)}']", text: "Import Notion PDF or CSV →"
     assert_operator response.body.index("id=\"project-resources\""), :<, response.body.index("id=\"jira-import\"")
-    assert_operator response.body.index("id=\"jira-import\""), :<, response.body.index("id=\"project-summary\"")
+    assert_operator response.body.index("id=\"jira-import\""), :<, response.body.index("id=\"notion-import\"")
+    assert_operator response.body.index("id=\"notion-import\""), :<, response.body.index("id=\"project-summary\"")
   end
 
   test "creator does not see milestone generation callout before creating a milestone" do
@@ -737,6 +739,9 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     project = Project.order(:created_at).last
     assert project.private_project?
     assert_equal "My project", project.client_name
+    follow_redirect!
+    assert_select "[data-testid='project-onboarding'][data-step='requirements']"
+    post finish_project_onboarding_url(project)
     follow_redirect!
     assert_select "section.private-workspace-callout", text: /Private workspace/
     assert_select "a", text: /View as client/, count: 0

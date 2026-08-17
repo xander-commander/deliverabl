@@ -28,7 +28,12 @@ class JiraImportsController < ApplicationController
       document = @project.resources.attachments.last
       Ai::ExtractDocumentText.new(document.blob).call
       @project.record_activity(current_user, "uploaded", "CSV", document.filename.to_s)
-      redirect_to project_jira_import_path(@project), notice: "Jira CSV uploaded and ready for milestone planning."
+      if project_onboarding_state(@project)["active_action"] == "jira"
+        update_project_onboarding_state(@project, step: "notion", active_action: nil, context_kind: "Jira import")
+        redirect_to project_onboarding_path(@project), notice: "Jira CSV uploaded."
+      else
+        redirect_to project_jira_import_path(@project), notice: "Jira CSV uploaded and ready for milestone planning."
+      end
     else
       load_jira_imports
       flash.now[:alert] = @project.errors[:resources].to_sentence

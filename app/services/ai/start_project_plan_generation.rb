@@ -1,10 +1,11 @@
 module Ai
   class StartProjectPlanGeneration
-    def initialize(project:, user:, requirements:, documents: [])
+    def initialize(project:, user:, requirements:, documents: [], notes: [])
       @project = project
       @user = user
       @requirements = requirements.to_s.strip
       @documents = Array(documents)
+      @notes = Array(notes)
     end
 
     def call
@@ -18,8 +19,9 @@ module Ai
         project: project,
         user: user,
         feature: :project_plan,
+        source_note_ids: notes.map(&:id),
         source_document_ids: documents.map(&:id),
-        request_payload: { requirements: requirements, document_ids: documents.map(&:id) }
+        request_payload: { requirements: requirements, document_ids: documents.map(&:id), note_ids: notes.map(&:id) }
       )
       GenerateProjectPlanJob.perform_later(generation.id)
       generation
@@ -32,10 +34,10 @@ module Ai
 
     private
 
-    attr_reader :project, :user, :requirements, :documents
+    attr_reader :project, :user, :requirements, :documents, :notes
 
     def validate!
-      if requirements.blank? && documents.empty?
+      if requirements.blank? && documents.empty? && notes.empty?
         raise Error, "Add project context or select at least one uploaded source before generating a plan."
       end
       if requirements.length > GenerateProjectPlan::MAX_CONTEXT_LENGTH

@@ -34,6 +34,16 @@ Rails.application.routes.draw do
       get :saved
     end
     resource :jira_import, only: [ :show, :create ]
+    resource :notion_import, only: [ :show, :create ]
+    resource :onboarding, controller: "project_onboardings", only: :show do
+      get :requirements
+      get :jira
+      get :notion
+      post :upload
+      post :note
+      post :generate_milestones
+      post :finish
+    end
     resource :project_plan, only: [ :new, :create ] do
       post :upload_document
       post :apply

@@ -1,0 +1,52 @@
+<% content_for :title, "Import from Notion | deliverabl" %>
+
+<section class="internal-shell min-h-screen">
+  <%= render "layouts/app_header" %>
+  <main class="mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-16">
+    <%= link_to "← Back to #{@project.name}", friendly_project_path(@project.creator.username, @project.slug), class: "text-sm font-black text-stone-600 hover:text-stone-950 hover:underline" %>
+
+    <p class="mt-7 text-xs font-bold uppercase tracking-[0.18em] text-blue-700">Bring in existing work</p>
+    <h1 class="mt-3 text-4xl font-black tracking-tight sm:text-5xl">Import from Notion</h1>
+    <p class="mt-3 max-w-2xl text-base leading-7 text-stone-600">Export your Notion content as a PDF or CSV, then upload the exported file here. Deliverabl will treat it as normal project evidence when understanding your requirements, progress, notes, decisions, and scope.</p>
+
+    <section class="internal-panel mt-8 border-2 border-stone-950 bg-white p-6 sm:p-8" aria-labelledby="notion-export-heading">
+      <p class="text-xs font-black uppercase tracking-[0.16em] text-blue-700">First, export from Notion</p>
+      <h2 id="notion-export-heading" class="mt-2 text-2xl font-black">Export a PDF or CSV</h2>
+      <p class="mt-3 max-w-2xl leading-7 text-stone-600">Use Notion’s export tools to save the pages or database content you want Deliverabl to understand.</p>
+      <%= link_to "How to export content from Notion →", "https://www.notion.com/help/export-your-content", target: "_blank", rel: "noopener noreferrer", class: "mt-5 inline-flex text-sm font-black text-blue-700 hover:underline" %>
+    </section>
+
+    <section class="internal-panel mt-5 border-2 border-blue-600 bg-blue-50 p-6 sm:p-8" aria-labelledby="notion-upload-heading">
+      <p class="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Then, add the export</p>
+      <h2 id="notion-upload-heading" class="mt-2 text-2xl font-black">Upload your Notion PDF or CSV</h2>
+      <% if current_user.demo_account? %>
+        <p class="mt-4 rounded-xl bg-white p-4 text-sm font-bold text-stone-500">Uploads are disabled in the demo.</p>
+      <% else %>
+        <%= form_with url: project_notion_import_path(@project), multipart: true, class: "mt-5 grid gap-4", data: { controller: "file-picker", file_picker_submit_label_value: "Upload Notion export" } do |form| %>
+          <%= form.file_field :notion_export, accept: ".pdf,.csv,application/pdf,text/csv,application/csv", required: true, class: "sr-only", data: { file_picker_target: "input", action: "change->file-picker#update" } %>
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <%= form.label :notion_export, "Select Notion PDF or CSV", class: "internal-secondary-action shrink-0 cursor-pointer border-2 border-stone-950 bg-white px-5 py-3 text-center text-sm font-black" %>
+            <span class="min-w-0 truncate text-sm text-stone-500" data-file-picker-target="filename" aria-live="polite">No file selected</span>
+          </div>
+          <%= form.submit "Upload Notion export", disabled: true, class: "internal-primary-action w-fit cursor-pointer px-6 py-3 font-black text-white disabled:cursor-not-allowed disabled:opacity-40", data: { file_picker_target: "submit" } %>
+          <p class="text-xs text-stone-500">PDF or CSV · up to 10 MB</p>
+        <% end %>
+      <% end %>
+    </section>
+
+    <% if @notion_imports.any? %>
+      <section class="internal-panel mt-5 border-2 border-emerald-700 bg-emerald-50 p-6 sm:p-8" aria-labelledby="imported-notion-heading" data-testid="imported-notion-files">
+        <p class="text-xs font-black uppercase tracking-[0.16em] text-emerald-700">Ready as project context</p>
+        <h2 id="imported-notion-heading" class="mt-2 text-2xl font-black">Imported Notion files</h2>
+        <ul class="mt-4 grid gap-2">
+          <% @notion_imports.each do |document| %>
+            <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-white px-4 py-3 text-sm">
+              <span class="min-w-0 truncate font-bold"><%= document.filename %></span>
+              <span class="font-black text-emerald-700">Ready</span>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  </main>
+</section>

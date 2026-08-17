@@ -33,11 +33,13 @@ class ProjectPlansController < ApplicationController
   def retry
     failed = @project.ai_generations.failed.project_plan.find(params[:generation_id])
     documents = @project.persisted_resource_attachments.where(id: Array(failed.request_payload["document_ids"]))
+    notes = @project.project_notes.where(id: Array(failed.request_payload["note_ids"]))
     Ai::StartProjectPlanGeneration.new(
       project: @project,
       user: current_user,
       requirements: failed.request_payload["requirements"],
-      documents: documents
+      documents: documents,
+      notes: notes
     ).call
     redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Deliverabl is building your roadmap again. You can leave this page and return later."
   rescue Ai::Error, ActiveRecord::RecordNotFound => error

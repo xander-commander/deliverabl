@@ -325,6 +325,13 @@
             <p class="mt-2 text-base leading-6 text-stone-600">Export your Jira work items as a CSV, then bring them into this project to help Deliverabl understand your existing work and progress.</p>
             <%= link_to "Import Jira CSV →", project_jira_import_path(@project), class: "mt-4 inline-flex text-sm font-black text-blue-700 hover:underline", data: { turbo_frame: "_top" } %>
           </section>
+
+          <section id="notion-import" class="internal-side-panel border-2 border-blue-600 bg-blue-50 p-5" aria-labelledby="notion-import-heading" data-testid="notion-import-card">
+            <p class="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Bring in existing work</p>
+            <h2 id="notion-import-heading" class="mt-1 text-lg font-black">Import from Notion</h2>
+            <p class="mt-2 text-base leading-6 text-stone-600">Export your Notion work items as a PDF or CSV, then bring them into this project to help Deliverabl understand your existing work and progress.</p>
+            <%= link_to "Import Notion PDF or CSV →", project_notion_import_path(@project), class: "mt-4 inline-flex text-sm font-black text-blue-700 hover:underline", data: { turbo_frame: "_top" } %>
+          </section>
         <% end %>
 
         <section id="project-summary" class="internal-side-panel border-2 border-stone-950 bg-white p-5">

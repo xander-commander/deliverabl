@@ -36,7 +36,8 @@ class ProjectsController < ApplicationController
     @project = current_user.projects.new(project_params)
     if @project.save
       @project.record_activity(current_user, "created", "project", @project.name)
-      redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Project created successfully."
+      update_project_onboarding_state(@project, step: "requirements")
+      redirect_to project_onboarding_path(@project), notice: "Project created successfully. Optional setup can help Deliverabl understand it."
     else
       @project_kind_selected = true
       render :new, status: :unprocessable_content
