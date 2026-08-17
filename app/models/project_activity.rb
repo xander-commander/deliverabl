@@ -16,6 +16,7 @@ class ProjectActivity < ApplicationRecord
     when [ "completed", "milestone" ] then "completed milestone #{quoted_detail}"
     when [ "updated", "milestone" ] then "updated milestone #{quoted_detail}"
     when [ "removed", "milestone" ] then "deleted milestone #{quoted_detail}"
+    when [ "removed", "milestones" ] then "deleted all #{detail} milestones"
     when [ "created", "item" ] then "added deliverable #{quoted_detail}"
     when [ "completed", "item" ] then "completed deliverable #{quoted_detail}"
     when [ "updated", "item" ] then "updated deliverable #{quoted_detail}"

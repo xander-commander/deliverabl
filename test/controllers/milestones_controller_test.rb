@@ -1,6 +1,42 @@
 require "test_helper"
 
 class MilestonesControllerTest < ActionDispatch::IntegrationTest
+  test "creator can delete all milestones without deleting the project" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    milestone_count = project.milestones.count
+    item_count = project.milestones.joins(:milestone_items).count
+
+    assert_no_difference([ "Milestone.count", "MilestoneItem.count" ]) do
+      delete destroy_all_project_milestones_url(project), params: { delete_confirmation: "delete" }
+    end
+    assert_redirected_to edit_project_url(project)
+
+    assert_difference("Milestone.count", -milestone_count) do
+      assert_difference("MilestoneItem.count", -item_count) do
+        assert_no_difference("Project.count") do
+          delete destroy_all_project_milestones_url(project), params: { delete_confirmation: "DELETE" }
+        end
+      end
+    end
+
+    assert_redirected_to edit_project_url(project)
+    assert_empty project.milestones.reload
+    assert_equal "deleted all #{milestone_count} milestones", project.project_activities.first.sentence
+  end
+
+  test "collaborator cannot delete all milestones" do
+    project = projects(:public_website)
+    project.project_memberships.find_by!(user: users(:two)).update!(role: :collaborator)
+    sign_in users(:two)
+
+    assert_no_difference("Milestone.count") do
+      delete destroy_all_project_milestones_url(project), params: { delete_confirmation: "DELETE" }
+    end
+
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+  end
+
   test "creator can add and update milestone work" do
     sign_in users(:one)
     project = projects(:public_website)

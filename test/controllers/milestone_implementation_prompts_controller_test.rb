@@ -37,7 +37,10 @@ class MilestoneImplementationPromptsControllerTest < ActionDispatch::Integration
     assert_select "[data-testid='implementation-prompt-review'][data-controller='clipboard']"
     assert_select "textarea[readonly][data-clipboard-target='source']", text: /Website Refresh.*Authentication/m
     assert_select "button[data-action='clipboard#copy']", text: "Copy prompt"
-    assert_select "form[action='#{project_milestone_implementation_prompt_path(project, milestone)}']", text: "Regenerate"
+    assert_select "form[action='#{project_milestone_implementation_prompt_path(project, milestone)}'][data-controller='generation-form']" do
+      assert_select "input[value='Regenerate'][data-generation-form-target='button']"
+      assert_select "[data-generation-form-target='overlay'][hidden]", text: /Regenerating your implementation prompt/
+    end
 
     with_ai_client(client) { post project_milestone_implementation_prompt_url(project, milestone) }
     assert_equal 2, client.calls
@@ -68,7 +71,10 @@ class MilestoneImplementationPromptsControllerTest < ActionDispatch::Integration
     milestone = milestones(:authentication)
 
     get friendly_project_url(project.creator.username, project.slug)
-    assert_select "form[action='#{project_milestone_implementation_prompt_path(project, milestone)}']", text: "Generate implementation prompt"
+    assert_select "form[action='#{project_milestone_implementation_prompt_path(project, milestone)}'][data-controller='generation-form']" do
+      assert_select "input[value='Generate implementation prompt'][data-generation-form-target='button']"
+      assert_select "[data-generation-form-target='overlay'][hidden]", text: /Generating your implementation prompt/
+    end
 
     generation = project.ai_generations.create!(
       user: users(:one), feature: :milestone_implementation_prompt, status: :succeeded,

@@ -169,6 +169,9 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_match(/if every roadmap item were complete.*complete project/m, client.instructions)
     assert_match(/project title and each milestone title between 1 and 120 characters/, client.instructions)
     assert_match(/milestone item between 1 and 160 characters/, client.instructions)
+    assert_includes client.instructions, Ai::PlanningContract::PROJECT_UNDERSTANDING
+    assert_match(/Generated requirements are convenient structured evidence, not a superior planning path/, client.instructions)
+    assert_match(/explicit requirement in a note, CSV field, screenshot, or ordinary uploaded document is as authoritative/, client.instructions)
 
     project_title_schema = client.schema.dig(:properties, :project_title, :anyOf).first
     milestone_schema = client.schema.dig(:properties, :milestones, :items)
@@ -322,7 +325,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_equal [ note.id ], project.ai_generations.last.source_note_ids
 
     assert_match(/modeling the finished project/, client.instructions)
-    assert_match(/One broad evidence section may support many inferred build items/, client.instructions)
+    assert_match(/One broad evidence chunk may support many inferred build items/, client.instructions)
     assert_match(/Provenance preserves support and identity, but never dictates decomposition/, client.instructions)
     assert_match(/Decompose every major in-scope feature and trace its important workflows end to end/, client.instructions)
     assert_match(/5-7 major milestones, at least 10 genuinely distinct independently completable items per substantial milestone/, client.instructions)
@@ -465,7 +468,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_match(/\Adata:image\/png;base64,/, image_input.fetch(:image_url))
     text_input = content.find { |entry| entry[:type] == "input_text" }.fetch(:text)
     assert_includes text_input, "structured current work state"
-    assert_includes text_input, "supporting visual evidence only"
+    assert_includes text_input, "visual project evidence"
 
     authentication = proposal[:new_milestones].flat_map { |milestone| milestone[:items] }.find { |item| item[:name] == "Email/password authentication" }
     assert authentication[:completed]
@@ -909,8 +912,152 @@ class Ai::GenerationTest < ActiveSupport::TestCase
 
     assert_equal 3, context.evidence.size
     assert_equal [ 1, 2, 3 ], context.evidence_ids
-    assert_includes context.text, "requirement section: 3"
+    assert_includes context.text, "evidence chunk: 3"
     assert_includes context.text, "Core workflows need automated tests."
+  end
+
+  test "raw resource planning uses the same finished-project model and source-neutral planning contract" do
+    assert_includes Ai::GenerateProjectPlan::INSTRUCTIONS, Ai::PlanningContract::PROJECT_UNDERSTANDING
+    assert_includes Ai::GenerateMilestoneProposal::INSTRUCTIONS, Ai::PlanningContract::PROJECT_UNDERSTANDING
+    assert_match(/never require or privilege a Deliverabl-generated requirements resource/, Ai::GenerateMilestoneProposal::INSTRUCTIONS)
+    assert_match(/CSV ordering and parent or container hierarchy.*not roadmap grouping or execution order/, Ai::GenerateMilestoneProposal::INSTRUCTIONS)
+    assert_match(/Rewrite source-like wording into clean outcome-oriented roadmap language/, Ai::GenerateMilestoneProposal::INSTRUCTIONS)
+    assert_match(/Before creating a one-item milestone/, Ai::GenerateMilestoneProposal::INSTRUCTIONS)
+    assert_match(/Established technical choices from any source constrain the plan/, Ai::GenerateMilestoneProposal::INSTRUCTIONS)
+  end
+
+  test "requirements and mixed raw fixtures preserve comparable substantial planning quality" do
+    work_names = [
+      "Create secure account registration", "Verify account email addresses", "Recover forgotten passwords", "Create team workspaces",
+      "Invite members into a workspace", "Accept valid workspace invitations", "Reject expired or duplicate invitations", "Manage workspace membership",
+      "Enforce workspace access boundaries", "Show useful account and workspace states",
+      "Capture customer feedback manually", "Preserve feedback source and customer context", "Edit captured feedback", "Remove feedback safely",
+      "Represent feedback processing states", "Associate feedback with customers", "Find feedback through search", "Filter feedback by meaningful state",
+      "Handle empty feedback collections", "Show invalid feedback input clearly",
+      "Create themes from recurring feedback", "Attach feedback to relevant themes", "Move feedback between themes", "Remove feedback from themes",
+      "Summarize theme activity", "Show recent feedback for each theme", "Browse themes by activity", "Open a theme's supporting feedback",
+      "Handle themes without feedback", "Keep theme and feedback relationships consistent",
+      "Start subscription checkout", "Associate subscriptions with the correct workspace", "Show active subscription state", "Show failed payment state",
+      "Open subscription management", "Cancel a subscription", "Reflect cancellation in the workspace", "Restrict paid capabilities when required",
+      "Recover from interrupted checkout", "Preserve billing state across account sessions",
+      "Build responsive primary workflows", "Expose accessible controls and feedback", "Cover account journeys with automated tests",
+      "Cover workspace journeys with automated tests", "Cover feedback and theme journeys with automated tests", "Cover billing journeys with automated tests",
+      "Configure the established Rails and PostgreSQL application", "Use Hotwire and Tailwind for the confirmed interface",
+      "Deploy the application to Render", "Monitor the deployed core workflows"
+    ]
+    milestone_names = [
+      "Establish accounts and workspace access", "Capture and manage customer feedback", "Organize feedback into useful themes",
+      "Complete workspace subscription billing", "Verify and deploy the finished application"
+    ]
+    payload_for = lambda do |source_ids, deferred_id, visual_id = nil|
+      work = work_names.each_with_index.map do |name, index|
+        { "id" => index + 1, "name" => name, "state" => "planned", "priority" => "normal", "source_evidence_ids" => [ source_ids.fetch(index) ] }
+      end
+      work << { "id" => 51, "name" => "Advanced analytics", "state" => "deferred", "priority" => "deferred", "source_evidence_ids" => [ deferred_id ] }
+      work << { "id" => 52, "name" => "Dashboard visual context", "state" => "context", "priority" => "normal", "source_evidence_ids" => [ visual_id ] } if visual_id
+      {
+        "unified_work_items" => work,
+        "existing_milestone_suggestions" => [],
+        "new_milestones" => milestone_names.each_with_index.map do |name, milestone_index|
+          { "name" => name, "items" => work_names.slice(milestone_index * 10, 10).each_with_index.map do |item_name, item_index|
+            work_id = milestone_index * 10 + item_index + 1
+            { "name" => item_name, "unified_work_item_ids" => [ work_id ] }
+          end }
+        end,
+        "already_represented" => [],
+        "deferred_work_items" => [ { "unified_work_item_ids" => [ 51 ], "reason" => "Explicitly deferred" } ],
+        "unclassified_work_items" => []
+      }
+    end
+
+    requirements_project = users(:one).projects.create!(name: "Equivalent requirements path", project_kind: :personal_project)
+    requirements_project.resources.attach(io: StringIO.new("cached"), filename: "generated-requirements.md", content_type: "text/markdown")
+    requirements = requirements_project.resources.attachments.last
+    requirements.update!(resource_type: "requirements")
+    requirements.blob.update!(metadata: requirements.blob.metadata.merge(
+      Ai::ExtractDocumentText::CACHE_VERSION_KEY => Ai::ExtractDocumentText::CACHE_VERSION,
+      Ai::ExtractDocumentText::CACHE_TEXT_KEY => "Teams must collect customer feedback, organize themes, manage workspace access and Stripe billing using Rails, PostgreSQL, Hotwire, Tailwind, and Render\n\nAdvanced analytics are deferred and out of scope"
+    ))
+    requirements_client = CapturingClient.new(payload_for.call(Array.new(50, 1), 2))
+    requirements_plan = Ai::GenerateMilestoneProposal.new(
+      project: requirements_project, user: users(:one), notes: [], documents: [ requirements ], client: requirements_client
+    ).call
+
+    raw_project = users(:one).projects.create!(name: "Equivalent mixed raw path", project_kind: :personal_project)
+    overview = raw_project.project_notes.create!(
+      user: users(:one), body: "Teams must collect customer feedback, organize themes, manage workspace access and Stripe billing using Rails, PostgreSQL, Hotwire, Tailwind, and Render"
+    )
+    exclusion = raw_project.project_notes.create!(user: users(:one), body: "Advanced analytics are deferred and out of scope")
+    raw_project.resources.attach(io: StringIO.new("Summary,Status\nMonitor the deployed core workflows,To Do"), filename: "current-work.csv", content_type: "text/csv")
+    csv = raw_project.resources.attachments.last
+    raw_project.resources.attach(io: File.open(Rails.root.join("public/icon.png")), filename: "dashboard.png", content_type: "image/png")
+    image = raw_project.resources.attachments.last
+    raw_source_ids = Array.new(49, 1) + [ 3 ]
+    raw_client = CapturingClient.new(payload_for.call(raw_source_ids, 2, 4))
+    raw_plan = Ai::GenerateMilestoneProposal.new(
+      project: raw_project, user: users(:one), notes: [ overview, exclusion ], documents: [ csv, image ], client: raw_client
+    ).call
+
+    [ requirements_plan, raw_plan ].each do |plan|
+      assert_equal 5, plan[:new_milestones].size
+      assert plan[:new_milestones].all? { |milestone| milestone[:items].size >= 10 }
+      assert_equal 50, plan[:new_milestones].sum { |milestone| milestone[:items].size }
+      item_text = plan[:new_milestones].flat_map { |milestone| milestone[:items] }.pluck(:name).join(" ")
+      %w[account workspace feedback theme subscription deploy].each { |workflow| assert_match(/#{workflow}/i, item_text) }
+      assert_equal [ "Advanced analytics" ], plan[:deferred_work_items].pluck(:name)
+      assert plan[:new_milestones].none? { |milestone| milestone[:items].one? }
+    end
+    assert_includes requirements_client.input, "Rails, PostgreSQL, Hotwire, Tailwind, and Render"
+    assert_includes raw_client.input.first.fetch(:content).last.fetch(:text), "Rails, PostgreSQL, Hotwire, Tailwind, and Render"
+    assert_equal "structured_work", raw_plan[:new_milestones].last[:items].last[:source_references].sole[:source_kind]
+  end
+
+  test "explicit requirements and deferrals in an ordinary document receive normalized coverage" do
+    project = users(:one).projects.create!(name: "Source-neutral coverage", project_kind: :personal_project)
+    project.resources.attach(io: StringIO.new("cached"), filename: "project-notes.pdf", content_type: "application/pdf")
+    document = project.resources.attachments.last
+    document.blob.update!(metadata: document.blob.metadata.merge(
+      Ai::ExtractDocumentText::CACHE_VERSION_KEY => Ai::ExtractDocumentText::CACHE_VERSION,
+      Ai::ExtractDocumentText::CACHE_TEXT_KEY => <<~TEXT
+        Collaboration
+
+        Workspace owners must be able to invite members and members must be able to accept an invitation.
+
+        Advanced analytics are deferred until later and are out of scope for the initial release.
+
+        Technical choices: the application uses Rails, PostgreSQL, Hotwire, and Tailwind.
+      TEXT
+    ))
+    client = CapturingClient.new({
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Collaboration heading", "state" => "context", "priority" => "normal", "source_evidence_ids" => [ 1 ] },
+        { "id" => 2, "name" => "Invitation workflow", "state" => "context", "priority" => "normal", "source_evidence_ids" => [ 2 ] },
+        { "id" => 3, "name" => "Advanced analytics", "state" => "planned", "priority" => "normal", "source_evidence_ids" => [ 3 ] },
+        { "id" => 4, "name" => "Confirmed technical stack", "state" => "context", "priority" => "normal", "source_evidence_ids" => [ 4 ] }
+      ],
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => [
+        { "name" => "Collaboration", "items" => [
+          { "name" => "Document collaboration heading", "unified_work_item_ids" => [ 1 ] },
+          { "name" => "Let workspace owners invite members through acceptance", "unified_work_item_ids" => [ 2 ] },
+          { "name" => "Build advanced analytics", "unified_work_item_ids" => [ 3 ] }
+        ] }
+      ],
+      "already_represented" => [], "deferred_work_items" => [], "unclassified_work_items" => []
+    })
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [], documents: [ document ], client: client
+    ).call
+
+    roadmap_items = proposal[:new_milestones].flat_map { |milestone| milestone[:items] }
+    invitation = roadmap_items.sole
+    assert_equal "Let workspace owners invite members through acceptance", invitation[:name]
+    assert_equal [ "context_document" ], invitation[:source_references].pluck(:source_kind)
+    assert_equal document.id, invitation[:source_references].sole[:document_id]
+    assert_equal [ "Advanced analytics" ], proposal[:deferred_work_items].pluck(:name)
+    assert_includes client.input, "Rails, PostgreSQL, Hotwire, and Tailwind"
+    assert_not_includes proposal[:new_milestones].pluck(:name), "Collaboration heading"
   end
 
   test "large requirements documents use bounded deterministic evidence groups" do

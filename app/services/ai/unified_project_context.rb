@@ -3,11 +3,11 @@ require "base64"
 module Ai
   class UnifiedProjectContext
     SOURCE_ROLES = {
-      note: "newer project decision or priority context",
-      requirements_document: "intended product scope and requirements",
-      context_document: "supporting project context; do not treat it as confirmed requirements unless its content explicitly says so",
-      structured_work: "structured current work state; its status controls operational completion and its hierarchy informs roadmap structure",
-      image: "supporting visual evidence only; visible UI is not automatically a requirement"
+      note: "project evidence; explicit requirements, decisions, deferrals, constraints, and technical choices carry their stated meaning",
+      requirements_document: "project evidence extracted from a requirements-labeled resource; the label does not grant greater planning depth or authority",
+      context_document: "project evidence extracted from a document; explicit requirements, deferrals, constraints, and technical choices carry their stated meaning",
+      structured_work: "structured current work state with durable row identity and status; hierarchy is context, never mandatory roadmap structure",
+      image: "visual project evidence; concrete visible capabilities carry their stated meaning, without inventing hidden scope"
     }.freeze
     MAX_REQUIREMENT_EVIDENCE = 12
 
@@ -25,7 +25,8 @@ module Ai
 
     def text
       role_guide = SOURCE_ROLES.map { |kind, role| "#{kind}=#{role}" }.join("; ")
-      "Evidence role guide: #{role_guide}\n\n#{evidence.map { |source| evidence_text(source) }.join("\n\n")}"
+      normalization = "All sources below feed one normalized project understanding. Source type, order, rows, headings, and section boundaries must not determine roadmap structure or depth."
+      "#{normalization}\nEvidence role guide: #{role_guide}\n\n#{evidence.map { |source| evidence_text(source) }.join("\n\n")}"
     end
 
     def provider_input(project_context)
@@ -168,7 +169,7 @@ module Ai
           "#{header}\nThe image is attached to this request. Use it only as supporting evidence for concepts established by other sources, or as evidence that part of an intended experience is visually represented."
         end
       else
-        "#{header} | requirement section: #{source[:section_number]}\n#{source[:content]}"
+        "#{header} | evidence chunk: #{source[:section_number]}\n#{source[:content]}"
       end
     end
 

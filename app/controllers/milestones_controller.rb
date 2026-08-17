@@ -1,6 +1,7 @@
 class MilestonesController < ApplicationController
   before_action :authenticate_user!
   before_action :set_project
+  before_action :require_creator!, only: :destroy_all
   before_action :set_milestone, only: [ :update, :destroy, :move ]
 
   def create
@@ -49,6 +50,22 @@ class MilestonesController < ApplicationController
     redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "Milestone deleted."
   end
 
+  def destroy_all
+    unless params[:delete_confirmation] == "DELETE"
+      redirect_to edit_project_path(@project), alert: "Type DELETE in uppercase to confirm milestone deletion."
+      return
+    end
+
+    milestone_count = @project.milestones.count
+    Milestone.transaction do
+      @project.milestones.destroy_all
+      @project.record_activity(current_user, "removed", "milestones", milestone_count.to_s)
+    end
+    @project.source_application&.sync_completion!
+
+    redirect_to edit_project_path(@project), notice: "All milestones deleted."
+  end
+
   def move
     direction = params[:direction].to_s
     unless %w[up down].include?(direction)
@@ -86,6 +103,12 @@ class MilestonesController < ApplicationController
 
   def set_milestone
     @milestone = @project.milestones.find(params[:id])
+  end
+
+  def require_creator!
+    return if @project.creator == current_user
+
+    redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "Only the project creator can delete all milestones."
   end
 
   def milestone_params

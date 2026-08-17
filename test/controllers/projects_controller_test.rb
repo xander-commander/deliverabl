@@ -595,6 +595,8 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
     get edit_project_url(project)
     assert_response :success
+    assert_select "details[data-testid='delete-all-milestones']", text: /Delete all milestones.*2 milestones.*project will remain/m
+    assert_select "form[action='#{destroy_all_project_milestones_path(project)}'] input[aria-label='Type DELETE to confirm deletion of all milestones']"
     assert_select "details", text: /Delete project/
     assert_select "input[aria-label='Type DELETE to confirm project deletion']"
   end
