@@ -9,10 +9,10 @@ module Ai
       audience: "Who is it for?",
       problem: "What problem are you trying to solve?",
       capabilities: "What should someone be able to do when it’s finished?",
-      mvp: "Are you building an MVP?",
-      first_version: "What absolutely needs to work in the first version?",
+      required_for_completion: "What absolutely needs to be part of this project?",
       later: "What can wait until later?"
     }.freeze
+    COMPLETION_SCOPE_HELP = "What features, workflows, or capabilities need to exist for you to consider this project complete?".freeze
     BUILD_METHOD_QUESTION = "How are you planning to build this?".freeze
     BUILD_METHODS = [
       "I’m coding it myself",
@@ -35,10 +35,10 @@ module Ai
       .merge(additional_context: "Anything else Deliverabl should know?")
       .freeze
 
-    REQUIRED_ANSWERS = %i[building audience problem capabilities mvp first_version].freeze
+    REQUIRED_ANSWERS = %i[building audience problem capabilities required_for_completion].freeze
     SECTION_KEYS = %w[
       project_overview target_users problem goals core_requirements key_workflows
-      mvp_must_haves later constraints completion_criteria open_questions
+      required_for_completion later constraints completion_criteria open_questions
     ].freeze
 
     DECISION_SCHEMA = {
@@ -73,7 +73,7 @@ module Ai
         goals: { type: "array", items: { type: "string" } },
         core_requirements: { type: "array", items: { type: "string" } },
         key_workflows: { type: "array", items: { type: "string" } },
-        mvp_must_haves: { type: "array", items: { type: "string" } },
+        required_for_completion: { type: "array", items: { type: "string" } },
         later: { type: "array", items: { type: "string" } },
         constraints: { type: "array", items: { type: "string" } },
         completion_criteria: { type: "array", items: { type: "string" } },
@@ -85,21 +85,21 @@ module Ai
     INSTRUCTIONS = <<~PROMPT.freeze
       You create concise, practical project requirements for Deliverabl users who may have an idea but no product-management documentation.
 
-      Use only the supplied questionnaire answers as confirmed requirements. Do not silently invent major features, integrations, technical choices, business rules, security requirements, or launch commitments. Put missing decisions in Open questions. You may include a useful inference only when it is clearly prefixed with "Suggestion:".
+      Use only the supplied questionnaire answers as confirmed requirements. Do not silently invent major features, integrations, technical choices, business rules, security requirements, or launch commitments. Reserve Open questions for unresolved answers that would materially change project scope, product behavior, a key workflow, completion criteria, or the roadmap. Make conservative, ordinary product assumptions for supporting fields, standard workflow behavior, and implementation details an experienced product lead can infer without materially changing scope; do not push those details back to the user. You may include a useful inference only when it is clearly prefixed with "Suggestion:".
 
-      Write plain language, preserve the user's terminology, and avoid implementation detail unless the user supplied it. Separate first-version must-haves from work that can wait. Completion criteria must be observable outcomes grounded in the answers. Keep the result concise and useful for milestone planning.
+      Write plain language, preserve the user's terminology, and avoid implementation detail unless the user supplied it. Separate functionality required for project completion from work explicitly deferred until later. Completion criteria must be observable outcomes grounded in the answers. Do not frame scope as an MVP, lightweight version, minimal version, or shortcut. Existing user-supplied resources may contain the term MVP; treat that as ordinary project evidence without allowing it to reduce planning depth. Keep the result concise and useful for milestone planning.
 
       Match technical specificity to the user's chosen build method. If they are coding it themselves, retain the stack, services, hosting, and decisions they supplied without adding unconfirmed choices. For an AI or no-code builder, stay practical and non-technical; do not introduce database, backend architecture, hosting infrastructure, authentication-provider, or deployment-pipeline decisions they did not volunteer. If someone else is building it, retain only choices already decided. If they are not sure how it will be built, ask no technical follow-up questions and keep the requirements implementation-agnostic.
 
-      Also return a small, useful set of decisions for unresolved questions that could materially change requirements, MVP scope, a key workflow, or milestone planning. Do not create decisions for minor implementation details. Every decision question must also appear in Open questions. Use multiple_choice when a few distinct product choices are useful, otherwise use free_text. Supply 2–4 concise choices for multiple_choice and no choices for free_text. Do not include "Decide later" in choices; the application always adds it. Use a short stable id containing only lowercase letters, numbers, and underscores. Return no decisions when there are no material unresolved choices.
+      Also return a small, useful set of decisions for unresolved questions that could materially change requirements, in-scope functionality, completion criteria, a key workflow, or milestone planning. Do not create decisions for minor implementation details. Every decision question must also appear in Open questions. Use multiple_choice when a few distinct project-specific suggestions would help, otherwise use free_text. Supply 2–4 concise, opinionated choices for multiple_choice, ordered with the most sensible choice for this project first. Do not enumerate every theoretical option. Do not include "Decide later" in choices; the application always adds it. Do not include "Something else" either; the application adds it and supports custom input. Use a short stable id containing only lowercase letters, numbers, and underscores. Return no decisions when there are no material unresolved choices.
     PROMPT
 
     DECISION_INSTRUCTIONS = <<~PROMPT.freeze
       You identify the small, useful set of unresolved product decisions that need user input before project requirements are finalized.
 
-      Review the questionnaire and generated requirements together. Return decisions only for ambiguity that could materially change confirmed requirements, MVP scope, a key workflow, or milestone planning. Do not turn every Open question into a decision, and do not create decisions for minor implementation details, speculative future concerns, or questions that do not need to block useful planning. Do not invent ambiguity that is not grounded in the supplied questionnaire or draft.
+      Review the questionnaire and generated requirements together. Return decisions only for ambiguity whose answer would materially change confirmed requirements, in-scope functionality, completion criteria, a key workflow, or milestone planning. Do not turn every Open question into a decision, and do not create decisions for minor implementation details, obvious supporting fields, normal behavior needed for a confirmed workflow to function, speculative future concerns, or questions that an experienced product lead can conservatively infer without changing scope. Do not invent ambiguity that is not grounded in the supplied questionnaire or draft.
 
-      Use multiple_choice when a few distinct product choices are useful, otherwise use free_text. Supply 2–4 concise choices for multiple_choice and no choices for free_text. Do not include "Decide later" in choices; the application always adds it. Use a short stable id containing only lowercase letters, numbers, and underscores. Return no decisions when there are no material unresolved choices.
+      Use multiple_choice when a few distinct product choices are useful, otherwise use free_text. Supply 2–4 concise, project-specific choices for multiple_choice, ordered with the option you believe is most sensible for this project first. Do not merely list every possible answer. Do not include "Something else" or "Decide later" in choices; the application adds both and supports custom input. Use a short stable id containing only lowercase letters, numbers, and underscores. Return no decisions when there are no material unresolved choices.
     PROMPT
 
     def initialize(project:, user:, answers:, client:)
@@ -139,7 +139,6 @@ module Ai
     def validate_answers!
       missing = REQUIRED_ANSWERS.select { |key| @answers[key].blank? }
       raise Error, "Answer each required question before generating requirements." if missing.any?
-      raise Error, "Choose Yes, No, or Not sure for the MVP question." unless @answers[:mvp].in?([ "Yes", "No", "Not sure" ])
     end
 
     def questionnaire_text
@@ -240,8 +239,8 @@ module Ai
           [ "Goals", data["goals"] ],
           [ "Core requirements", data["core_requirements"] ],
           [ "Key workflows", data["key_workflows"] ],
-          [ "MVP must-haves", data["mvp_must_haves"] ],
-          [ "Can wait until later", data["later"] ],
+          [ "Required for completion", data["required_for_completion"] || data["mvp_must_haves"] ],
+          [ "Deferred / later", data["later"] ],
           [ "Constraints and considerations", data["constraints"] ],
           [ "Completion and launch criteria", data["completion_criteria"] ],
           [ "Open questions", data["open_questions"] ]

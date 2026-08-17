@@ -16,6 +16,95 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  RaisingClient = Struct.new(:error) do
+    def generate(**)
+      raise error
+    end
+  end
+
+  test "roadmap generation is queued once and remains visible through navigation reload and completion" do
+    sign_in users(:one)
+    project = users(:one).projects.create!(name: "Background roadmap", project_kind: :personal_project)
+    client = CapturingClient.new({
+      "project_title" => "Background roadmap",
+      "milestones" => [ { "name" => "Foundation", "items" => [ { "name" => "Create the foundation", "source_item_ids" => [] } ] } ]
+    }, nil, 0)
+
+    with_ai_client(client) do
+      assert_enqueued_jobs 1, only: GenerateProjectPlanJob do
+        post project_project_plan_url(project), params: { requirements: "Build a focused product" }
+      end
+      assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+      generation = project.ai_generations.project_plan.last
+      assert_predicate generation, :pending?
+      assert_equal 0, client.calls
+
+      get friendly_project_url(project.creator.username, project.slug)
+      assert_select "[data-testid='roadmap-generating']", text: /don’t need to stay on this page/i
+
+      assert_no_difference("project.ai_generations.count") do
+        post project_project_plan_url(project), params: { requirements: "Build it again" }
+      end
+      assert_response :unprocessable_content
+      assert_equal 1, enqueued_jobs.count { |job| job[:job] == GenerateProjectPlanJob }
+
+      perform_enqueued_jobs
+      assert_equal 1, client.calls
+    end
+
+    generation = project.ai_generations.project_plan.last.reload
+    assert_predicate generation, :succeeded?
+    assert generation.result_payload.present?
+
+    2.times do
+      get friendly_project_url(project.creator.username, project.slug)
+      assert_select "[data-testid='roadmap-ready']", text: /ready to review/i
+    end
+    assert_equal 1, project.ai_generations.project_plan.count
+
+    get review_project_project_plan_url(project, generation_id: generation.id)
+    assert_response :success
+    assert_select "input[value='Foundation']"
+  end
+
+  test "failed and stale roadmap generations preserve existing work and can be retried" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    original_counts = [ project.milestones.count, project.milestones.joins(:milestone_items).count ]
+
+    with_ai_client(RaisingClient.new(Ai::ProviderError.new("Provider unavailable"))) do
+      post project_project_plan_url(project), params: { requirements: "Add a comprehensive roadmap" }
+      perform_enqueued_jobs
+    end
+
+    failed = project.ai_generations.project_plan.last.reload
+    assert_predicate failed, :failed?
+    assert_equal original_counts, [ project.reload.milestones.count, project.milestones.joins(:milestone_items).count ]
+    get friendly_project_url(project.creator.username, project.slug)
+    assert_select "[data-testid='roadmap-failed']", text: /existing project is safe/i
+    assert_select "form[action='#{retry_project_project_plan_path(project)}']", text: /Try again/
+
+    client = FakeClient.new({
+      "project_title" => nil,
+      "milestones" => [ { "name" => "Safe retry", "items" => [ { "name" => "Review retry result", "source_item_ids" => [] } ] } ]
+    })
+    with_ai_client(client) do
+      post retry_project_project_plan_url(project), params: { generation_id: failed.id }
+      assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+      perform_enqueued_jobs
+    end
+    assert_predicate project.ai_generations.project_plan.last.reload, :succeeded?
+
+    stale = project.ai_generations.create!(
+      user: users(:one), feature: :project_plan, status: :pending,
+      generated_at: AiGeneration::PROJECT_PLAN_STALE_AFTER.ago - 1.second,
+      request_payload: { requirements: "Stale work", document_ids: [] }
+    )
+    get friendly_project_url(project.creator.username, project.slug)
+    assert_predicate stale.reload, :failed?
+    assert_equal "generation_stalled", stale.error_code
+  end
+
   test "creator can generate an initial plan without immediately creating milestones" do
     sign_in users(:one)
     client = FakeClient.new({
@@ -30,11 +119,16 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
             project: { name: "Mobile Project", project_kind: "personal_project", role_type: "developer" },
             requirements: "Build and validate a mobile prototype"
           }
+          assert_enqueued_with(job: GenerateProjectPlanJob)
         end
       end
     end
 
     project = users(:one).projects.find_by!(name: "Mobile Project")
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+    assert_predicate project.ai_generations.last, :pending?
+    with_ai_client(client) { perform_enqueued_jobs }
+    get review_project_project_plan_url(project, generation_id: project.ai_generations.last.id)
     assert_response :success
     assert_select "a[href='#{friendly_project_path(project.creator.username, project.slug)}']", text: "← Back to project"
     assert_select "h1", text: /Does this structure look roughly right/
@@ -57,8 +151,11 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
         project: { name: "Ordered Project", project_kind: "personal_project", role_type: "developer" },
         requirements: "Build and launch a SaaS"
       }
+      perform_enqueued_jobs
     end
 
+    project = users(:one).projects.find_by!(name: "Ordered Project")
+    get review_project_project_plan_url(project, generation_id: project.ai_generations.last.id)
     assert_response :success
     assert_select "form[data-proposal-builder-reorderable-value='true']"
     assert_select "[aria-label='Reorder milestone']", count: 3
@@ -85,8 +182,8 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid='generation-requirements-tip'].text-blue-700", text: /clearer your project sources and notes.*more useful and accurate.*milestone plan/i
     assert_select "form[action='#{project_project_plan_path(project)}'][data-turbo='false'][data-controller='generation-form']" do
-      assert_select "[data-generation-form-target='overlay'][role='status'][hidden]", text: /Generating your project plan/
-      assert_select "[data-generation-form-target='overlay']", text: /Deliverabl is working/
+      assert_select "[data-generation-form-target='overlay'][role='status'][hidden]", text: /Starting your roadmap/
+      assert_select "[data-generation-form-target='overlay']", text: /safely starting the background generation/
       assert_select "input[type='submit'][data-generation-form-target='button']"
       assert_select "[role='progressbar'][aria-label='Generation in progress']:not([aria-valuenow])"
       assert_select "[role='progressbar'] .animate-pulse.w-full"
@@ -128,8 +225,10 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     })
     with_ai_client(client) do
       post project_project_plan_url(project), params: { requirements_document_id: document.id, requirements: "" }
+      perform_enqueued_jobs
     end
 
+    get review_project_project_plan_url(project, generation_id: project.ai_generations.last.id)
     assert_response :success
     assert_select "input[value='Requirements approved']"
   end
@@ -160,8 +259,10 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     }, nil, 0)
     with_ai_client(client) do
       post project_project_plan_url(project), params: { requirements_document_ids: [ pdf.id, csv.id ], requirements: "" }
+      perform_enqueued_jobs
     end
 
+    get review_project_project_plan_url(project, generation_id: project.ai_generations.last.id)
     assert_response :success
     assert_includes client.input, "Build client approvals"
     assert_includes client.input, "CSV exports | High"
@@ -188,8 +289,10 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     }, nil, 0)
     with_ai_client(client) do
       post project_project_plan_url(project), params: { requirements_document_id: image.id, requirements: "" }
+      perform_enqueued_jobs
     end
 
+    get review_project_project_plan_url(project, generation_id: project.ai_generations.last.id)
     assert_response :success
     image_input = client.input.first.fetch(:content).find { |entry| entry[:type] == "input_image" }
     assert_match(/\Adata:image\/png;base64,/, image_input.fetch(:image_url))
@@ -290,8 +393,10 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
     with_ai_client(client) do
       post project_project_plan_url(project), params: { requirements: "The current product still matches the brief" }
+      perform_enqueued_jobs
     end
 
+    get review_project_project_plan_url(project, generation_id: project.ai_generations.last.id)
     assert_response :success
     assert_select "[data-testid='no-project-plan-changes']", text: /No milestone changes are needed/
     assert_select "form[action='#{apply_project_project_plan_path(project)}']", count: 0
@@ -357,12 +462,13 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     2.times do
       get friendly_project_url(project.creator.username, project.slug, open_milestone: project.milestones.sole.id)
       assert_response :success
-      assert_select "[data-testid='deliverable-source']", text: /signalnest_jira_import\.csv.*row 2.*Email\/password authentication.*Done/m
+      assert_select "[data-testid='deliverable-source']", count: 0
       assert_select "body", text: /1\/1 done/
       get client_project_url(project.share_token)
       assert_response :success
       assert_select "[role='progressbar'][aria-valuenow='100']"
       assert_select "body", text: /Email\/password authentication.*Done/m
+      assert_select "body", text: /row 2/, count: 0
     end
   end
 

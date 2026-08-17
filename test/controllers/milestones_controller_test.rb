@@ -124,7 +124,7 @@ class MilestonesControllerTest < ActionDispatch::IntegrationTest
     assert milestone.milestone_items.reload.none?(&:completed?)
   end
 
-  test "creator can persist a dragged milestone item order" do
+  test "creator can move milestone items up and down without changing completion" do
     sign_in users(:one)
     project = projects(:public_website)
     milestone = milestones(:authentication)
@@ -133,28 +133,32 @@ class MilestonesControllerTest < ActionDispatch::IntegrationTest
     third = milestone.milestone_items.create!(name: "Verify account email", position: 3, completed: true)
     original_completion = milestone.milestone_items.pluck(:id, :completed).to_h
 
-    patch reorder_project_milestone_milestone_items_url(project, milestone), params: { item_ids: [ third.id, first.id, second.id ] }, as: :json
+    patch move_project_milestone_milestone_item_url(project, milestone, third), params: { direction: "up" }
 
-    assert_response :no_content
-    assert_equal [ third.id, first.id, second.id ], milestone.milestone_items.reload.pluck(:id)
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug, open_milestone: milestone.id, anchor: "milestone-#{milestone.id}")
+    assert_equal [ first.id, third.id, second.id ], milestone.milestone_items.reload.pluck(:id)
     assert_equal [ 1, 2, 3 ], milestone.milestone_items.pluck(:position)
     assert_equal original_completion, milestone.milestone_items.pluck(:id, :completed).to_h
+
+    patch move_project_milestone_milestone_item_url(project, milestone, third), params: { direction: "down" }
+
+    assert_equal [ first.id, second.id, third.id ], milestone.milestone_items.reload.pluck(:id)
   end
 
-  test "milestone item reorder rejects an incomplete or cross-milestone list" do
+  test "milestone item move controls render with list boundaries disabled" do
     sign_in users(:one)
     project = projects(:public_website)
     milestone = milestones(:authentication)
-    local_item = milestone_items(:login)
-    second_item = milestone.milestone_items.create!(name: "Confirm password reset", position: 2)
-    foreign_item = milestone_items(:repository)
-    original_order = milestone.milestone_items.pluck(:id)
+    first = milestone_items(:login)
+    second = milestone.milestone_items.create!(name: "Confirm password reset", position: 2)
 
-    patch reorder_project_milestone_milestone_items_url(project, milestone), params: { item_ids: [ local_item.id, foreign_item.id ] }, as: :json
+    get friendly_project_url(project.creator.username, project.slug, open_milestone: milestone.id)
 
-    assert_response :unprocessable_content
-    assert_equal original_order, milestone.milestone_items.reload.pluck(:id)
-    assert_equal [ 1, 2 ], [ local_item.reload.position, second_item.reload.position ]
+    assert_response :success
+    assert_select "form[action='#{move_project_milestone_milestone_item_path(project, milestone, first)}'] button[aria-label='Move #{first.name} up'][disabled]", count: 1
+    assert_select "form[action='#{move_project_milestone_milestone_item_path(project, milestone, first)}'] button[aria-label='Move #{first.name} down']:not([disabled])", count: 1
+    assert_select "form[action='#{move_project_milestone_milestone_item_path(project, milestone, second)}'] button[aria-label='Move #{second.name} up']:not([disabled])", count: 1
+    assert_select "form[action='#{move_project_milestone_milestone_item_path(project, milestone, second)}'] button[aria-label='Move #{second.name} down'][disabled]", count: 1
   end
 
   test "finishing the last milestone redirects to the dollar celebration" do

@@ -2,8 +2,8 @@ module Ai
   class Generation
     private
 
-    def with_quota(feature, document_bytes: nil, extracted_text_characters: nil, source_note_ids: [], source_document_ids: [])
-      generation = Quota.reserve!(
+    def with_quota(feature, document_bytes: nil, extracted_text_characters: nil, source_note_ids: [], source_document_ids: [], generation: nil)
+      generation ||= Quota.reserve!(
         project: project,
         user: user,
         feature: feature,
@@ -22,11 +22,13 @@ module Ai
         output_tokens: usage["output_tokens"],
         total_tokens: usage["total_tokens"],
         document_bytes: document_bytes,
-        extracted_text_characters: extracted_text_characters
+        extracted_text_characters: extracted_text_characters,
+        completed_at: Time.current,
+        result_payload: generation.project_plan? ? data : generation.result_payload
       )
       data.is_a?(Hash) ? data.merge(generation_id: generation.id) : data
     rescue Error => error
-      generation&.update!(status: :failed, error_code: error.class.name.demodulize.underscore)
+      generation&.update!(status: :failed, error_code: error.class.name.demodulize.underscore, completed_at: Time.current)
       raise
     end
 

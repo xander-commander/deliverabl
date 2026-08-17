@@ -77,7 +77,8 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     get new_project_project_requirements_url(project)
     assert_response :success
     assert_select "textarea[name='answers[building]'][required]"
-    assert_select "input[name='answers[mvp]'][value='Not sure'][required]"
+    assert_select "textarea[name='answers[required_for_completion]'][required]"
+    assert_select "body", text: /What features, workflows, or capabilities need to exist for you to consider this project complete\?/
     assert_select "fieldset[data-controller='build-method']" do
       assert_select "legend", text: /How are you planning to build this/
       assert_select "input[name='answers[build_method]']", count: 4
@@ -161,7 +162,7 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     initial = requirements_payload.merge(
       "project_overview" => "SignalNest turns scattered feedback into organized product insight.",
       "open_questions" => [
-        "What billing model and payment methods should the MVP support?",
+        "What billing model and payment methods should the project support?",
         "How should tags and themes work?",
         "What form should the theme summary take?",
         "Are there future privacy or compliance considerations?"
@@ -170,7 +171,7 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     )
     identified = {
       "decisions" => [
-        { "id" => "billing_model", "question" => "Which billing model should the MVP use?", "response_type" => "multiple_choice", "choices" => [ "Subscription-based payments", "One-time payments" ] },
+        { "id" => "billing_model", "question" => "Which billing model should the project use?", "response_type" => "multiple_choice", "choices" => [ "Subscription-based payments", "One-time payments" ] },
         { "id" => "theme_workflow", "question" => "How should themes be created?", "response_type" => "multiple_choice", "choices" => [ "Manual only", "AI suggested", "Both" ] }
       ]
     }
@@ -192,18 +193,18 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     project = users(:one).projects.create!(name: "SignalNest", project_kind: :personal_project)
     initial = requirements_payload.merge(
       "project_overview" => "SignalNest turns feedback into themes.",
-      "open_questions" => [ "How should themes work in the MVP?", "Should mentions send email notifications?" ],
+      "open_questions" => [ "How should themes work in the project?", "Should mentions send email notifications?" ],
       "decisions" => [
-        { "id" => "themes", "question" => "How should themes work in the MVP?", "response_type" => "multiple_choice", "choices" => [ "Manual only", "AI suggested", "Both" ] },
+        { "id" => "themes", "question" => "How should themes work in the project?", "response_type" => "multiple_choice", "choices" => [ "Manual only", "AI suggested", "Both" ] },
         { "id" => "mention_notifications", "question" => "Should mentions send email notifications?", "response_type" => "multiple_choice", "choices" => [ "In-app only", "In-app + email" ] },
         { "id" => "retention", "question" => "How long should feedback be retained?", "response_type" => "free_text", "choices" => [] }
       ]
     )
     finalized = initial.slice(*Ai::GenerateRequirements::SECTION_KEYS)
-    finalized["mvp_must_haves"] = [ *finalized["mvp_must_haves"], "Users manually create and organize themes" ]
+    finalized["required_for_completion"] = [ *finalized["required_for_completion"], "Users manually create and organize themes" ]
     finalized["core_requirements"] = [ *finalized["core_requirements"], "Mentions use in-app only notifications" ]
     finalized["key_workflows"] = [ *finalized["key_workflows"], "A teammate receives an in-app only mention" ]
-    finalized["mvp_must_haves"] << "In-app only mention notifications"
+    finalized["required_for_completion"] << "In-app only mention notifications"
     finalized["completion_criteria"] = [ *finalized["completion_criteria"], "In-app only mention notifications work" ]
     finalized["open_questions"] = []
     requirements_client = SequenceClient.new([ initial, finalized ])
@@ -214,9 +215,11 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
       assert_select "h1", text: "3 decisions need your input"
       assert_select "[data-testid='requirements-decision']", count: 3
       assert_select "input[type='radio'][value='Manual only']"
-      assert_select "input[type='radio'][name='decision_deferred[themes]'][value='1']"
-      assert_select "input[type='radio'][name='decision_deferred[mention_notifications]'][value='1']"
-      assert_select "input[type='checkbox'][name='decision_deferred[retention]']"
+      assert_select "input[type='radio'][name='decision_selection[themes]'][value='__deferred__']"
+      assert_select "input[type='radio'][name='decision_selection[mention_notifications]'][value='__deferred__']"
+      assert_select "input[type='radio'][name='decision_selection[retention]'][value='__deferred__']"
+      assert_select "input[type='radio'][name='decision_selection[themes]'][value='__custom__']"
+      assert_select "input[name='decision_custom[themes]'][disabled]"
       assert_select "button", text: "Skip and review draft"
       assert_select "form[data-controller='generation-form']" do
         assert_select "input[value='Update requirements'][data-generation-form-target='button']"
@@ -242,7 +245,7 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Your project requirements"
     document = css_select("textarea[name='document']").first.text
     assert_includes document, "Users manually create and organize themes"
-    assert_not_includes document, "How should themes work in the MVP?"
+    assert_not_includes document, "How should themes work in the project?"
     assert_includes document, "Should mentions send email notifications?"
     assert_includes document, "How long should feedback be retained?"
     assert_not_includes document, "in-app only"
@@ -268,7 +271,7 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     milestone_input = milestone_client.calls.first.fetch(:input)
     assert_includes milestone_input, "Users manually create and organize themes"
     assert_includes milestone_input, "Should mentions send email notifications?"
-    assert_not_includes milestone_input, "How should themes work in the MVP?"
+    assert_not_includes milestone_input, "How should themes work in the project?"
   end
 
   test "decision step can be skipped without resolving open questions" do
@@ -313,8 +316,7 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
       audience: "Freelance designers and their clients",
       problem: "Feedback is scattered across email and chat",
       capabilities: "Share work, comment, and approve a version",
-      mvp: "Yes",
-      first_version: "Upload an image, leave comments, and approve it",
+      required_for_completion: "Upload an image, leave comments, and approve it",
       later: "Video annotations and integrations",
       additional_context: "Keep it simple for non-technical clients"
     }
@@ -328,7 +330,7 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
       "goals" => [ "Keep review feedback in one place" ],
       "core_requirements" => [ "Designers can upload an image", "Clients can comment and approve" ],
       "key_workflows" => [ "Designer shares work; client reviews and approves it" ],
-      "mvp_must_haves" => [ "Image upload", "Comments", "Approval" ],
+      "required_for_completion" => [ "Image upload", "Comments", "Approval" ],
       "later" => [ "Video annotations", "Integrations" ],
       "constraints" => [ "Use plain language for non-technical clients" ],
       "completion_criteria" => [ "A client can approve shared work" ],
@@ -342,8 +344,7 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
       audience: "Mostly founders and small product teams. People who are getting a decent amount of customer feedback but don’t need some huge complicated system.",
       problem: "Feedback ends up everywhere — emails, calls, notes, support messages, whatever. After a while you forget who asked for what and it’s hard to tell what customers actually care about.",
       capabilities: "Add feedback, connect it to customers, organize it with tags and themes, search through it, and see what keeps coming up. I also want teammates to be able to comment and work together on it.",
-      mvp: "Yes",
-      first_version: "People need to be able to sign up, create a workspace, invite teammates, add and organize feedback, keep track of customers, search and filter things, comment and mention teammates, and see the main themes in their feedback. We’ll also need basic billing so people can actually pay for it.",
+      required_for_completion: "People need to be able to sign up, create a workspace, invite teammates, add and organize feedback, keep track of customers, search and filter things, comment and mention teammates, and see the main themes in their feedback. We’ll also need basic billing so people can actually pay for it.",
       later: "Dark mode, bulk actions, advanced analytics, fancy dashboards, lots of integrations, enterprise stuff, and anything else that isn’t really necessary to make the core product useful.",
       additional_context: "I want it to feel really simple and polished. More like a focused modern SaaS than a big enterprise tool. I’d rather have fewer features that work really well than try to do everything."
     }

@@ -130,9 +130,6 @@
                     <div class="min-w-0">
                       <p class="text-base font-bold leading-6"><%= item.name %></p>
                       <%= render "projects/activity_attribution", project: @project, trackable: item %>
-                      <% if item.source_references.any? %>
-                        <p class="mt-2 text-xs font-medium leading-5 text-slate-500"><%= item.source_references.map { |source| planning_source_reference_label(source) }.to_sentence %></p>
-                      <% end %>
                     </div>
 
                     <% if item.completed? %>

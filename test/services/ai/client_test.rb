@@ -87,7 +87,7 @@ class Ai::ClientTest < ActiveSupport::TestCase
     end
 
     assert_instance_of Ai::PerformanceError, error
-    assert_equal "AI generation exceeded the 30-second production limit. Please try again.", error.message
+    assert_equal "AI generation timed out. Please try again.", error.message
     assert_equal false, events.sole.fetch(:success)
     assert_equal "performance_timeout", events.sole.fetch(:failure_reason)
     assert_operator events.sole.fetch(:elapsed_ms), :<, 1_000
@@ -164,8 +164,10 @@ class Ai::ClientTest < ActiveSupport::TestCase
     assert_equal "AI reasoning effort must be low or medium.", error.message
   end
 
-  test "uses a 30-second production request ceiling" do
-    assert_equal 30, Ai::Client::REQUEST_TIMEOUT
+  test "does not impose a production request deadline" do
+    client = Ai::Client.new(api_key: "secret", model: "gpt-5-mini")
+
+    assert_nil client.instance_variable_get(:@request_timeout)
   end
 
   test "does not send reasoning parameters to the production GPT-4.1 model" do

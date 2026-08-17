@@ -128,8 +128,7 @@ class GenerationFormLifecycleTest < ApplicationSystemTestCase
       fill_in "Who is it for?", with: "Small product teams"
       fill_in "What problem are you trying to solve?", with: "Feedback is scattered"
       fill_in "What should someone be able to do when it’s finished?", with: "Organize feedback"
-      choose "Yes"
-      fill_in "What absolutely needs to work in the first version?", with: "Capture and search feedback"
+      fill_in "What absolutely needs to be part of this project?", with: "Capture and search feedback"
 
       click_button "Generate requirements"
 
@@ -149,7 +148,7 @@ class GenerationFormLifecycleTest < ApplicationSystemTestCase
 
   test "timed out requirements generation restores the form and permits retry" do
     project = users(:one).projects.create!(name: "Requirements timeout", project_kind: :personal_project)
-    message = "AI generation exceeded the 30-second production limit. Please try again."
+    message = "AI generation timed out. Please try again."
 
     with_ai_client(TimeoutClient.new(message)) do
       log_in
@@ -158,8 +157,7 @@ class GenerationFormLifecycleTest < ApplicationSystemTestCase
       fill_in "Who is it for?", with: "Small product teams"
       fill_in "What problem are you trying to solve?", with: "Feedback is scattered"
       fill_in "What should someone be able to do when it’s finished?", with: "Organize feedback"
-      choose "Yes"
-      fill_in "What absolutely needs to work in the first version?", with: "Capture and search feedback"
+      fill_in "What absolutely needs to be part of this project?", with: "Capture and search feedback"
 
       click_button "Generate requirements"
 

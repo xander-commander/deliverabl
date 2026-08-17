@@ -2,7 +2,7 @@ module Ai
   class GenerateAdditionalMilestone < Generation
     MAX_CONTEXT_LENGTH = 20_000
     MAX_OUTPUT_TOKENS = 2_000
-    MAX_ITEMS = 12
+    MAX_ITEMS = 30
 
     SCHEMA = {
       type: "object",
@@ -38,7 +38,7 @@ module Ai
 
       Use only the supplied project summary and existing milestone hierarchy. Do not assume access to an original requirements document or regenerate the project plan. Existing structure has strong inertia. Identify one meaningful missing capability, outcome, delivery checkpoint, or next phase that is not already represented. Avoid duplicating, renaming, or reorganizing existing milestones and items.
 
-      Include roughly 3–6 concise, actionable milestone items when appropriate. Use implementation-neutral language and do not invent technical choices, integrations, infrastructure, or requirements absent from the supplied project context. Fold cross-cutting concerns into the milestone items only when they are relevant to the proposed outcome.
+      Include every meaningful item needed for this milestone to pass the execution-handoff and milestone-completion tests. Do not target a minimum or maximum count, compress a significant capability into a feature heading, or add filler. Use implementation-neutral language and do not invent technical choices, integrations, infrastructure, or requirements absent from the supplied project context.
 
       Keep the milestone title between 1 and 120 characters and each item between 1 and 160 characters. Return only data matching the supplied schema.
     PROMPT

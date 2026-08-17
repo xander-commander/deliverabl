@@ -5,7 +5,6 @@ require "timeout"
 module Ai
   class Client
     ENDPOINT = URI("https://api.openai.com/v1/responses")
-    REQUEST_TIMEOUT = 30
     PRODUCTION_REASONING_EFFORTS = %w[low medium].freeze
     Result = Data.define(:data, :response_id, :request_id, :model, :usage, :elapsed_ms) do
       def initialize(data:, response_id:, request_id: nil, model: nil, usage: {}, elapsed_ms: nil)
@@ -13,7 +12,7 @@ module Ai
       end
     end
 
-    def initialize(api_key: ENV.fetch("OPENAI_API_KEY") { raise ConfigurationError, "Project generation is not configured yet." }, model: Rails.application.config.x.ai.model, reasoning_effort: nil, request_timeout: REQUEST_TIMEOUT)
+    def initialize(api_key: ENV.fetch("OPENAI_API_KEY") { raise ConfigurationError, "Project generation is not configured yet." }, model: Rails.application.config.x.ai.model, reasoning_effort: nil, request_timeout: nil)
       @api_key = api_key
       @model = model
       @reasoning_effort = reasoning_effort
@@ -52,11 +51,7 @@ module Ai
       payload[:max_output_tokens] = max_output_tokens if max_output_tokens
       request.body = JSON.generate(payload)
 
-      response = Timeout.timeout(@request_timeout) do
-        Net::HTTP.start(ENDPOINT.host, ENDPOINT.port, use_ssl: true, open_timeout: 10, read_timeout: @request_timeout) do |http|
-          http.request(request)
-        end
-      end
+      response = perform_request(request)
       instrumentation[:request_id] = response["x-request-id"]
       raise ProviderError, provider_error_message(response) unless response.is_a?(Net::HTTPSuccess)
 
@@ -91,7 +86,7 @@ module Ai
       raise InvalidResponseError, "Deliverabl returned an invalid structured plan. Please try again."
     rescue Timeout::Error, Net::OpenTimeout, Net::ReadTimeout
       instrumentation[:failure_reason] = "performance_timeout" if instrumentation
-      raise PerformanceError, "AI generation exceeded the 30-second production limit. Please try again."
+      raise PerformanceError, "AI generation timed out. Please try again."
     rescue SocketError, SystemCallError
       raise ProviderError, "The generation service could not be reached. Please try again."
     ensure
@@ -100,6 +95,18 @@ module Ai
     end
 
     private
+
+    def perform_request(request)
+      request_call = lambda do
+        Net::HTTP.start(ENDPOINT.host, ENDPOINT.port, use_ssl: true, open_timeout: 10, read_timeout: @request_timeout) do |http|
+          http.request(request)
+        end
+      end
+
+      return request_call.call unless @request_timeout
+
+      Timeout.timeout(@request_timeout) { request_call.call }
+    end
 
     def reasoning_effort_for
       return unless reasoning_model?

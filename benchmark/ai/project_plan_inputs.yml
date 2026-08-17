@@ -27,7 +27,7 @@
 - id: professor_syllabus_planner
   project_name: ClassPlan
   requirements: |
-    Build an MVP for professors who upload a syllabus and receive a useful plan for what should happen during every class meeting across the semester. The syllabus may contain course topics, readings, assignments, exams, semester dates, and a weekly meeting pattern, but details can be incomplete. Professors need to review the generated semester plan, adjust individual meetings, and return to it later. Keep the plan implementation-agnostic and do not invent institutional integrations.
+    Build a complete application for professors who upload a syllabus and receive a useful plan for what should happen during every class meeting across the semester. The syllabus may contain course topics, readings, assignments, exams, semester dates, and a weekly meeting pattern, but details can be incomplete. Professors need to review the generated semester plan, adjust individual meetings, and return to it later. Keep the plan implementation-agnostic and do not invent institutional integrations.
 
 - id: tiny_event_page
   project_name: Neighborhood Cleanup Page

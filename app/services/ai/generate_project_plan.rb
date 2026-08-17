@@ -8,6 +8,8 @@ module Ai
     MAX_ITEMS_PER_MILESTONE = 50
     TITLE_PATTERN = "^\\S(?:.{0,118}\\S)?$".freeze
     ITEM_PATTERN = "^\\S(?:.{0,158}\\S)?$".freeze
+    SOURCE_METADATA_ITEM_PATTERN = GenerateMilestoneProposal::SOURCE_METADATA_WORK_PATTERN
+    EXPLICIT_EXCLUSION_PATTERN = GenerateMilestoneProposal::EXPLICIT_EXCLUSION_PATTERN
 
     SCHEMA = {
       type: "object",
@@ -45,7 +47,11 @@ module Ai
     INSTRUCTIONS = <<~PROMPT.freeze
       #{PlanningContract.full}
 
-      Create a practical Project → Milestones → Milestone Items plan from the complete supplied context. First form one project-level understanding, then recommend the build path. Do not mirror requirements sections, convert each CSV row into a task, or use source types as the organizing structure.
+      Create the complete Project -> ordered Milestones -> ordered Milestone Items build plan from the supplied context. Privately model the finished project first, then work backward through required capabilities and meaningful build work. Do not mirror requirements sections, convert each CSV row into a task, cluster by source type, or leave substantial in-scope work implicit.
+
+      Decompose every major feature and trace important workflows from entry through action, persisted state or change, user-visible result, and necessary management or recovery. Infer necessary work within confirmed scope, make reasonable planning judgments, and use confirmed technical decisions. Do not invent unsupported product features, roles, technologies, vendors, integrations, architecture, or enterprise operations.
+
+      For a fresh substantial application, do not return until you have applied the mandatory fresh-plan expansion gate: inspect every substantial milestone, expand broad items into their concrete independently completable outcomes, and expect at least 10 meaningful items per substantial milestone and roughly 50-70 or more useful items overall. A smaller result is a strong under-decomposition warning, not permission to add filler. Keep truly small milestones and projects proportional. If existing milestones are supplied, preserve completed and manually maintained work and return only the smallest meaningful delta rather than regenerating the roadmap.
 
       Treat responsiveness, loading, empty and error states, accessibility, testing, security, performance, monitoring, and auditability as work only where needed for the confirmed outcome. Put ordinary concerns inside the capability they support; use a final readiness gate only for genuine launch criteria.
 
@@ -55,19 +61,20 @@ module Ai
 
       Images are visual planning sources. When images are the only selected sources, convert concrete visible screens, controls, states, content structures, and workflows into conservative planned milestones and items. When text or structured sources are also selected, use images to support and clarify that scope. Do not invent hidden backend behavior, integrations, security rules, or unrelated functionality that the images do not support.
 
-      Order milestones as a believable execution progression. Before returning, apply the realization test and refine missing necessary outcomes, overly broad checkboxes, source-summary groupings, and unsupported technical assumptions.
+      Order milestones and the items inside them as a believable dependency-aware execution progression. Keep setup and foundation work separate from later functional work. Before returning, apply the execution-handoff, milestone-completion, whole-project-realization, missing-work, duplication/filler, dependency-order, and final-overlap passes. Remove repeated authentication or deployment work, broad items duplicated by specific items, exact duplicate items, identical milestones, blank or malformed work, unsupported functionality, source metadata presented as work, and exclusions or deferred features presented as required work.
 
       Return only data matching the supplied schema.
     PROMPT
 
     attr_reader :project, :user
 
-    def initialize(project:, user:, requirements:, documents: nil, document: nil, client: nil)
+    def initialize(project:, user:, requirements:, documents: nil, document: nil, client: nil, generation: nil)
       @project = project
       @user = user
       @requirements = requirements.to_s.strip
       @documents = Array(documents.presence || document).compact
       @client = client || Client.new
+      @generation = generation
     end
 
     def call
@@ -90,7 +97,8 @@ module Ai
         :project_plan,
         document_bytes: document_bytes_metric,
         extracted_text_characters: extracted_text_metric,
-        source_document_ids: @documents.map(&:id)
+        source_document_ids: @documents.map(&:id),
+        generation: @generation
       ) do
         result = @client.generate(
           instructions: INSTRUCTIONS,
@@ -151,7 +159,7 @@ module Ai
     end
 
     def normalize(data)
-      milestones = Array(data["milestones"])
+      milestones = sanitized_milestones(data["milestones"])
       if milestones.empty?
         if project.milestones.any?
           return { project_title: project.name, milestones: [], no_changes: true }
@@ -178,6 +186,39 @@ module Ai
         milestone[:change_kind] == "Existing" && milestone[:items].all? { |item| item[:operation] == "Existing" }
       end
       plan.merge(milestones: maintained, no_changes: no_changes)
+    end
+
+    def sanitized_milestones(value)
+      groups = Array(value).filter_map do |milestone|
+        next unless milestone.is_a?(Hash)
+
+        name = milestone["name"].to_s.squish
+        next if name.blank?
+
+        items = Array(milestone["items"]).filter_map do |item|
+          next unless item.is_a?(Hash)
+
+          item_name = item["name"].to_s.squish
+          next if item_name.blank? || item_name.match?(SOURCE_METADATA_ITEM_PATTERN) || item_name.match?(EXPLICIT_EXCLUSION_PATTERN)
+
+          item.merge("name" => item_name)
+        end
+        { "name" => name, "items" => items }
+      end
+
+      groups = groups.each_with_object([]) do |group, retained|
+        existing = retained.find { |candidate| candidate["name"].casecmp?(group["name"]) }
+        existing ? existing["items"].concat(group["items"]) : retained << group
+      end
+
+      seen = Set.new
+      groups.map do |group|
+        group["items"] = group["items"].reject do |item|
+          key = item["name"].downcase
+          seen.include?(key).tap { seen << key }
+        end
+        group
+      end
     end
 
     def build_source_items

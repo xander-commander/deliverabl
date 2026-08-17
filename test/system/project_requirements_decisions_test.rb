@@ -130,6 +130,43 @@ class ProjectRequirementsDecisionsTest < ApplicationSystemTestCase
     end
   end
 
+  test "a generated suggestion or Something else submits only the intended resolved answer" do
+    project = users(:one).projects.create!(name: "Custom decision verification", project_kind: :personal_project)
+    questions = {
+      first: "Which review mode should the first workflow use?",
+      another: "Which delivery mode should the second workflow use?",
+      deferred: "Which access level should collaborators use?",
+      unanswered: "Which notification channel should alerts use?"
+    }
+    initial = requirements_payload(questions)
+    finalized = initial.slice(*Ai::GenerateRequirements::SECTION_KEYS).merge(
+      "core_requirements" => [ "The first workflow uses a customer-led review" ],
+      "open_questions" => questions.except(:first).values
+    )
+    client = SequenceClient.new([ initial, finalized ])
+
+    with_ai_client(client) do
+      log_in
+      visit new_project_project_requirements_path(project)
+      fill_in_questionnaire
+      click_button "Generate requirements"
+
+      within decision_for(questions[:first]) do
+        choose "Something else"
+        fill_in "Your answer", with: "Customer-led review"
+      end
+      within decision_for(questions[:another]) { choose "Decide later" }
+      click_button "Update requirements"
+      assert_text "Your project requirements"
+    end
+
+    submitted = JSON.parse(client.calls.second.fetch(:input)).fetch("decisions")
+    assert_equal "resolved", submitted.first.fetch("state")
+    assert_equal "Customer-led review", submitted.first.fetch("response")
+    assert_equal "deferred", submitted.second.fetch("state")
+    assert_nil submitted.second.fetch("response")
+  end
+
   private
 
   def decision_for(question)
@@ -141,8 +178,7 @@ class ProjectRequirementsDecisionsTest < ApplicationSystemTestCase
     fill_in "answers[audience]", with: "Small product teams"
     fill_in "answers[problem]", with: "Work is difficult to coordinate"
     fill_in "answers[capabilities]", with: "Review work, deliver it, invite collaborators, and receive alerts"
-    choose "Yes"
-    fill_in "answers[first_version]", with: "The core workflows must work"
+    fill_in "answers[required_for_completion]", with: "The core workflows must work"
   end
 
   def log_in
@@ -161,7 +197,7 @@ class ProjectRequirementsDecisionsTest < ApplicationSystemTestCase
       "goals" => [ "Coordinate work" ],
       "core_requirements" => [ "Users can review and deliver work" ],
       "key_workflows" => [ "A user reviews and delivers work" ],
-      "mvp_must_haves" => [ "Review and delivery workflows" ],
+      "required_for_completion" => [ "Review and delivery workflows" ],
       "later" => [],
       "constraints" => [],
       "completion_criteria" => [ "A user can complete both workflows" ],

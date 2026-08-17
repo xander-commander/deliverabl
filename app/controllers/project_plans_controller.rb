@@ -4,22 +4,49 @@ class ProjectPlansController < ApplicationController
 
   def new
     load_requirements_documents
+    load_roadmap_generation
   end
 
   def create
     documents = selected_requirements_documents
-    @plan = Ai::GenerateProjectPlan.new(
+    Ai::StartProjectPlanGeneration.new(
       project: @project,
       user: current_user,
       requirements: params[:requirements],
-      documents: documents,
-      client: ai_client
+      documents: documents
     ).call
-    render :review
+    redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Deliverabl is building your roadmap. You can keep working and return when it’s ready."
   rescue Ai::Error, ActiveRecord::RecordNotFound => error
     load_requirements_documents
     flash.now[:alert] = error.message
     render :new, status: :unprocessable_content
+  end
+
+  def review
+    generation = @project.ai_generations.succeeded.project_plan.unapplied.find(params[:generation_id])
+    @plan = generation.result_payload.deep_symbolize_keys.merge(generation_id: generation.id)
+    render :review
+  rescue ActiveRecord::RecordNotFound
+    redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "That roadmap is not available for review."
+  end
+
+  def retry
+    failed = @project.ai_generations.failed.project_plan.find(params[:generation_id])
+    documents = @project.persisted_resource_attachments.where(id: Array(failed.request_payload["document_ids"]))
+    Ai::StartProjectPlanGeneration.new(
+      project: @project,
+      user: current_user,
+      requirements: failed.request_payload["requirements"],
+      documents: documents
+    ).call
+    redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Deliverabl is building your roadmap again. You can leave this page and return later."
+  rescue Ai::Error, ActiveRecord::RecordNotFound => error
+    redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: error.message
+  end
+
+  def status
+    load_roadmap_generation
+    render partial: "generation_status", locals: { project: @project, roadmap_generation: @roadmap_generation }
   end
 
   def upload_document
@@ -62,6 +89,11 @@ class ProjectPlansController < ApplicationController
 
   def ai_client
     Rails.application.config.x.ai.client_factory.call
+  end
+
+  def load_roadmap_generation
+    @project.ai_generations.pending.project_plan.find_each(&:mark_stale_failed!)
+    @roadmap_generation = @project.ai_generations.project_plan.unapplied.order(generated_at: :desc).first
   end
 
   def set_project

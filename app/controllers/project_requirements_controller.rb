@@ -145,6 +145,17 @@ class ProjectRequirementsController < ApplicationController
   end
 
   def decision_responses
+    selections = params[:decision_selection].respond_to?(:to_unsafe_h) ? params[:decision_selection].to_unsafe_h : {}
+    custom = params[:decision_custom].respond_to?(:to_unsafe_h) ? params[:decision_custom].to_unsafe_h : {}
+    return selections.to_h do |id, selection|
+      response = case selection
+      when "__custom__" then custom[id].to_s.strip.presence || "Decide later"
+      when "__deferred__" then "Decide later"
+      else selection.to_s
+      end
+      [ id, response ]
+    end if selections.any?
+
     responses = params[:decision_responses].respond_to?(:to_unsafe_h) ? params[:decision_responses].to_unsafe_h : {}
     deferred = params[:decision_deferred].respond_to?(:to_unsafe_h) ? params[:decision_deferred].to_unsafe_h : {}
     responses.merge(deferred.transform_values { "Decide later" })

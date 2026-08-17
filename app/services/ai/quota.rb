@@ -2,7 +2,7 @@ module Ai
   class Quota
     COUNTED_STATUSES = %i[pending succeeded].freeze
 
-    def self.reserve!(project:, user:, feature:, source_note_ids: [], source_document_ids: [])
+    def self.reserve!(project:, user:, feature:, source_note_ids: [], source_document_ids: [], request_payload: {})
       project.with_lock do
         now = Time.current
         limits = project.ai_generation_limits
@@ -22,7 +22,8 @@ module Ai
           status: :pending,
           generated_at: now,
           source_note_ids: source_note_ids,
-          source_document_ids: source_document_ids
+          source_document_ids: source_document_ids,
+          request_payload: request_payload
         )
       end
     end

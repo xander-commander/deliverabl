@@ -47,14 +47,14 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
       assert_select "summary", text: /Milestone 1.*Project setup/m
     end
     assert_select "details[data-testid='creator-milestone'][open]", count: 0
-    assert_select "[data-controller='milestone-item-sort'][data-milestone-item-sort-url-value]", count: 2
-    assert_select "[data-milestone-item-sort-target='item'][data-item-id]", count: 2
+    assert_select "[data-item-id]", count: 2
     assert_select "[data-controller~='milestone-item-disclosure'][data-action*='click->milestone-item-disclosure#toggleFromRow']", count: 2
     assert_select "button[data-action='click->milestone-item-disclosure#toggle'][aria-expanded='false'][aria-controls]", count: 2
     assert_select "button [data-milestone-item-disclosure-target='text'].truncate", count: 2
+    assert_select "button [data-milestone-item-disclosure-target='cue'][hidden]", text: "View details", count: 2
     assert_select "[data-milestone-item-disclosure-target='panel'][hidden]", count: 2
     assert_select ".milestone-item-expanded", count: 0
-    assert_select "button[draggable][aria-label^='Drag'][data-action*='dragstart->milestone-item-sort#dragstart']", count: 2
+    assert_select "[data-item-id] [aria-label^='Reorder'] button[aria-label^='Move']", count: 4
     assert_select "form[data-turbo-frame='project-workspace'] textarea[name='project_note[body]']"
     assert_select "details[data-testid='project-notes-disclosure']:not([open])[aria-labelledby='project-notes-heading']", text: /Working notes.*Ideas, decisions, and next steps/m
     assert_select "#project-notes-heading span.font-sans.font-normal", text: "Ideas, decisions, and next steps", count: 1
@@ -67,8 +67,14 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{new_project_project_plan_path(project)}']", count: 0
     assert_select "body", text: /Generate milestones whenever you need them/, count: 0
     assert_select "body", text: /Build your first milestones/, count: 0
-    assert_select "[data-testid='project-main-column'].min-w-0"
+    assert_select "[data-testid='project-workspace-columns']" do
+      assert_select "> [data-testid='project-main-column'].min-w-0 > details[data-testid='project-notes-disclosure']", count: 1
+      assert_select "> aside > #project-resources", count: 1
+    end
     assert_select "[data-testid='creator-milestone'].min-w-0 .milestone-workspace-detail", count: 2
+    assert_select "form[action='#{project_milestones_path(project)}'] label", text: /Due date \(optional\)/, count: 1 do
+      assert_select "input[name='milestone[due_date]'][type='date']", count: 1
+    end
     assert_select "[data-testid='project-main-column'] aside.hire-cta-subtle", text: /Optional build services/
     assert_select "[data-testid='project-main-column'] aside a[href='#{hire_path}']", text: /Explore build services/
     assert_select "[data-testid='project-activity-panel'][aria-labelledby='project-activity-heading']"
@@ -181,6 +187,34 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "[data-testid='used-milestone-source']", count: 0
+  end
+
+  test "demo project only marks the sources included in the applied milestone generation" do
+    user = users(:one)
+    user.update!(demo_account: true)
+    project = user.projects.create!(name: "SignalNest", project_kind: :personal_project)
+    project.resources.attach(io: StringIO.new("Generated requirements"), filename: "signalnest-requirements.md", content_type: "text/markdown")
+    requirements = project.resources.attachments.last
+    requirements.update!(resource_type: "requirements")
+    project.resources.attach(io: StringIO.new("Task\nUnrelated work"), filename: "other-work.csv", content_type: "text/csv")
+    other_resource = project.resources.attachments.last
+    project.ai_generations.create!(
+      user: user,
+      feature: :milestone_proposal,
+      status: :succeeded,
+      generated_at: Time.current,
+      applied_at: Time.current,
+      source_document_ids: [ requirements.id ]
+    )
+    project.project_activities.create!(user: user, action: "applied", subject: "generated milestone proposal", occurred_at: Time.current)
+    sign_in user
+
+    get project_url(project)
+
+    assert_response :success
+    assert_select "label", text: /signalnest-requirements\.md.*Already used to generate milestones/m, count: 1
+    assert_select "label", text: /other-work\.csv.*Already used to generate milestones/m, count: 0
+    assert_select "#proposal_document_#{other_resource.id}", count: 1
   end
 
   test "creator can publish a completed project tracker to their portfolio" do
@@ -301,6 +335,12 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     get project_url(project)
     assert_select "a[href='#{project_project_resource_path(project, attachment)}'][target='_blank']", text: /View/
     assert_select "button[aria-label='Delete icon.png']"
+    assert_select "[data-testid='project-resource'][data-controller='dialog']", count: 2 do
+      assert_select "dialog[data-dialog-target='dialog'][data-action='click->dialog#closeOnBackdrop']", count: 2
+      assert_select "button[data-action='dialog#close']", text: "Keep file", count: 2
+      assert_select "form[action^='/projects/'][method='post'] button[aria-label='Confirm delete icon.png']", text: "Delete resource", count: 2
+    end
+    assert_select "[data-testid='project-resource'] [data-turbo-confirm]", count: 0
     assert_select "[data-testid='project-resource'] [title='icon.png'].break-words", text: "icon.png"
     assert_select "[data-testid='project-resource'] a", text: "View file ↗"
     assert_select "[data-testid='project-images']", count: 0

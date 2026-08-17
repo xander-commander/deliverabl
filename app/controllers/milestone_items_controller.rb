@@ -1,7 +1,7 @@
 class MilestoneItemsController < ApplicationController
   before_action :authenticate_user!
   before_action :set_project_and_milestone
-  before_action :set_item, only: [ :update, :destroy ]
+  before_action :set_item, only: [ :update, :destroy, :move ]
 
   def create
     item = @milestone.milestone_items.new(item_params)
@@ -42,26 +42,30 @@ class MilestoneItemsController < ApplicationController
     redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "All milestone items marked #{completed ? 'complete' : 'incomplete'}."
   end
 
-  def reorder
-    requested_ids = Array(params[:item_ids]).map { |id| Integer(id.to_s, 10) }
-    reordered = MilestoneItem.transaction do
-      items = @milestone.milestone_items.lock.to_a
-      existing_ids = items.map(&:id)
-      next false unless requested_ids.uniq.length == requested_ids.length && requested_ids.sort == existing_ids.sort
+  def move
+    direction = params[:direction].to_s
+    unless %w[up down].include?(direction)
+      redirect_to project_location, alert: "Choose whether to move the milestone item up or down."
+      return
+    end
 
-      items_by_id = items.index_by(&:id)
+    moved = MilestoneItem.transaction do
+      items = @milestone.milestone_items.lock.to_a
+      current_index = items.index { |item| item.id == @item.id }
+      target_index = current_index + (direction == "up" ? -1 : 1)
+      next false unless target_index.between?(0, items.length - 1)
+
+      items[current_index], items[target_index] = items[target_index], items[current_index]
       now = Time.current
-      requested_ids.each_with_index do |id, index|
-        item = items_by_id.fetch(id)
+      items.each_with_index do |item, index|
         item.update_columns(position: index + 1, updated_at: now) unless item.position == index + 1
       end
       @project.touch
       true
     end
 
-    head(reordered ? :no_content : :unprocessable_content)
-  rescue ArgumentError
-    head :unprocessable_content
+    message = moved ? "Milestone item moved." : "Milestone item is already at the edge of the list."
+    redirect_to project_location, notice: message
   end
 
   private

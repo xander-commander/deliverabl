@@ -21,6 +21,10 @@
       </div>
     </div>
 
+    <% if @roadmap_generation %>
+      <div class="mt-8"><%= render "project_plans/generation_status", project: @project, roadmap_generation: @roadmap_generation %></div>
+    <% end %>
+
     <turbo-frame id="project-workspace" class="block" data-controller="workspace" data-project-id="<%= @project.id %>">
     <% if params[:celebrate] == "1" %>
       <div class="dollar-celebration pointer-events-none fixed inset-0 z-[100]" data-controller="celebration">
@@ -33,7 +37,9 @@
     <% project_images = @project.persisted_resource_attachments.select { |attachment| Project::MATERIAL_IMAGE_TYPES.include?(attachment.blob.content_type) } %>
     <% planning_sources = planning_documents + project_images %>
     <% planning_source_count = @project.project_notes.size + planning_sources.size %>
-    <details class="internal-panel group mt-6 border-2 border-orange-400 bg-orange-50 p-6" aria-labelledby="project-notes-heading" data-testid="project-notes-disclosure" <%= "open" if params[:open_notes] == "1" %>>
+    <div class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" data-testid="project-workspace-columns">
+      <div class="min-w-0 space-y-5" data-testid="project-main-column">
+    <details class="internal-panel group border-2 border-orange-400 bg-orange-50 p-6" aria-labelledby="project-notes-heading" data-testid="project-notes-disclosure" <%= "open" if params[:open_notes] == "1" %>>
       <summary class="flex cursor-pointer list-none items-center justify-between gap-5 outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
         <h2 id="project-notes-heading" class="min-w-0"><span class="block text-xs font-black uppercase tracking-[0.15em] text-orange-700">Working notes</span><span class="mt-1 block font-sans text-lg font-normal">Ideas, decisions, and next steps</span></h2>
         <span class="grid size-10 shrink-0 place-items-center border-2 border-stone-950 bg-white text-xl font-black text-stone-700 transition group-open:rotate-180" aria-hidden="true">⌄</span>
@@ -82,7 +88,7 @@
     </details>
 
     <% if planning_source_count.positive? && (@project.creator == current_user || @project.collaborator?(current_user)) %>
-      <details class="internal-panel group mt-4 border-2 border-blue-500 bg-blue-50 p-6" aria-labelledby="milestone-planning-heading" data-controller="note-selection" data-testid="milestone-planning-disclosure">
+      <details class="internal-panel group border-2 border-blue-500 bg-blue-50 p-6" aria-labelledby="milestone-planning-heading" data-controller="note-selection" data-testid="milestone-planning-disclosure">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-5 outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
           <h2 id="milestone-planning-heading" class="min-w-0"><span class="block text-xs font-black uppercase tracking-[0.15em] text-blue-700">Deliverabl milestone planning</span><span class="mt-1 block font-sans text-lg font-normal">Create milestones from sources</span></h2>
           <span class="grid size-10 shrink-0 place-items-center border-2 border-stone-950 bg-white text-xl font-black text-stone-700 transition group-open:rotate-180" aria-hidden="true">⌄</span>
@@ -136,8 +142,6 @@
       </details>
     <% end %>
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div class="min-w-0 space-y-5" data-testid="project-main-column">
         <% @project.milestones.each_with_index do |milestone, index| %>
           <% status_classes = { "completed" => "border-stone-950 bg-white", "current" => "border-blue-600 bg-blue-100", "upcoming" => "border-stone-200 bg-white" } %>
           <div class="relative min-w-0 pl-12" data-testid="milestone-order-wrapper">
@@ -165,16 +169,17 @@
               </div>
 
               <% if milestone.milestone_items.any? %><div class="mt-3 flex flex-wrap gap-2"><%= button_to "Check all", bulk_update_project_milestone_milestone_items_path(@project, milestone), method: :patch, params: { completed: true }, class: "rounded-full border border-emerald-700 bg-white px-3 py-1.5 text-xs font-black text-emerald-700" %><%= button_to "Uncheck all", bulk_update_project_milestone_milestone_items_path(@project, milestone), method: :patch, params: { completed: false }, class: "rounded-full border border-stone-400 bg-white px-3 py-1.5 text-xs font-black text-stone-600" %></div><% end %>
-              <% if milestone.milestone_items.many? %><p class="mt-3 text-xs font-bold text-stone-500">Grab ⋮⋮ and drag items into the order you want. Arrow keys work on the handle too.</p><% end %>
-
-              <div class="mt-4 space-y-2" data-controller="milestone-item-sort" data-milestone-item-sort-url-value="<%= reorder_project_milestone_milestone_items_path(@project, milestone) %>" data-action="dragover->milestone-item-sort#dragover drop->milestone-item-sort#drop">
-                <% milestone.milestone_items.each do |item| %>
-                  <div class="milestone-item-disclosure min-w-0 rounded-xl border transition <%= item.completed? ? "border-emerald-200 bg-emerald-100" : "border-stone-200 bg-white" %>" data-controller="milestone-item-disclosure" data-action="click->milestone-item-disclosure#toggleFromRow" data-milestone-item-sort-target="item" data-item-id="<%= item.id %>">
+              <div class="mt-4 space-y-2">
+                <% milestone.milestone_items.each_with_index do |item, item_index| %>
+                  <div class="milestone-item-disclosure min-w-0 rounded-xl border transition <%= item.completed? ? "border-emerald-200 bg-emerald-100" : "border-stone-200 bg-white" %>" data-controller="milestone-item-disclosure" data-action="click->milestone-item-disclosure#toggleFromRow" data-item-id="<%= item.id %>">
                     <div class="flex items-center gap-3 px-4 py-3">
-                      <button type="button" draggable="<%= milestone.milestone_items.many? %>" <%= "disabled" unless milestone.milestone_items.many? %> class="cursor-grab touch-none select-none text-lg font-black tracking-[-0.3em] text-stone-400 hover:text-stone-700 active:cursor-grabbing disabled:cursor-default disabled:opacity-30" aria-label="Drag <%= item.name %> to reorder" title="Drag to reorder. You can also use the arrow keys." data-action="dragstart->milestone-item-sort#dragstart dragend->milestone-item-sort#dragend keydown->milestone-item-sort#keydown">⋮⋮</button>
+                      <div class="flex shrink-0 flex-col gap-1" aria-label="Reorder <%= item.name %>">
+                        <%= button_to "↑", move_project_milestone_milestone_item_path(@project, milestone, item), method: :patch, params: { direction: "up" }, disabled: item_index.zero?, class: "grid size-7 place-items-center rounded-full border border-stone-950 bg-white text-xs font-black hover:bg-stone-100 disabled:cursor-not-allowed disabled:border-stone-300 disabled:text-stone-300", aria: { label: "Move #{item.name} up" } %>
+                        <%= button_to "↓", move_project_milestone_milestone_item_path(@project, milestone, item), method: :patch, params: { direction: "down" }, disabled: item_index == milestone.milestone_items.length - 1, class: "grid size-7 place-items-center rounded-full border border-stone-950 bg-white text-xs font-black hover:bg-stone-100 disabled:cursor-not-allowed disabled:border-stone-300 disabled:text-stone-300", aria: { label: "Move #{item.name} down" } %>
+                      </div>
                       <%= button_to project_milestone_milestone_item_path(@project, milestone, item), method: :patch, params: { milestone_item: { completed: !item.completed } }, class: "shrink-0", aria: { label: item.completed? ? "Mark #{item.name} incomplete" : "Mark #{item.name} complete" } do %><span class="grid size-6 place-items-center rounded-md border-2 <%= item.completed? ? "border-emerald-600 bg-emerald-600 text-white" : "border-stone-300 bg-white" %> text-xs font-black"><%= "✓" if item.completed? %></span><% end %>
                       <button type="button" class="flex min-w-0 flex-1 items-center justify-between gap-3 text-left" aria-expanded="false" aria-controls="milestone-item-<%= item.id %>-details" data-action="click->milestone-item-disclosure#toggle" data-milestone-item-disclosure-target="button">
-                        <span class="min-w-0"><span class="block truncate text-sm font-bold leading-6 <%= item.completed? ? "text-emerald-900" : "text-stone-700" %>" data-milestone-item-disclosure-target="text"><%= item.name %></span><span class="mt-1 block text-xs font-bold text-stone-500" data-milestone-item-disclosure-target="cue">View details</span></span>
+                        <span class="min-w-0"><span class="block truncate text-sm font-bold leading-6 <%= item.completed? ? "text-emerald-900" : "text-stone-700" %>" data-milestone-item-disclosure-target="text"><%= item.name %></span><span class="mt-1 block text-xs font-bold text-stone-500" data-milestone-item-disclosure-target="cue" hidden>View details</span></span>
                         <span class="shrink-0 text-lg font-black text-stone-400 transition" aria-hidden="true" data-milestone-item-disclosure-target="icon">⌄</span>
                       </button>
                       <% if item.completed? %><span class="rounded-full bg-emerald-600 px-2.5 py-1 text-[0.6rem] font-black uppercase tracking-wider text-white">Done</span><% end %>
@@ -183,11 +188,9 @@
                     </div>
                     <div id="milestone-item-<%= item.id %>-details" hidden data-milestone-item-disclosure-target="panel">
                       <% if @project.latest_activity_for(item) %><div class="px-16 pb-3 pr-4"><%= render "projects/activity_attribution", project: @project, trackable: item %></div><% end %>
-                      <% if item.source_references.any? %><div class="px-16 pb-4 pr-4 text-xs leading-5 text-stone-500" data-testid="deliverable-source"><p class="font-black uppercase tracking-wider text-stone-600">Source</p><% item.source_references.each do |source| %><p><%= planning_source_reference_label(source) %></p><% end %></div><% end %>
                     </div>
                   </div>
                 <% end %>
-                <p class="sr-only" aria-live="polite" data-milestone-item-sort-target="status"></p>
               </div>
 
               <div class="mt-5 rounded-2xl border border-dashed border-stone-300 bg-stone-50 p-4">
@@ -222,7 +225,7 @@
           <h2 class="text-lg font-black">Add a milestone</h2>
           <%= form_with model: [@project, Milestone.new], class: "mt-4 grid gap-3 sm:grid-cols-2" do |form| %>
             <%= form.text_field :name, required: true, placeholder: "Milestone name", class: "rounded-xl border border-stone-300 px-4 py-3" %>
-            <%= form.date_field :due_date, class: "rounded-xl border border-stone-300 px-4 py-3" %>
+            <label class="grid gap-1 text-xs font-bold text-stone-600">Due date (optional)<%= form.date_field :due_date, class: "rounded-xl border border-stone-300 px-4 py-3 text-base font-normal text-stone-950" %></label>
             <%= form.submit "+ Add milestone", class: "cursor-pointer rounded-full bg-stone-950 px-5 py-3 font-bold text-white sm:w-fit" %>
           <% end %>
         </section>
@@ -262,13 +265,25 @@
           <% if @project.persisted_resource_attachments.any? %>
             <div class="mt-4 grid gap-2">
               <% @project.persisted_resource_attachments.each do |resource| %>
-                <div class="min-w-0 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-stone-700" data-testid="project-resource">
+                <div class="min-w-0 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-stone-700" data-testid="project-resource" data-controller="dialog">
                   <span class="flex flex-wrap items-center gap-2"><span class="block break-words text-[0.84375rem] font-bold leading-5" title="<%= resource.filename %>"><%= resource.filename %></span><% if Project.requirements_resource?(resource) %><span class="rounded-full bg-emerald-700 px-2 py-1 text-[0.625rem] font-black uppercase tracking-wider text-white" data-testid="requirements-resource-badge">Requirements</span><% end %></span>
                   <span class="mt-1 block text-[0.65rem] font-normal uppercase tracking-wider text-stone-500"><%= resource.filename.extension_without_delimiter.to_s %> file</span>
                   <div class="mt-3 flex items-center gap-4 border-t border-stone-200 pt-2 text-xs font-black">
                     <%= link_to "View file ↗", project_project_resource_path(@project, resource), target: "_blank", rel: "noopener", class: "text-orange-700 hover:underline" %>
-                    <%= button_to "Delete", project_project_resource_path(@project, resource), method: :delete, data: { turbo_confirm: "Delete this project resource?" }, class: "text-red-600 hover:underline", aria: { label: "Delete #{resource.filename}" } %>
+                    <button type="button" class="text-red-600 hover:underline" aria-label="Delete <%= resource.filename %>" data-action="dialog#open">Delete</button>
                   </div>
+                  <dialog class="m-auto w-[min(30rem,calc(100%-2rem))] border-2 border-stone-950 bg-white p-0 text-stone-950 shadow-[10px_10px_0_#1c1917] backdrop:bg-stone-950/60" aria-labelledby="delete-resource-<%= resource.id %>-heading" data-dialog-target="dialog" data-action="click->dialog#closeOnBackdrop">
+                    <div class="p-6 sm:p-8">
+                      <p class="text-xs font-black uppercase tracking-[0.16em] text-red-700">Delete project resource</p>
+                      <h2 id="delete-resource-<%= resource.id %>-heading" class="mt-2 text-2xl font-black">Delete this file?</h2>
+                      <p class="mt-3 break-words text-base font-bold text-stone-800"><%= resource.filename %></p>
+                      <p class="mt-2 text-sm leading-6 text-stone-600">This permanently removes the file from this project.</p>
+                      <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                        <button type="button" class="border-2 border-stone-950 bg-white px-5 py-2.5 text-sm font-black" data-action="dialog#close">Keep file</button>
+                        <%= button_to "Delete resource", project_project_resource_path(@project, resource), method: :delete, class: "border-2 border-red-950 bg-red-700 px-5 py-2.5 text-sm font-black text-white hover:bg-red-800", aria: { label: "Confirm delete #{resource.filename}" } %>
+                      </div>
+                    </div>
+                  </dialog>
                 </div>
               <% end %>
             </div>

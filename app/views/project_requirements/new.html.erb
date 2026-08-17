@@ -11,15 +11,10 @@
       <% Ai::GenerateRequirements::CORE_QUESTIONS.each_with_index do |(key, question), index| %>
         <div>
           <%= form.label "answers_#{key}", "#{index + 1}. #{question}", class: "text-sm font-black" %>
-          <% if key == :mvp %>
-            <div class="mt-3 flex flex-wrap gap-4">
-              <% [ "Yes", "No", "Not sure" ].each do |choice| %>
-                <label class="flex items-center gap-2 text-sm font-bold"><%= radio_button_tag "answers[mvp]", choice, @answers[key] == choice, required: true, class: "size-4 accent-orange-600" %><%= choice %></label>
-              <% end %>
-            </div>
-          <% else %>
-            <%= text_area_tag "answers[#{key}]", @answers[key], rows: key.in?([ :building, :audience ]) ? 2 : 4, maxlength: Ai::GenerateRequirements::MAX_ANSWER_LENGTH, required: key.in?(Ai::GenerateRequirements::REQUIRED_ANSWERS), class: "mt-2 w-full rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" %>
+          <% if key == :required_for_completion %>
+            <p class="mt-1 text-sm text-stone-500"><%= Ai::GenerateRequirements::COMPLETION_SCOPE_HELP %></p>
           <% end %>
+          <%= text_area_tag "answers[#{key}]", @answers[key], rows: key.in?([ :building, :audience ]) ? 2 : 4, maxlength: Ai::GenerateRequirements::MAX_ANSWER_LENGTH, required: key.in?(Ai::GenerateRequirements::REQUIRED_ANSWERS), class: "mt-2 w-full rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" %>
         </div>
       <% end %>
       <fieldset class="grid gap-4 border-t border-stone-200 pt-6" data-controller="build-method">

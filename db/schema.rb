@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_16_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_17_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -46,6 +46,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_16_000000) do
 
   create_table "ai_generations", force: :cascade do |t|
     t.datetime "applied_at"
+    t.datetime "completed_at"
     t.datetime "created_at", null: false
     t.integer "document_bytes"
     t.string "error_code"
@@ -59,14 +60,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_16_000000) do
     t.bigint "project_id", null: false
     t.string "provider_request_id"
     t.string "provider_response_id"
+    t.jsonb "request_payload", default: {}, null: false
+    t.jsonb "result_payload", default: {}, null: false
     t.jsonb "source_document_ids", default: [], null: false
     t.jsonb "source_note_ids", default: [], null: false
+    t.datetime "started_at"
     t.integer "status", default: 0, null: false
     t.integer "total_tokens"
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.index ["project_id", "generated_at"], name: "index_ai_generations_on_project_id_and_generated_at"
     t.index ["project_id", "status", "generated_at"], name: "index_ai_generations_for_quota"
+    t.index ["project_id"], name: "index_ai_generations_on_one_pending_project_plan", unique: true, where: "((status = 0) AND (feature = 0))"
     t.index ["project_id"], name: "index_ai_generations_on_project_id"
     t.index ["user_id"], name: "index_ai_generations_on_user_id"
   end

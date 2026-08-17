@@ -14,9 +14,9 @@ Rails.application.routes.draw do
     resources :milestones, only: [ :create, :update, :destroy ] do
       member { patch :move }
       resources :milestone_items, only: [ :create, :update, :destroy ] do
+        member { patch :move }
         collection do
           patch :bulk_update
-          patch :reorder
         end
       end
       resources :milestone_comments, only: [ :create, :update, :destroy ]
@@ -35,11 +35,14 @@ Rails.application.routes.draw do
     resource :project_plan, only: [ :new, :create ] do
       post :upload_document
       post :apply
+      get :review
+      post :retry
+      get :status
     end
     resource :milestone_proposal, only: [ :create ] do
       post :apply
     end
-    resources :project_resources, only: [ :show, :destroy ]
+    resources :project_resources, only: [ :show, :update, :destroy ]
   end
   resources :project_plan_generations, only: :create
   get "p/:share_token", to: "projects#client_view", as: :client_project

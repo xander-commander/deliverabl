@@ -12,8 +12,8 @@ class ProjectPlanGenerationsController < ApplicationController
     end
 
     @project.record_activity(current_user, "created", "project", @project.name)
-    @plan = Ai::GenerateProjectPlan.new(project: @project, user: current_user, requirements: params[:requirements], client: ai_client).call
-    render "project_plans/review"
+    Ai::StartProjectPlanGeneration.new(project: @project, user: current_user, requirements: params[:requirements]).call
+    redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Project created. Deliverabl is building your roadmap in the background."
   rescue Ai::Error => error
     redirect_to new_project_project_plan_path(@project), alert: error.message
   end

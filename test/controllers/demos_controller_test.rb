@@ -218,7 +218,18 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     get demo_dashboard_url
     demo_user = User.where(demo_account: true, full_name: "Demo Builder").order(:created_at).last
     launch_project = demo_user.projects.find_by!(name: "SignalNest")
-    launch_project.record_activity(demo_user, "applied", "AI milestone proposal")
+    source_ids = launch_project.persisted_resource_attachments
+      .select { |attachment| Project.supported_document?(attachment) }
+      .map(&:id)
+    launch_project.ai_generations.create!(
+      user: demo_user,
+      feature: :milestone_proposal,
+      status: :succeeded,
+      generated_at: Time.current,
+      applied_at: Time.current,
+      source_note_ids: launch_project.project_notes.ids,
+      source_document_ids: source_ids
+    )
 
     get friendly_project_url(demo_user.username, launch_project.slug)
 

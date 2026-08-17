@@ -1,13 +1,19 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["option", "deferred"]
+  static targets = ["option", "custom", "customInput"]
 
   selectOption() {
-    this.deferredTarget.checked = false
+    if (this.hasCustomInputTarget) this.customInputTarget.disabled = true
   }
 
-  selectDeferred() {
-    this.optionTargets.forEach((option) => { option.checked = false })
+  selectCustom() {
+    this.customInputTarget.disabled = false
+    this.customInputTarget.focus()
+  }
+
+  typeCustom() {
+    this.customTarget.checked = true
+    this.customInputTarget.disabled = false
   }
 }

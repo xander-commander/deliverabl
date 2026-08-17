@@ -14,7 +14,9 @@ module Ai
     INSTRUCTIONS = <<~PROMPT.freeze
       You finalize an existing project requirements draft after the user responds to important unresolved decisions.
 
-      Decision state is authoritative. Apply only decisions whose state is "resolved". Treat their response as confirmed product scope and update the most relevant requirements, MVP scope, workflow, constraint, or completion criterion. Remove the corresponding question from Open questions. Do not broaden a concise answer into unsupported features or implementation choices.
+      Decision state is authoritative. Apply only decisions whose state is "resolved". Treat their response as confirmed product scope and update the most relevant requirements, required-for-completion scope, workflow, constraint, or completion criterion. Semantically reconcile every Open question against the resolved decision and its answer: remove a question whenever the answer resolves its substance, even when it uses different wording. Preserve genuinely separate unresolved behavior. Do not broaden a concise answer into unsupported features or implementation choices.
+
+      Keep Open questions only when the answer would materially change project scope, product behavior, a key workflow, completion criteria, or the roadmap. Make conservative assumptions about ordinary implementation details, obvious supporting fields, and standard behavior needed for a confirmed workflow; do not ask the user to design those details.
 
       A decision whose state is "deferred" is explicitly unresolved and has no response. Keep its question in Open questions and do not infer or select an answer. Preserve all unrelated draft content and uncertainty. Return the complete finalized requirements structure in the supplied schema.
     PROMPT
@@ -53,6 +55,9 @@ module Ai
       source = value.respond_to?(:to_h) ? value.to_h : {}
       GenerateRequirements::SECTION_KEYS.index_with do |key|
         section = source[key] || source[key.to_sym]
+        if section.nil? && key == "required_for_completion"
+          section = source["mvp_must_haves"] || source[:mvp_must_haves]
+        end
         key.in?(%w[project_overview problem]) ? section.to_s : Array(section).filter_map { |item| item.to_s.strip.presence }
       end
     end
@@ -79,8 +84,7 @@ module Ai
       @decisions.index_with do |decision|
         response = source[decision["id"]] || source[decision["id"].to_sym]
         response = response.to_s.strip.first(GenerateRequirements::MAX_ANSWER_LENGTH)
-        allowed = decision["choices"] + [ "Decide later" ]
-        decision["response_type"] == "multiple_choice" && !allowed.include?(response) ? "Decide later" : response.presence || "Decide later"
+        response.presence || "Decide later"
       end
     end
 
@@ -139,16 +143,16 @@ module Ai
         if @responses.fetch(decision) == "Decide later"
           questions << question unless questions.any? { |item| same_decision_question?(item, decision) }
         else
-          questions.reject! { |item| same_decision_question?(item, decision) }
+          questions.reject! { |item| same_decision_question?(item, decision, response: @responses.fetch(decision)) }
         end
       end
       data["open_questions"] = questions
     end
 
-    def same_decision_question?(open_question, decision)
+    def same_decision_question?(open_question, decision, response: nil)
       return true if open_question.to_s.casecmp?(decision["question"])
 
-      decision_terms = question_terms("#{decision["id"]} #{decision["question"]}")
+      decision_terms = question_terms("#{decision["id"]} #{decision["question"]} #{response}")
       open_question_terms = question_terms(open_question)
       shared_terms = decision_terms & open_question_terms
       return false if shared_terms.size < 2
@@ -170,6 +174,15 @@ module Ai
     end
 
     def normalized_question_term(term)
+      aliases = {
+        "who" => "actor", "user" => "actor", "users" => "actor", "member" => "actor", "members" => "actor",
+        "teammate" => "actor", "teammates" => "actor", "role" => "actor", "roles" => "actor",
+        "permission" => "access", "permissions" => "access", "authorized" => "access", "authorization" => "access",
+        "invitation" => "invite", "invitations" => "invite", "invited" => "invite", "inviting" => "invite",
+        "view" => "manage", "edit" => "manage", "editing" => "manage", "edited" => "manage",
+        "delete" => "manage", "deleting" => "manage", "deleted" => "manage", "management" => "manage"
+      }
+      return aliases.fetch(term) if aliases.key?(term)
       return term.delete_suffix("ed") if term.length > 5 && term.end_with?("ed")
       return term.delete_suffix("s") if term.length > 3 && term.end_with?("s") && !term.end_with?("ss")
 

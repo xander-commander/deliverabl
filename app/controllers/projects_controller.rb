@@ -9,6 +9,7 @@ class ProjectsController < ApplicationController
   def show
     sync_signalnest_demo_content
     load_used_milestone_sources
+    load_roadmap_generation
   end
 
   def friendly
@@ -17,6 +18,7 @@ class ProjectsController < ApplicationController
     @project = project_workspace_scope(scope).find_by!(creator: creator, slug: params[:project_slug])
     sync_signalnest_demo_content
     load_used_milestone_sources
+    load_roadmap_generation
     render :show
   end
 
@@ -164,6 +166,11 @@ class ProjectsController < ApplicationController
 
   private
 
+  def load_roadmap_generation
+    @project.ai_generations.pending.project_plan.find_each(&:mark_stale_failed!)
+    @roadmap_generation = @project.ai_generations.project_plan.unapplied.order(generated_at: :desc).first
+  end
+
   def sync_signalnest_demo_content
     return unless current_user.demo_account? && @project.creator == current_user && [ "Launch my SaaS", "SignalNest" ].include?(@project.name)
 
@@ -198,14 +205,6 @@ class ProjectsController < ApplicationController
       .pluck(:source_note_ids, :source_document_ids)
     @used_milestone_note_ids = source_ids.flat_map(&:first).map(&:to_i).uniq
     @used_milestone_document_ids = source_ids.flat_map(&:second).map(&:to_i).uniq
-
-    return unless current_user.demo_account? && @project.name == "SignalNest"
-    return unless @project.project_activities.exists?(action: "applied", subject: [ "AI milestone proposal", "generated milestone proposal" ])
-
-    @used_milestone_document_ids |= @project.persisted_resource_attachments
-      .select { |attachment| Project.supported_document?(attachment) }
-      .map(&:id)
-    @used_milestone_note_ids |= @project.project_notes.map(&:id)
   end
 
   def sync_signalnest_demo_activities
