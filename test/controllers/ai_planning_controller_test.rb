@@ -325,7 +325,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ document.id ], project.ai_generations.last.source_document_ids
   end
 
-  test "uploaded image can be selected as supporting milestone planning evidence" do
+  test "uploaded image can remain supporting context without creating unsupported milestone work" do
     sign_in users(:one)
     project = projects(:public_website)
     project.resources.attach(
@@ -361,8 +361,8 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     image_input = client.inputs.first.first.fetch(:content).find { |entry| entry[:type] == "input_image" }
     assert_match(/\Adata:image\/png;base64,/, image_input.fetch(:image_url))
-    assert_select "input[value='Confirm the represented product experience']"
-    assert_select "input[type='hidden'][name$='[source_references_json]'][value*='product-dashboard.png']", count: 1
+    assert_select "[data-testid='no-roadmap-changes']", text: /No milestone changes are needed/
+    assert_select "input[value='Confirm the represented product experience']", count: 0
     assert_select "p", text: /product-dashboard\.png/, count: 0
     assert_equal [ image.id ], project.ai_generations.last.source_document_ids
   end

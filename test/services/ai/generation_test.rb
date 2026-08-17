@@ -106,7 +106,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_match(/\Adata:image\/png;base64,/, image_input.fetch(:image_url))
     assert_equal "low", image_input.fetch(:detail)
     assert_equal "input_text", text_input.fetch(:type)
-    assert_match(/Images are visual planning sources/, client.instructions)
+    assert_match(/Images are visual evidence, not automatic product requirements/, client.instructions)
   end
 
   test "project plan reuses cached PDF text instead of encoding the file again" do
@@ -171,7 +171,15 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_match(/milestone item between 1 and 160 characters/, client.instructions)
     assert_includes client.instructions, Ai::PlanningContract::PROJECT_UNDERSTANDING
     assert_match(/Generated requirements are convenient structured evidence, not a superior planning path/, client.instructions)
-    assert_match(/explicit requirement in a note, CSV field, screenshot, or ordinary uploaded document is as authoritative/, client.instructions)
+    assert_match(/explicit requirement in a note, CSV field, written image annotation, or ordinary uploaded document is as authoritative/, client.instructions)
+    assert_match(/workspace selector does not establish multi-workspace support/, client.instructions)
+    assert_match(/avatar does not establish avatar management/, client.instructions)
+    assert_match(/status label does not establish an open\/closed lifecycle/, client.instructions)
+    assert_match(/search field does not establish typeahead or autocomplete/, client.instructions)
+    assert_match(/example dashboard text does not establish a metric/, client.instructions)
+    assert_match(/notification list does not establish notification filtering/, client.instructions)
+    assert_match(/merge its provenance and clarification into that work instead of creating a duplicate/, client.instructions)
+    assert_match(/completing one would substantially satisfy the other/, client.instructions)
 
     project_title_schema = client.schema.dig(:properties, :project_title, :anyOf).first
     milestone_schema = client.schema.dig(:properties, :milestones, :items)
@@ -468,7 +476,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_match(/\Adata:image\/png;base64,/, image_input.fetch(:image_url))
     text_input = content.find { |entry| entry[:type] == "input_text" }.fetch(:text)
     assert_includes text_input, "structured current work state"
-    assert_includes text_input, "visual project evidence"
+    assert_includes text_input, "visual evidence for confirmed UI and behavior"
 
     authentication = proposal[:new_milestones].flat_map { |milestone| milestone[:items] }.find { |item| item[:name] == "Email/password authentication" }
     assert authentication[:completed]
@@ -560,7 +568,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_operator context.length, :<=, Ai::GenerateMilestoneProposal::MAX_NOTES_CONTEXT_LENGTH
   end
 
-  test "image-only milestone proposal treats visible capabilities as planned work" do
+  test "image-only milestone proposal treats unsupported visible elements as context" do
     project = users(:one).projects.create!(name: "Visual brief", project_kind: :personal_project)
     project.resources.attach(
       io: File.open(Rails.root.join("public/icon.png")), filename: "dashboard-reference.png", content_type: "image/png"
@@ -568,14 +576,10 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     image = project.resources.attachments.last
     client = CapturingClient.new({
       "unified_work_items" => [
-        { "id" => 1, "name" => "Build the visible dashboard navigation", "state" => "planned", "priority" => "normal", "source_evidence_ids" => [ 1 ] }
+        { "id" => 1, "name" => "Dashboard reference visual context", "state" => "context", "priority" => "normal", "source_evidence_ids" => [ 1 ] }
       ],
       "existing_milestone_suggestions" => [],
-      "new_milestones" => [
-        { "name" => "Dashboard experience", "items" => [
-          { "name" => "Build the visible dashboard navigation", "unified_work_item_ids" => [ 1 ] }
-        ] }
-      ],
+      "new_milestones" => [],
       "already_represented" => [],
       "deferred_work_items" => [],
       "unclassified_work_items" => []
@@ -586,10 +590,12 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     ).call
 
     text_input = client.input.first.fetch(:content).find { |entry| entry[:type] == "input_text" }.fetch(:text)
-    assert_includes text_input, "primary visual planning input"
-    assert_includes text_input, "Treat visible screens, controls, states, and workflows as planning intent"
-    assert_match(/With image-only input, plan conservatively from concrete visible screens/, client.instructions)
-    assert_equal [ "Build the visible dashboard navigation" ], proposal[:new_milestones].sole[:items].pluck(:name)
+    assert_includes text_input, "visual evidence only; do not infer unsupported product capabilities"
+    assert_includes text_input, "Visible controls, sample content, and mock data are not automatic requirements"
+    assert_match(/With image-only input, keep unsupported visual details as context/, client.instructions)
+    assert_empty proposal[:new_milestones]
+    assert proposal[:no_changes]
+    assert_equal [ "Dashboard reference visual context" ], proposal[:visual_context].pluck(:name)
   end
 
   test "forbidden catch-all milestones are removed without source-order regrouping" do
@@ -1512,6 +1518,92 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_not_equal editing.id, confirmation[:target_item_id]
     assert_equal "New", copy_email[:operation]
     assert_not_equal profile.id, copy_email[:target_item_id]
+  end
+
+  test "semantic reconciliation never merges different outcomes that share generic language" do
+    project = users(:one).projects.create!(name: "Outcome-safe reconciliation", project_kind: :personal_project)
+    milestone = project.milestones.create!(name: "Established product scope", position: 1, status: :current)
+    workspace = milestone.milestone_items.create!(name: "Enable workspace creation for each organization or team following authentication", position: 1)
+    tags = milestone.milestone_items.create!(name: "Organize feedback with tags", position: 2)
+    themes = milestone.milestone_items.create!(name: "Manage themes", position: 3)
+    mentions = milestone.milestone_items.create!(name: "Mention teammates in comments", position: 4)
+
+    proposal = Ai::ReconcileMilestoneProposal.new(
+      project: project,
+      proposal: {
+        existing_milestone_suggestions: [ { milestone_id: milestone.id, items: [
+          { name: "Enable quick creation of new feedback from the dashboard", source_references: [ { source_kind: "note", note_id: 91 } ] },
+          { name: "Search feedback", source_references: [ { source_kind: "note", note_id: 91 } ] },
+          { name: "Display themes", source_references: [ { source_kind: "note", note_id: 91 } ] },
+          { name: "View notifications", source_references: [ { source_kind: "note", note_id: 91 } ] }
+        ] } ],
+        new_milestones: []
+      }
+    ).call
+
+    feedback, search, display, notifications = proposal[:existing_milestone_suggestions].sole[:items]
+    assert_equal [ "New", "New", "New", "New" ], [ feedback, search, display, notifications ].pluck(:operation)
+    assert_not_equal workspace.id, feedback[:target_item_id]
+    assert_not_equal tags.id, search[:target_item_id]
+    assert_not_equal themes.id, display[:target_item_id]
+    assert_not_equal mentions.id, notifications[:target_item_id]
+  end
+
+  test "unsupported screenshot controls remain visual context and produce zero roadmap changes" do
+    project = users(:one).projects.create!(name: "Screenshot scope boundary", project_kind: :personal_project)
+    milestone = project.milestones.create!(name: "Established scope", position: 1, status: :current)
+    milestone.milestone_items.create!(name: "Create one workspace after authentication", position: 1)
+    image_reference = { source_kind: "image", document_id: 93, filename: "dashboard.png", source_evidence_id: 1, completed: false }
+    unsupported = [
+      "Switch between multiple workspaces",
+      "Manage profile avatars",
+      "Move feedback through open and closed statuses",
+      "Show global search typeahead and autocomplete",
+      "Track monthly active customer growth metric"
+    ]
+
+    proposal = Ai::ReconcileMilestoneProposal.new(
+      project: project,
+      proposal: {
+        existing_milestone_suggestions: [ { milestone_id: milestone.id, items: unsupported.map { |name| { name: name, source_references: [ image_reference ] } } } ],
+        new_milestones: []
+      }
+    ).call
+
+    assert_empty proposal[:existing_milestone_suggestions]
+    assert_equal unsupported, proposal[:visual_context].pluck(:name)
+    assert proposal[:visual_context].all? { |entry| entry[:source_references].sole[:source_kind] == "image" }
+  end
+
+  test "screenshot evidence can clarify supported presentation and merge with an equivalent outcome" do
+    project = users(:one).projects.create!(name: "Visual reconciliation", project_kind: :personal_project)
+    milestone = project.milestones.create!(name: "Feedback discovery", position: 1, status: :current)
+    existing = milestone.milestone_items.create!(name: "Search feedback", position: 1)
+    image_reference = {
+      source_kind: "image", document_id: 92, filename: "dashboard.png", source_evidence_id: 1,
+      source_item: "Search feedback from the dashboard header", completed: false
+    }
+
+    proposal = Ai::ReconcileMilestoneProposal.new(
+      project: project,
+      proposal: {
+        existing_milestone_suggestions: [ { milestone_id: milestone.id, items: [
+          { name: "Search feedback", source_references: [ image_reference ] },
+          { name: "Place feedback search in the dashboard header", source_references: [ image_reference ] }
+        ] } ],
+        new_milestones: []
+      }
+    ).call
+
+    equivalent, presentation = proposal[:existing_milestone_suggestions].sole[:items]
+    assert_equal "Merged", equivalent[:operation]
+    assert_equal existing.id, equivalent[:target_item_id]
+    assert_equal "New", presentation[:operation]
+
+    Ai::ApplyMilestoneProposal.new(project: project, proposal: proposal).call
+
+    assert_equal "image", existing.reload.source_references.sole.fetch("source_kind")
+    assert milestone.milestone_items.exists?(name: "Place feedback search in the dashboard header")
   end
 
   test "semantic reconciliation reuses shared source evidence when a structured title is phrased differently" do

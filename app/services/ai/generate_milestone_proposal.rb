@@ -113,11 +113,11 @@ module Ai
       Preserve source meaning and stable state:
       - Structured CSV status controls Done, In Review, and In Progress facts. Never combine completed and unfinished structured work into one item or recreate completed work as new.
       - CSV ordering and parent or container hierarchy provide provenance and context, not roadmap grouping or execution order. Do not emit source metadata or a redundant container as a deliverable.
-      - Explicit requirements and completion criteria carry equal meaning in notes, CSV fields, images, requirements-labeled documents, and ordinary documents. Document headings and source sections never automatically become milestones.
+      - Explicit requirements and completion criteria carry equal meaning in notes, CSV fields, written image annotations, requirements-labeled documents, and ordinary documents. Visible screenshot elements without explicit requirement meaning remain visual context. Document headings and source sections never automatically become milestones.
       - Explicit later, deferred, excluded, or out-of-scope statements from any source must stay outside active roadmap work.
       - Established technical choices from any source constrain the plan in the same way; use them without inventing or substituting technology.
       - A later note may clarify, defer, reprioritize, or expand scope, but its wording and bullets are still evidence rather than roadmap structure.
-      - With image-only input, plan conservatively from concrete visible screens, controls, states, content structures, and workflows. With mixed sources, use images to corroborate or clarify confirmed scope.
+      - Use images to corroborate or clarify confirmed UI, workflow, navigation, layout, state, and behavior. Do not turn visible controls, sample content, or mock data into capabilities. With image-only input, keep unsupported visual details as context and propose work only for reasonably unambiguous demonstrated behavior.
 
       Decompose every major in-scope feature and trace its important workflows end to end. Infer necessary work strongly enough that the builder will not have to rediscover major steps, while avoiding unsupported roles, product features, vendors, technologies, architecture, integrations, or enterprise operations. Keep work above individual schema changes, endpoints, components, style edits, and isolated tests.
 
@@ -136,7 +136,7 @@ module Ai
       Every unified item except state=context must be accounted for exactly once through a milestone item, already_represented, deferred_work_items, or unclassified_work_items. A milestone item may cite several compatible unified IDs, but never combine completed and unfinished work or hide independently completable outcomes merely to reduce item count.
 
       STEP 4 — PRIVATE QUALITY PASSES
-      Apply the execution-handoff, milestone-completion, whole-project-realization, missing-work, duplication/filler, dependency-order, and final-overlap passes from the planning contract. Keep setup and foundation work distinct from later functional work. Remove repeated authentication or deployment work, broad items duplicated by more specific items, exact duplicate items, and identical milestones. Reject unsupported functionality, blank or malformed work, source metadata presented as work, and exclusions or deferred features presented as required work. Do not emit generic filler milestones or vague readiness items. Do not return the audit—return only the corrected structured data.
+      Apply the execution-handoff, milestone-completion, whole-project-realization, missing-work, duplication/filler, dependency-order, and final-overlap passes from the planning contract. Keep setup and foundation work distinct from later functional work. Remove repeated authentication or deployment work, broad items duplicated by more specific items, exact duplicate items, and identical milestones. Merge items only when they represent the same user or product outcome and completing one would substantially satisfy the other; shared generic wording is not enough. Reject unsupported functionality, blank or malformed work, source metadata presented as work, and exclusions or deferred features presented as required work. Do not emit generic filler milestones or vague readiness items. Do not return the audit—return only the corrected structured data.
 
       Keep milestone titles between 1 and 120 characters and milestone items between 1 and 160 characters. Use supplied IDs only. Return only data matching the schema.
     PROMPT

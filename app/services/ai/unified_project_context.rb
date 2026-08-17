@@ -7,7 +7,7 @@ module Ai
       requirements_document: "project evidence extracted from a requirements-labeled resource; the label does not grant greater planning depth or authority",
       context_document: "project evidence extracted from a document; explicit requirements, deferrals, constraints, and technical choices carry their stated meaning",
       structured_work: "structured current work state with durable row identity and status; hierarchy is context, never mandatory roadmap structure",
-      image: "visual project evidence; concrete visible capabilities carry their stated meaning, without inventing hidden scope"
+      image: "visual evidence for confirmed UI and behavior; visible elements are context, not automatic product requirements"
     }.freeze
     MAX_REQUIREMENT_EVIDENCE = 12
 
@@ -139,7 +139,7 @@ module Ai
 
     def evidence_text(source)
       header = "EVIDENCE #{source[:id]} | kind: #{source[:kind]} | source: #{source[:filename]}"
-      header += " | role: primary visual planning input; infer only concrete visible capabilities" if source[:kind] == :image && image_only?
+      header += " | role: visual evidence only; do not infer unsupported product capabilities" if source[:kind] == :image && image_only?
       case source[:kind]
       when :note
         "#{header} | saved: #{source[:saved_at]}\n#{source[:content]}"
@@ -164,9 +164,9 @@ module Ai
         "#{header} | #{fields.join(' | ')}"
       when :image
         if image_only?
-          "#{header}\nThe image is attached to this request. Treat visible screens, controls, states, and workflows as planning intent. Propose only work grounded in what is visibly represented; do not invent hidden systems or unrelated requirements."
+          "#{header}\nThe image is attached to this request. Use it to clarify visible UI, navigation, layout, states, and reasonably unambiguous demonstrated behavior. Visible controls, sample content, and mock data are not automatic requirements. Without independent project support, retain them as visual context rather than inferring product capabilities or hidden systems."
         else
-          "#{header}\nThe image is attached to this request. Use it only as supporting evidence for concepts established by other sources, or as evidence that part of an intended experience is visually represented."
+          "#{header}\nThe image is attached to this request. Use it as supporting evidence for concepts established by other project sources or the existing roadmap, and merge it with the same underlying outcome. Treat unsupported visible elements and sample content as visual context rather than new scope."
         end
       else
         "#{header} | evidence chunk: #{source[:section_number]}\n#{source[:content]}"

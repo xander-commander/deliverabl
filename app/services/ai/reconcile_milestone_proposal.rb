@@ -2,19 +2,31 @@ module Ai
   class ReconcileMilestoneProposal
     ITEM_OPERATIONS = %w[New Existing Updated Merged].freeze
     GENERIC_ITEM_TOKENS = %w[
-      account can customer entry feedback item member owner people product project team user workspace
+      ability account allow build can capability create creation customer display enable entry feedback implement
+      item make manage management member owner people product project provide show support team user view workspace
     ].to_set.freeze
+    OUTCOME_STOP_WORDS = %w[
+      a an and as at by each for from in into of on or the through to up with
+    ].to_set.freeze
+    PRESENTATION_TOKENS = %w[
+      appearance dashboard header layout place placement position screen surface visual visually
+    ].to_set.freeze
+    OUTCOME_TOKEN_ALIASES = {
+      "creation" => "create", "filtering" => "filter", "management" => "manage"
+    }.freeze
 
     def initialize(project:, proposal:)
       @project = project
       @proposal = proposal.deep_dup
       @milestones = project.milestones.includes(:milestone_items).to_a
       @items = @milestones.flat_map(&:milestone_items)
+      @groups_emptied_by_image_filter = Set.new
     end
 
     def call
       annotate_existing_groups
       annotate_new_groups
+      remove_empty_groups!
       @proposal
     end
 
@@ -27,6 +39,7 @@ module Ai
 
         group[:change_kind] = "Updated"
         collection(group[:items]).each { |item| annotate_item(item, milestone) }
+        discard_unsupported_image_items!(group)
         consolidate_targeted_items!(group)
       end
     end
@@ -35,6 +48,7 @@ module Ai
       collection(@proposal[:new_milestones]).each do |group|
         milestone = matching_milestone(group)
         collection(group[:items]).each { |item| annotate_item(item, milestone) }
+        discard_unsupported_image_items!(group)
         consolidate_targeted_items!(group)
         operations = collection(group[:items]).map { |item| item[:operation] }
         target_ids = collection(group[:items]).filter_map { |item| item[:target_milestone_id] }.uniq
@@ -148,19 +162,48 @@ module Ai
       ]
     end
 
-    def qualified_semantic_item_rank?(left, right, rank, threshold:)
-      return true if rank.first >= 2
-      return true if rank.first == 1 && WorkNormalizer.similarity_score(left, right) >= 0.75
+    def qualified_semantic_item_rank?(left, right, rank, threshold:, conservative: false)
+      outcome_score = outcome_similarity_score(left, right, symmetric: conservative)
+      required_outcome_score = [ threshold, 0.6 ].max
+      return false if outcome_score < required_outcome_score
+      return true if rank.first >= 2 && WorkNormalizer.similarity_score(left, right) >= threshold
+      return true if rank.first == 1 && WorkNormalizer.similarity_score(left, right) >= [ threshold, 0.75 ].max
 
       minimum = [ WorkNormalizer.tokens(left).length, WorkNormalizer.tokens(right).length ].min
       rank.first == 1 && minimum <= 2 && rank.last >= threshold
     end
 
+    def outcome_similarity_score(left, right, symmetric: false)
+      left_tokens = outcome_tokens(left)
+      right_tokens = outcome_tokens(right)
+      return 0.0 if left_tokens.empty? || right_tokens.empty?
+
+      intersection = (left_tokens & right_tokens).length
+      denominator = if symmetric
+        (left_tokens | right_tokens).length
+      else
+        [ left_tokens.length, right_tokens.length ].min
+      end
+      intersection.to_f / denominator
+    end
+
+    def outcome_tokens(value)
+      value.to_s.downcase.gsub(/[^a-z0-9]+/, " ").split.filter_map do |token|
+        next if OUTCOME_STOP_WORDS.include?(token)
+
+        token = WorkNormalizer::TOKEN_ALIASES.fetch(token, token)
+        token = token.sub(/ies\z/, "y").sub(/(ing|ed|es)\z/, "").sub(/s\z/, "")
+        token = OUTCOME_TOKEN_ALIASES.fetch(token, token)
+        token if token.length > 1
+      end.uniq
+    end
+
     def best_semantic_item_rank(candidate, item, threshold:)
       return if validation_work?(candidate.name) != validation_work?(item[:name])
 
+      conservative = image_derived?(item)
       direct = semantic_item_rank(candidate.name, item[:name])
-      if qualified_semantic_item_rank?(candidate.name, item[:name], direct, threshold: threshold)
+      if qualified_semantic_item_rank?(candidate.name, item[:name], direct, threshold: threshold, conservative: conservative)
         return [ 1, *direct ]
       end
 
@@ -168,9 +211,69 @@ module Ai
       existing_texts = Array(candidate.source_references).filter_map { |reference| reference.with_indifferent_access[:source_item] }.uniq
       ranks = incoming_texts.product(existing_texts).filter_map do |left, right|
         rank = semantic_item_rank(left, right)
-        [ 0, *rank ] if qualified_semantic_item_rank?(left, right, rank, threshold: threshold)
+        [ 0, *rank ] if qualified_semantic_item_rank?(left, right, rank, threshold: threshold, conservative: conservative)
       end
       ranks.max { |left, right| left <=> right }
+    end
+
+    def image_derived?(item)
+      item_references = references(item)
+      item_references.any? && item_references.any? do |reference|
+        reference.with_indifferent_access[:source_kind] == "image"
+      end
+    end
+
+    def discard_unsupported_image_items!(group)
+      had_items = collection(group[:items]).any?
+      group[:items] = collection(group[:items]).reject do |item|
+        next false unless item[:operation] == "New" && image_derived?(item)
+        next false if independently_supported?(item) || roadmap_supports_image_capability?(item)
+
+        preserve_visual_context(item)
+        true
+      end
+      @groups_emptied_by_image_filter << group.object_id if had_items && group[:items].empty?
+    end
+
+    def independently_supported?(item)
+      references(item).any? do |reference|
+        kind = reference.with_indifferent_access[:source_kind]
+        kind.present? && kind != "image"
+      end
+    end
+
+    def roadmap_supports_image_capability?(item)
+      incoming = capability_tokens(item[:name])
+      return false if incoming.empty?
+
+      @items.any? do |candidate|
+        existing = capability_tokens(candidate.name)
+        next false if existing.empty?
+
+        intersection = (incoming & existing).length
+        union = (incoming | existing).length
+        union.positive? && intersection.to_f / union >= 0.6
+      end
+    end
+
+    def capability_tokens(value)
+      outcome_tokens(value).reject { |token| PRESENTATION_TOKENS.include?(token) }
+    end
+
+    def preserve_visual_context(item)
+      visual_context = collection(@proposal[:visual_context])
+      visual_context << { name: item[:name], source_references: references(item) }
+      @proposal[:visual_context] = visual_context.uniq do |entry|
+        [ entry[:name], references(entry).map { |reference| reference.with_indifferent_access[:source_evidence_id] }.compact.sort ]
+      end
+    end
+
+    def remove_empty_groups!
+      %i[existing_milestone_suggestions new_milestones].each do |key|
+        next unless @proposal[key].is_a?(Array)
+
+        @proposal[key].reject! { |group| @groups_emptied_by_image_filter.include?(group.object_id) }
+      end
     end
 
     def validation_work?(name)
