@@ -44,6 +44,7 @@
       <div class="flex flex-wrap justify-end gap-3 pt-2">
         <%= button_tag "Change answers", type: "submit", formaction: change_answers_project_project_requirements_path(@project), class: "internal-secondary-action border-2 border-stone-950 bg-white px-5 py-3 font-black" %>
         <%= button_tag "Skip and review draft", type: "submit", formaction: skip_decisions_project_project_requirements_path(@project), class: "internal-secondary-action border-2 border-stone-950 bg-white px-5 py-3 font-black" %>
+        <%= button_tag "Regenerate", type: "submit", formaction: project_project_requirements_path(@project), class: "internal-secondary-action border-2 border-stone-950 bg-white px-5 py-3 font-black disabled:cursor-wait disabled:opacity-70", data: { generation_form_target: "button", generation_form_title: "Regenerating your requirements", generation_form_message: "Deliverabl is using the same answers to prepare a fresh requirements draft." } %>
         <%= submit_tag "Update requirements", class: "internal-primary-action cursor-pointer px-5 py-3 font-black text-white disabled:cursor-wait disabled:opacity-70", data: { generation_form_target: "button" } %>
       </div>
       <%= render "shared/generation_loading", title: "Finalizing your requirements", message: "Deliverabl is applying your decisions and preparing the complete requirements for review." %>

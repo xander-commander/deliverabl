@@ -1,9 +1,11 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["button", "overlay"]
+  static targets = ["button", "overlay", "overlayTitle", "overlayMessage"]
 
   connect() {
+    this.defaultOverlayTitle = this.hasOverlayTitleTarget ? this.overlayTitleTarget.textContent : ""
+    this.defaultOverlayMessage = this.hasOverlayMessageTarget ? this.overlayMessageTarget.textContent : ""
     this.finish = this.finish.bind(this)
     window.addEventListener("pagehide", this.finish)
     window.addEventListener("pageshow", this.finish)
@@ -25,6 +27,12 @@ export default class extends Controller {
     }
 
     this.submitting = true
+    if (this.hasOverlayTitleTarget) {
+      this.overlayTitleTarget.textContent = submitter.dataset.generationFormTitle || this.defaultOverlayTitle
+    }
+    if (this.hasOverlayMessageTarget) {
+      this.overlayMessageTarget.textContent = submitter.dataset.generationFormMessage || this.defaultOverlayMessage
+    }
     this.buttonTargets.forEach((button) => {
       button.disabled = true
       button.setAttribute("aria-disabled", "true")

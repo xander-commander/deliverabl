@@ -31,10 +31,18 @@
         <p class="text-xs font-black uppercase tracking-[0.14em] text-lime-800">Roadmap is already complete</p>
         <h2 class="mt-2 text-2xl font-black">No milestone changes are needed.</h2>
         <p class="mt-3 leading-7 text-stone-600">Deliverabl compared the selected evidence with the work already represented and found no meaningful roadmap delta.</p>
-        <%= link_to "Back to project", friendly_project_path(@project.creator.username, @project.slug), class: "internal-primary-action mt-6 inline-flex px-6 py-3 font-black text-white" %>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <%= link_to "Back to project", friendly_project_path(@project.creator.username, @project.slug), class: "internal-primary-action inline-flex px-6 py-3 font-black text-white" %>
+          <%= form_with url: project_milestone_proposal_path(@project), data: { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } do |form| %>
+            <% @regeneration_note_ids.each { |id| %><%= hidden_field_tag "note_ids[]", id %><% } %>
+            <% @regeneration_document_ids.each { |id| %><%= hidden_field_tag "document_ids[]", id %><% } %>
+            <%= form.submit "Regenerate", class: "internal-secondary-action cursor-pointer border-2 border-stone-950 bg-white px-6 py-3 font-black disabled:cursor-wait disabled:opacity-70", data: { generation_form_target: "button" } %>
+            <%= render "shared/generation_loading", title: "Regenerating your milestone proposal", message: "Deliverabl is running the same selected sources through milestone planning again to prepare a fresh result." %>
+          <% end %>
+        </div>
       </section>
     <% else %>
-    <%= form_with url: apply_project_milestone_proposal_path(@project), scope: :proposal, class: "mt-8", data: { controller: "proposal-builder", proposal_builder_root_prefix_value: "proposal[new_milestones]" } do |form| %>
+    <%= form_with url: apply_project_milestone_proposal_path(@project), scope: :proposal, id: "milestone-proposal-apply-form", class: "mt-8", data: { controller: "proposal-builder", proposal_builder_root_prefix_value: "proposal[new_milestones]" } do |form| %>
       <%= form.hidden_field :kind, value: @proposal_kind %>
       <%= form.hidden_field :generation_id, value: @proposal[:generation_id] %>
       <% if @proposal[:existing_milestone_suggestions].any? %>
@@ -68,11 +76,22 @@
       </div>
       <button type="button" class="mt-5 rounded-full border-2 border-stone-950 bg-white px-5 py-3 text-sm font-black" data-action="proposal-builder#addGroup">+ Add new milestone</button>
 
-      <div class="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <%= link_to "Reject proposal", friendly_project_path(@project.creator.username, @project.slug), class: "internal-secondary-action border-2 border-stone-950 bg-white px-6 py-3 text-center font-black" %>
-        <%= form.submit(additional_milestone ? "Add milestone" : "Apply proposal", class: "proposal-apply-action internal-primary-action cursor-pointer px-6 py-3 font-black text-white") %>
-      </div>
     <% end %>
+
+    <div class="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end" data-testid="milestone-proposal-actions">
+      <%= link_to "Reject proposal", friendly_project_path(@project.creator.username, @project.slug), class: "internal-secondary-action border-2 border-stone-950 bg-white px-6 py-3 text-center font-black" %>
+      <%= form_with url: project_milestone_proposal_path(@project), class: "contents", data: { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } do |form| %>
+        <% if additional_milestone %>
+          <%= hidden_field_tag :source, "project" %>
+        <% else %>
+          <% @regeneration_note_ids.each { |id| %><%= hidden_field_tag "note_ids[]", id %><% } %>
+          <% @regeneration_document_ids.each { |id| %><%= hidden_field_tag "document_ids[]", id %><% } %>
+        <% end %>
+        <%= form.submit "Regenerate", class: "internal-secondary-action cursor-pointer border-2 border-stone-950 bg-white px-6 py-3 font-black disabled:cursor-wait disabled:opacity-70", data: { generation_form_target: "button" } %>
+        <%= render "shared/generation_loading", title: "Regenerating your milestone proposal", message: "Deliverabl is running the same selected sources through milestone planning again to prepare a fresh result." %>
+      <% end %>
+      <%= submit_tag(additional_milestone ? "Add milestone" : "Apply proposal", form: "milestone-proposal-apply-form", class: "proposal-apply-action internal-primary-action cursor-pointer px-6 py-3 font-black text-white") %>
+    </div>
     <% end %>
   </main>
 </section>

@@ -37,9 +37,12 @@ class MilestoneImplementationPromptsControllerTest < ActionDispatch::Integration
     assert_select "[data-testid='implementation-prompt-review'][data-controller='clipboard']"
     assert_select "textarea[readonly][data-clipboard-target='source']", text: /Website Refresh.*Authentication/m
     assert_select "button[data-action='clipboard#copy']", text: "Copy prompt"
-    assert_select "form[action='#{project_milestone_implementation_prompt_path(project, milestone)}'][data-controller='generation-form']" do
-      assert_select "input[value='Regenerate'][data-generation-form-target='button']"
-      assert_select "[data-generation-form-target='overlay'][hidden]", text: /Regenerating your implementation prompt/
+    assert_select "[data-testid='implementation-prompt-actions']" do
+      assert_select "form[action='#{project_milestone_implementation_prompt_path(project, milestone)}'][data-controller='generation-form']" do
+        assert_select "input[value='Regenerate'][data-generation-form-target='button']"
+        assert_select "[data-generation-form-target='overlay'][hidden]", text: /Regenerating your implementation prompt/
+      end
+      assert_select "button[data-action='clipboard#copy']", text: "Copy prompt"
     end
 
     with_ai_client(client) { post project_milestone_implementation_prompt_url(project, milestone) }

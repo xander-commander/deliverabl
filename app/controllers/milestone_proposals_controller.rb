@@ -5,6 +5,7 @@ class MilestoneProposalsController < ApplicationController
   def create
     @proposal_kind = params[:source] == "project" ? :additional_milestone : :saved_notes
     @proposal = proposal_generator.call
+    load_regeneration_context
     render :review
   rescue Ai::Error => error
     redirect_to project_location, alert: error.message
@@ -23,6 +24,7 @@ class MilestoneProposalsController < ApplicationController
     redirect_to project_location, notice: notice
   rescue Ai::Error, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => error
     flash.now[:alert] = error.is_a?(ActiveRecord::RecordNotFound) ? "A selected milestone is not part of this project." : error.message
+    load_regeneration_context
     render :review, status: :unprocessable_content
   end
 
@@ -123,6 +125,14 @@ class MilestoneProposalsController < ApplicationController
     return if generation_id.blank?
 
     @project.ai_generations.succeeded.find(generation_id)
+  end
+
+  def load_regeneration_context
+    return if @proposal_kind == :additional_milestone
+
+    generation = @project.ai_generations.succeeded.find_by(id: @proposal[:generation_id])
+    @regeneration_note_ids = Array(generation&.source_note_ids)
+    @regeneration_document_ids = Array(generation&.source_document_ids)
   end
 
   def project_location

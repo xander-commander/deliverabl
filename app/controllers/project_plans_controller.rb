@@ -46,6 +46,22 @@ class ProjectPlansController < ApplicationController
     redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: error.message
   end
 
+  def regenerate
+    generation = @project.ai_generations.succeeded.project_plan.unapplied.find(params[:generation_id])
+    documents = @project.persisted_resource_attachments.where(id: Array(generation.request_payload["document_ids"]))
+    notes = @project.project_notes.where(id: Array(generation.request_payload["note_ids"]))
+    Ai::StartProjectPlanGeneration.new(
+      project: @project,
+      user: current_user,
+      requirements: generation.request_payload["requirements"],
+      documents: documents,
+      notes: notes
+    ).call
+    redirect_to friendly_project_path(@project.creator.username, @project.slug), notice: "Deliverabl is regenerating your roadmap. You can keep working and return when it’s ready."
+  rescue Ai::Error, ActiveRecord::RecordNotFound => error
+    redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: error.message
+  end
+
   def status
     load_roadmap_generation
     render partial: "generation_status", locals: { project: @project, roadmap_generation: @roadmap_generation }

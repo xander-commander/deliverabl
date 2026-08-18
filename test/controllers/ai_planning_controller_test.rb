@@ -133,6 +133,21 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{friendly_project_path(project.creator.username, project.slug)}']", text: "← Back to project"
     assert_select "h1", text: /Does this structure look roughly right/
     assert_select "input[value='Prototype approved']"
+    original_generation = project.ai_generations.last
+    assert_select "form[action='#{apply_project_project_plan_path(project)}'][data-controller~='generation-form']" do
+      assert_select "input[name='generation_id'][value='#{original_generation.id}']"
+      assert_select "button[formaction='#{regenerate_project_project_plan_path(project)}'][data-generation-form-target='button']", text: "Regenerate"
+      assert_select "[data-generation-form-target='overlay'][hidden]", text: /Regenerating your project plan/
+    end
+
+    assert_difference("project.ai_generations.project_plan.count", 1) do
+      assert_enqueued_with(job: GenerateProjectPlanJob) do
+        post regenerate_project_project_plan_url(project), params: { generation_id: original_generation.id }
+      end
+    end
+    regenerated = project.ai_generations.project_plan.order(:id).last
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+    assert_equal original_generation.request_payload, regenerated.request_payload
   end
 
   test "project plan review renders milestone reordering controls" do
@@ -400,6 +415,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid='no-project-plan-changes']", text: /No milestone changes are needed/
     assert_select "form[action='#{apply_project_project_plan_path(project)}']", count: 0
+    assert_select "[data-testid='no-project-plan-changes'] form[action='#{regenerate_project_project_plan_path(project)}'] input[value='Regenerate']"
   end
 
   test "reviewed project plan is applied transactionally as normal records" do
@@ -491,6 +507,20 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /Existing milestone.*Project setup/m
     assert_select "input[value='Write launch email']"
     assert_select "input.proposal-apply-action[type='submit'][value='Apply proposal']", count: 1
+    generation = project.ai_generations.milestone_proposal.last
+    assert_select "form[action='#{project_milestone_proposal_path(project)}'][data-controller='generation-form']" do
+      assert_select "input[name='note_ids[]'][value='#{note.id}']"
+      assert_select "input[name='note_ids[]'][value='#{unselected_note.id}']", count: 0
+      assert_select "input[value='Regenerate'][data-generation-form-target='button']"
+      assert_select "[data-generation-form-target='overlay'][hidden]", text: /Regenerating your milestone proposal/
+    end
+    assert_select "[data-testid='milestone-proposal-actions']" do
+      assert_select "a", text: "Reject proposal"
+      assert_select "form[action='#{project_milestone_proposal_path(project)}'] input[value='Regenerate']"
+      assert_select "input.proposal-apply-action[value='Apply proposal'][form='milestone-proposal-apply-form']"
+    end
+    assert_select "form#milestone-proposal-apply-form form", count: 0
+    assert_equal [ note.id ], generation.source_note_ids
 
     assert_difference("Milestone.count", 1) do
       assert_difference("MilestoneItem.count", 2) do
@@ -663,6 +693,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid='no-roadmap-changes']", text: /No milestone changes are needed/
     assert_select "form[action='#{apply_project_milestone_proposal_path(project)}']", count: 0
+    assert_select "[data-testid='no-roadmap-changes'] form[action='#{project_milestone_proposal_path(project)}'] input[value='Regenerate']"
     assert_select "body", text: /smallest meaningful delta/i, count: 0
   end
 

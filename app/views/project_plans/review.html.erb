@@ -12,11 +12,19 @@
         <p class="text-xs font-black uppercase tracking-[0.14em] text-lime-800">Roadmap is already complete</p>
         <h2 class="mt-2 text-2xl font-black">No milestone changes are needed.</h2>
         <p class="mt-3 leading-7 text-stone-600">Deliverabl compared this context with the existing project and found no meaningful roadmap delta.</p>
-        <%= link_to "Back to project", friendly_project_path(@project.creator.username, @project.slug), class: "internal-primary-action mt-6 inline-flex px-6 py-3 font-black text-white" %>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <%= link_to "Back to project", friendly_project_path(@project.creator.username, @project.slug), class: "internal-primary-action inline-flex px-6 py-3 font-black text-white" %>
+          <%= form_with url: regenerate_project_project_plan_path(@project), data: { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } do |form| %>
+            <%= hidden_field_tag :generation_id, @plan[:generation_id] %>
+            <%= form.submit "Regenerate", class: "internal-secondary-action cursor-pointer border-2 border-stone-950 bg-white px-6 py-3 font-black disabled:cursor-wait disabled:opacity-70", data: { generation_form_target: "button" } %>
+            <%= render "shared/generation_loading", title: "Regenerating your project plan", message: "Deliverabl is using the same project context and sources to prepare a fresh roadmap." %>
+          <% end %>
+        </div>
       </section>
     <% else %>
-    <%= form_with url: apply_project_project_plan_path(@project), scope: :plan, class: "mt-8", data: { controller: "proposal-builder", proposal_builder_root_prefix_value: "plan[milestones]", proposal_builder_reorderable_value: true } do |form| %>
+    <%= form_with url: apply_project_project_plan_path(@project), scope: :plan, class: "mt-8", data: { controller: "proposal-builder generation-form", action: "submit->generation-form#start", proposal_builder_root_prefix_value: "plan[milestones]", proposal_builder_reorderable_value: true } do |form| %>
       <%= form.hidden_field :generation_id, value: @plan[:generation_id] %>
+      <%= hidden_field_tag :generation_id, @plan[:generation_id] %>
       <div class="internal-panel border-2 border-blue-700 bg-blue-50 p-6 sm:p-8" data-testid="project-title-suggestion">
         <p class="text-sm font-black">Suggested project title (not applied)</p>
         <p class="mt-2 text-xl font-black"><%= @plan[:project_title] %></p>
@@ -52,8 +60,10 @@
       <div class="mt-8 border-2 border-blue-700 bg-blue-50 p-5 text-sm leading-6 text-blue-950">Nothing is set in stone. You can add, edit, move, or delete milestones and items anytime after creating your project.</div>
       <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <%= link_to "Discard proposal", friendly_project_path(@project.creator.username, @project.slug), class: "internal-secondary-action border-2 border-stone-950 bg-white px-6 py-3 text-center font-black" %>
+        <%= button_tag "Regenerate", type: "submit", formaction: regenerate_project_project_plan_path(@project), class: "internal-secondary-action border-2 border-stone-950 bg-white px-6 py-3 font-black disabled:cursor-wait disabled:opacity-70", data: { generation_form_target: "button" } %>
         <%= form.submit "Apply project plan", class: "internal-primary-action cursor-pointer px-6 py-3 font-black text-white" %>
       </div>
+      <%= render "shared/generation_loading", title: "Regenerating your project plan", message: "Deliverabl is using the same project context and sources to prepare a fresh roadmap." %>
     <% end %>
     <% end %>
   </main>

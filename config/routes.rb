@@ -47,6 +47,7 @@ Rails.application.routes.draw do
     resource :project_plan, only: [ :new, :create ] do
       post :upload_document
       post :apply
+      post :regenerate
       get :review
       post :retry
       get :status

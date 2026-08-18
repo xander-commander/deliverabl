@@ -185,6 +185,11 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "2 decisions need your input"
     assert_select "[data-testid='requirements-decision']", count: 2
     assert_select "input[type='radio'][value='Subscription-based payments']"
+    assert_select "form[action='#{resolve_project_project_requirements_path(project)}'][data-controller='generation-form']" do
+      assert_select "input[name='answers[building]'][value='#{signal_nest_answers.fetch(:building)}']"
+      assert_select "button[formaction='#{project_project_requirements_path(project)}'][data-generation-form-target='button'][data-generation-form-title='Regenerating your requirements']", text: "Regenerate"
+      assert_select "[data-generation-form-target='overlay'][hidden]", text: /Finalizing your requirements/
+    end
     assert_equal 2, client.calls.size
   end
 
@@ -224,7 +229,7 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
       assert_select "form[data-controller='generation-form']" do
         assert_select "input[value='Update requirements'][data-generation-form-target='button']"
         assert_select "button", text: "Skip and review draft"
-        assert_select "button[data-generation-form-target]", count: 0
+        assert_select "button[formaction='#{project_project_requirements_path(project)}'][data-generation-form-target='button']", text: "Regenerate"
         assert_select "[data-generation-form-target='overlay'][hidden]", text: /Finalizing your requirements/
       end
 
