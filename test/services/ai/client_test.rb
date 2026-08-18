@@ -1,6 +1,37 @@
 require "test_helper"
 
 class Ai::ClientTest < ActiveSupport::TestCase
+  test "roadmap client uses the configured factory when it is available" do
+    expected = Object.new
+    original = Rails.application.config.x.ai.roadmap_client_factory
+    Rails.application.config.x.ai.roadmap_client_factory = -> { expected }
+
+    assert_same expected, Ai::Client.for_roadmap
+  ensure
+    Rails.application.config.x.ai.roadmap_client_factory = original
+  end
+
+  test "roadmap client safely falls back when a running process has not loaded its factory" do
+    config = Rails.application.config.x.ai
+    original_factory = config.roadmap_client_factory
+    original_model = config.roadmap_model
+    original_effort = config.roadmap_reasoning_effort
+    config.roadmap_client_factory = nil
+    config.roadmap_model = nil
+    config.roadmap_reasoning_effort = nil
+    original_api_key = ENV["OPENAI_API_KEY"]
+    ENV["OPENAI_API_KEY"] = "test-key"
+
+    client = Ai::Client.for_roadmap
+    assert_equal "gpt-5.6-terra", client.model
+    assert_equal "medium", client.send(:reasoning_effort_for)
+  ensure
+    original_api_key.nil? ? ENV.delete("OPENAI_API_KEY") : ENV["OPENAI_API_KEY"] = original_api_key
+    config.roadmap_client_factory = original_factory
+    config.roadmap_model = original_model
+    config.roadmap_reasoning_effort = original_effort
+  end
+
   FakeHttp = Struct.new(:response, :request_body) do
     def request(request)
       self.request_body = JSON.parse(request.body)

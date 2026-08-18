@@ -14,8 +14,9 @@ module Ai
     SCHEMA = {
       type: "object",
       additionalProperties: false,
-      required: %w[project_title milestones],
+      required: %w[roadmap_mode project_title milestones],
       properties: {
+        roadmap_mode: FreshRoadmapContract::MODE_SCHEMA,
         project_title: {
           anyOf: [
             { type: "string", pattern: TITLE_PATTERN },
@@ -51,7 +52,7 @@ module Ai
 
       Decompose every major feature and trace important workflows from entry through action, persisted state or change, user-visible result, and necessary management or recovery. Infer necessary work within confirmed scope, make reasonable planning judgments, and use confirmed technical decisions. Do not invent unsupported product features, roles, technologies, vendors, integrations, architecture, or enterprise operations.
 
-      For a fresh substantial application, do not return until you have applied the mandatory fresh-plan expansion gate: inspect every substantial milestone, expand broad items into their concrete independently completable outcomes, and expect at least 10 meaningful items per substantial milestone and roughly 50-70 or more useful items overall. A smaller result is a strong under-decomposition warning, not permission to add filler. Keep truly small milestones and projects proportional. If existing milestones are supplied, preserve completed and manually maintained work and return only the smallest meaningful delta rather than regenerating the roadmap.
+      Set roadmap_mode from the planning contract before constructing the roadmap. For substantial_fresh, return at least 7 application milestones with at least 7 meaningful items in every application milestone and at least 49 meaningful application items overall. When the shared contract says a public marketing site is appropriate, precede them with one additive Marketing Website milestone, so the roadmap has at least 8 total milestones; never count that milestone or its items toward the application minimums. Seven is only the minimum in both application dimensions: add more milestones whenever the supported project needs additional coherent build stages, and add more items whenever they are needed to make a milestone honestly complete. Size each milestone independently from its actual complexity; never give every application milestone the same item budget or stop at seven application milestones merely because the minimum has been met. Count only unique, supported work after mentally removing duplicates and misplaced items. Do not return until the mandatory fresh-plan expansion gate and every substantial-fresh acceptance check pass. Keep genuinely compact projects proportional. If meaningful existing milestones are supplied, use existing_update, preserve completed and manually maintained work, and return only the smallest meaningful delta rather than regenerating the roadmap.
 
       Treat responsiveness, loading, empty and error states, accessibility, testing, security, performance, monitoring, and auditability as work only where needed for the confirmed outcome. Put ordinary concerns inside the capability they support; use a final readiness gate only for genuine launch criteria.
 
@@ -104,17 +105,37 @@ module Ai
           instructions: INSTRUCTIONS,
           input: generation_input,
           schema_name: "deliverabl_project_plan",
-          schema: SCHEMA,
+          schema: generation_schema,
           feature: :project_plan,
           max_output_tokens: MAX_OUTPUT_TOKENS,
           document_bytes: document_bytes_metric,
           extracted_text_characters: extracted_text_metric
         )
-        [ normalize(result.data), result ]
+        plan = normalize(result.data)
+        FreshRoadmapContract.validate!(
+          project: project,
+          mode: result.data["roadmap_mode"],
+          milestones: plan[:milestones],
+          context: generation_context
+        )
+        [ plan, result ]
       end
     end
 
     private
+
+    def generation_schema
+      FreshRoadmapContract.schema_for(
+        SCHEMA,
+        collection_key: :milestones,
+        substantial_fresh: FreshRoadmapContract.substantial_fresh_candidate?(project: project, context: generation_context),
+        marketing_site: FreshRoadmapContract.marketing_site_appropriate?(project: project, context: generation_context)
+      )
+    end
+
+    def generation_context
+      @generation_context ||= [ @requirements, *@document_texts.values ].compact.join("\n\n")
+    end
 
     def generation_input
       text = "Current project name: #{project.name}"

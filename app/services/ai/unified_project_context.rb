@@ -9,7 +9,7 @@ module Ai
       structured_work: "structured current work state with durable row identity and status; hierarchy is context, never mandatory roadmap structure",
       image: "visual evidence for confirmed UI and behavior; visible elements are context, not automatic product requirements"
     }.freeze
-    MAX_REQUIREMENT_EVIDENCE = 12
+    MAX_REQUIREMENT_EVIDENCE = 80
 
     attr_reader :evidence, :document_results, :extracted_text_characters, :document_bytes
 
@@ -174,7 +174,7 @@ module Ai
     end
 
     def requirement_chunks(text, join_wrapped: true)
-      paragraphs = text.to_s.split(/\n\s*\n+/).map(&:squish).reject(&:blank?)
+      paragraphs = markdown_evidence_blocks(text)
       joined = []
       paragraphs.each do |paragraph|
         if join_wrapped && joined.any? && !joined.last.match?(/[.!?:]\z/) && paragraph.match?(/\A[a-z]/)
@@ -188,6 +188,30 @@ module Ai
         .flat_map { |sentence| sentence.split(/\s+and\s+(?=(?:can\b|should\b|must\b|no\b|manage\b|email verification\b|subscription\b|cancellation\b|the application\b|users?\b|workspace\b))/) }
         .map(&:squish).reject(&:blank?)
       chunks.presence || [ text.to_s.squish ]
+    end
+
+    def markdown_evidence_blocks(text)
+      blocks = []
+      buffer = []
+      flush = lambda do
+        value = buffer.join(" ").squish
+        blocks << value if value.present?
+        buffer.clear
+      end
+
+      text.to_s.each_line do |line|
+        value = line.strip
+        if value.blank?
+          flush.call
+        elsif value.match?(/\A[#]{1,6}\s+/) || value.match?(/\A(?:[-*]|\d+[.)])\s+/)
+          flush.call
+          blocks << value.squish
+        else
+          buffer << value
+        end
+      end
+      flush.call
+      blocks
     end
 
     def compact_requirement_chunks(chunks)

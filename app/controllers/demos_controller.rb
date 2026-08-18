@@ -3,6 +3,7 @@ require "digest"
 
 class DemosController < ApplicationController
   DEMO_WORKSPACE_COOKIE = :deliverabl_demo_workspace
+  SIGNALNEST_REQUIREMENTS_FILENAME = "signalnest-requirements.md".freeze
   DEMO_VIDEO = Base64.decode64("AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQAAAAhtZGF0AAAA1m1vb3YAAABsbXZoZAAAAAAAAAAAAAAAAAAAA+gAAAAAAAEAAAEAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAABidWR0YQAAAFptZXRhAAAAAAAAACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAAC1pbHN0AAAAJal0b28AAAAdZGF0YQAAAAEAAAAATGF2ZjU3LjQxLjEwMA==").freeze
   DEFAULT_NOTE = "Demo notes are saved here just like they are in a real project.".freeze
   SIGNALNEST_NOTE = <<~NOTE.strip.freeze
@@ -451,7 +452,7 @@ class DemosController < ApplicationController
     personal_spec = specs.find { |spec| spec.fetch(:key) == :personal }
     personal_project = projects.fetch(:personal)
     personal_activity_rows = [
-      activity_row(personal_project.fetch("id"), personal_spec.dig(:owner, "id"), "uploaded", "PDF", "saas_app_requirements_test.pdf", now, occurred_at: now - 2.seconds),
+      activity_row(personal_project.fetch("id"), personal_spec.dig(:owner, "id"), "uploaded", "requirements", SIGNALNEST_REQUIREMENTS_FILENAME, now, occurred_at: now - 2.seconds),
       activity_row(personal_project.fetch("id"), personal_spec.dig(:owner, "id"), "created", "note", nil, now, occurred_at: now)
     ]
     ProjectActivity.insert_all!(
@@ -510,16 +511,16 @@ class DemosController < ApplicationController
   def attach_demo_resources(projects, now)
     preview_image = Rails.root.join("public/icon.png").binread
     signalnest_dashboard = Rails.root.join("db/demo/signalnest-dashboard.png").binread
-    saas_requirements = Rails.root.join("db/demo/saas_app_requirements_test.pdf").binread
+    signalnest_requirements = Rails.root.join("db/demo", SIGNALNEST_REQUIREMENTS_FILENAME).binread
     resource_specs = projects.flat_map do |key, project|
       project_id = project.fetch("id")
       requirements = if key == :personal
-        { filename: "saas_app_requirements_test.pdf", content: saas_requirements }
+        { filename: SIGNALNEST_REQUIREMENTS_FILENAME, content_type: "text/markdown", content: signalnest_requirements, resource_type: "requirements" }
       else
-        { filename: "project-requirements.pdf", content: demo_requirements_pdf(project.fetch("slug").humanize) }
+        { filename: "project-requirements.pdf", content_type: "application/pdf", content: demo_requirements_pdf(project.fetch("slug").humanize), resource_type: "context" }
       end
       specs = [
-        { project_id: project_id, filename: requirements.fetch(:filename), content_type: "application/pdf", content: requirements.fetch(:content) }
+        { project_id: project_id, **requirements }
       ]
       unless key == :personal
         specs.unshift({ project_id: project_id, filename: "project-preview.png", content_type: "image/png", content: preview_image })
@@ -546,7 +547,7 @@ class DemosController < ApplicationController
     ActiveStorage::Attachment.insert_all!(blob_rows.map do |row|
       {
         name: "resources", record_type: "Project", record_id: row.fetch(:project_id),
-        blob_id: blob_ids.fetch(row.fetch(:key)).fetch("id"), created_at: now
+        blob_id: blob_ids.fetch(row.fetch(:key)).fetch("id"), resource_type: row.fetch(:resource_type, "context"), created_at: now
       }
     end)
   end

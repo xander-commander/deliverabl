@@ -5,6 +5,8 @@ require "timeout"
 module Ai
   class Client
     ENDPOINT = URI("https://api.openai.com/v1/responses")
+    DEFAULT_ROADMAP_MODEL = "gpt-5.6-terra"
+    DEFAULT_ROADMAP_REASONING_EFFORT = "medium"
     PRODUCTION_REASONING_EFFORTS = %w[low medium].freeze
     Result = Data.define(:data, :response_id, :request_id, :model, :usage, :elapsed_ms) do
       def initialize(data:, response_id:, request_id: nil, model: nil, usage: {}, elapsed_ms: nil)
@@ -17,6 +19,16 @@ module Ai
       @model = model
       @reasoning_effort = reasoning_effort
       @request_timeout = request_timeout
+    end
+
+    def self.for_roadmap
+      factory = Rails.application.config.x.ai.roadmap_client_factory
+      return factory.call if factory.respond_to?(:call)
+
+      new(
+        model: Rails.application.config.x.ai.roadmap_model.presence || ENV.fetch("OPENAI_ROADMAP_MODEL", DEFAULT_ROADMAP_MODEL),
+        reasoning_effort: Rails.application.config.x.ai.roadmap_reasoning_effort.presence || ENV.fetch("OPENAI_ROADMAP_REASONING_EFFORT", DEFAULT_ROADMAP_REASONING_EFFORT)
+      )
     end
 
     attr_reader :model

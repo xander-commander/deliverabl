@@ -35,14 +35,20 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     end
   end
 
-  test "all substantive AI generation uses the centralized GPT-4.1 baseline without reasoning" do
+  test "roadmap generation uses Terra with medium reasoning while other AI generation keeps the GPT-4.1 baseline" do
     assert_equal ENV.fetch("OPENAI_MODEL", "gpt-4.1"), Rails.application.config.x.ai.model
     assert_nil Rails.application.config.x.ai.reasoning_effort
 
     client = Rails.application.config.x.ai.client_factory.call
     assert_equal Rails.application.config.x.ai.model, client.model
     assert_nil client.send(:reasoning_effort_for)
-    assert_nil Rails.application.config.x.ai.project_plan_model
+
+    assert_equal ENV.fetch("OPENAI_ROADMAP_MODEL", "gpt-5.6-terra"), Rails.application.config.x.ai.roadmap_model
+    assert_equal ENV.fetch("OPENAI_ROADMAP_REASONING_EFFORT", "medium"), Rails.application.config.x.ai.roadmap_reasoning_effort
+    roadmap_client = Rails.application.config.x.ai.roadmap_client_factory.call
+    assert_equal Rails.application.config.x.ai.roadmap_model, roadmap_client.model
+    assert_equal Rails.application.config.x.ai.roadmap_reasoning_effort, roadmap_client.send(:reasoning_effort_for)
+
     assert_nil Rails.application.config.x.ai.model_for
     assert_nil Rails.application.config.x.ai.reasoning_effort_for
   end
@@ -150,17 +156,37 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_match(/experienced product lead, technical product manager, and application builder/, client.instructions)
     assert_match(/Project resources are evidence.*not headings to mirror/m, client.instructions)
     assert_match(/MODEL THE FINISHED PROJECT FIRST/, client.instructions)
-    assert_match(/5-7 major milestones and at least 10 meaningful items per milestone/, client.instructions)
+    assert_match(/at least 7 dependency-ordered application milestones, at least 7 meaningful items in every application milestone, and at least 49 meaningful application items overall/, client.instructions)
+    assert_match(/Milestone 1 must be one dedicated milestone named exactly "Marketing Website"/, client.instructions)
+    assert_match(/1 marketing milestone \+ 7 application milestones = 8 total/, client.instructions)
+    assert_match(/not a generic SaaS landing-page recipe/, client.instructions)
+    assert_match(/Pricing must immediately precede the final call-to-action section/, client.instructions)
+    assert_match(/pricing section -> final CTA section -> footer/, client.instructions)
+    assert_match(/EARLY-ACCESS PRICING PATTERN/, client.instructions)
+    assert_match(/one offer only, named for early access/, client.instructions)
+    assert_match(/clearly displayed \$0 price using the product's natural unit/, client.instructions)
+    assert_match(/explicit no-credit-card-required reassurance/, client.instructions)
+    assert_match(/receive advance notice of future paid plans or pricing changes/, client.instructions)
+    assert_match(/do not receive verbatim SignalNest copy/, client.instructions)
+    assert_match(/no comparison table, tier matrix, monthly-versus-annual toggle, crossed-out price, fake discount, or invented premium plan/, client.instructions)
+    assert_match(/Never fabricate credibility claims/, client.instructions)
+    assert_match(/marketing milestone is additive/, client.instructions)
+    assert_match(/hard minimums, not targets or caps/, client.instructions)
+    assert_match(/Do not stop at seven application milestones merely because a minimum has been met/, client.instructions)
+    assert_match(/SIZE EACH MILESTONE FROM ITS OWN COMPLEXITY/, client.instructions)
+    assert_match(/focused milestone may naturally need 7 or 8 items.*standard milestone may need 9 to 11.*broad or integration-heavy milestone may need 12 or more/m, client.instructions)
+    assert_match(/If most milestones land at exactly 7, assume the roadmap was shaped around the minimum/, client.instructions)
+    assert_match(/confirm that every application milestone still contains at least 7 meaningful outcomes/, client.instructions)
     assert_match(/MANDATORY FRESH-PLAN EXPANSION GATE/, client.instructions)
     assert_match(/What concrete pieces of the application would a builder still need to create/, client.instructions)
-    assert_match(/fewer than roughly 50 meaningful items is a strong signal/, client.instructions)
+    assert_match(/These are hard minimums, not targets or caps/, client.instructions)
     assert_match(/Do not reach the depth calibration with filler, vague validation items, generic polish/, client.instructions)
     assert_match(/Do not merge setup or foundation work with later functional work/, client.instructions)
     assert_match(/is authentication represented in more than one milestone/i, client.instructions)
     assert_match(/Is deployment represented more than once/, client.instructions)
     assert_match(/broad item duplicating several more specific items/, client.instructions)
     assert_match(/functionality the user never requested/, client.instructions)
-    assert_match(/genuinely small projects should remain small/, client.instructions)
+    assert_match(/A genuinely small project may be compact_fresh and remain proportional/, client.instructions)
     assert_match(/Complete on creation\. Conservative on update/, client.instructions)
     assert_match(/smallest meaningful delta/, client.instructions)
     assert_match(/Do not mirror requirements sections, convert each CSV row into a task/, client.instructions)
@@ -180,41 +206,204 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_match(/notification list does not establish notification filtering/, client.instructions)
     assert_match(/merge its provenance and clarification into that work instead of creating a duplicate/, client.instructions)
     assert_match(/completing one would substantially satisfy the other/, client.instructions)
+    assert_match(/completion and launch criterion traces to roadmap work/, client.instructions)
+    assert_match(/deferred or out-of-scope functionality has not leaked/, client.instructions)
+    assert_match(/standalone implementation prompt for a capable coding agent/, client.instructions)
+    assert_match(/do not invent public APIs, developer documentation, microservices, observability programs, admin consoles/, client.instructions)
+    assert_match(/final milestone must be the coherent launch-ready completion stage/, client.instructions)
 
     project_title_schema = client.schema.dig(:properties, :project_title, :anyOf).first
     milestone_schema = client.schema.dig(:properties, :milestones, :items)
+    assert_equal Ai::FreshRoadmapContract::MODES, client.schema.dig(:properties, :roadmap_mode, :enum)
     assert_equal Ai::GenerateProjectPlan::TITLE_PATTERN, project_title_schema.fetch(:pattern)
     assert_equal Ai::GenerateProjectPlan::TITLE_PATTERN, milestone_schema.dig(:properties, :name, :pattern)
     assert_equal Ai::GenerateProjectPlan::ITEM_PATTERN, milestone_schema.dig(:properties, :items, :items, :properties, :name, :pattern)
     assert_equal Ai::GenerateProjectPlan::MAX_OUTPUT_TOKENS, client.max_output_tokens
   end
 
-  test "substantial application fixtures preserve six ordered milestones with ten meaningful items each" do
+  test "substantial fresh application allows more than seven milestones and more than seven items as needed" do
     project = users(:one).projects.create!(name: "Substantial application", project_kind: :personal_project)
     milestone_names = [
       "Establish application and workspace foundations",
       "Complete account access and membership workflows",
       "Build core records and lifecycle management",
       "Deliver primary user workflows end to end",
-      "Add discovery collaboration and billing capabilities",
+      "Add discovery and organization capabilities",
+      "Complete collaboration and billing workflows",
+      "Harden operational and recovery workflows",
       "Integrate verify and deploy the finished application"
     ]
-    milestones = milestone_names.each_with_index.map do |name, milestone_index|
-      items = 10.times.map do |item_index|
+    application_milestones = milestone_names.each_with_index.map do |name, milestone_index|
+      item_count = 7 + (milestone_index % 3)
+      items = item_count.times.map do |item_index|
         { "name" => "#{name} outcome #{item_index + 1}", "source_item_ids" => [] }
       end
       { "name" => name, "items" => items }
     end
-    client = CapturingClient.new({ "project_title" => nil, "milestones" => milestones })
+    marketing = {
+      "name" => "Marketing Website",
+      "items" => [
+        "Define product-specific visual language and public navigation",
+        "Write a concrete hero and audience-specific value proposition",
+        "Tell the customer problem and product approach",
+        "Present established capabilities through evidence-grounded visuals",
+        "Explain the intended customer journey and calls to action",
+        "Create one simple free $0 early-access pricing offer with no credit card and advance notice of future pricing changes",
+        "Complete responsive conversion sections and polished footer"
+      ].map { |name| { "name" => name, "source_item_ids" => [] } }
+    }
+    milestones = [ marketing, *application_milestones ]
+    client = CapturingClient.new({ "roadmap_mode" => "substantial_fresh", "project_title" => nil, "milestones" => milestones })
 
     result = Ai::GenerateProjectPlan.new(
       project: project, user: users(:one), requirements: "A substantial multi-user SaaS application", client: client
     ).call
 
-    assert_equal milestone_names, result[:milestones].pluck(:name)
-    assert_equal [ 10 ] * 6, result[:milestones].map { |milestone| milestone[:items].size }
-    assert_equal 60, result[:milestones].sum { |milestone| milestone[:items].size }
-    assert_operator Ai::GenerateMilestoneProposal::MAX_ITEMS_PER_GROUP, :>=, 10
+    assert_equal [ "Marketing Website", *milestone_names ], result[:milestones].pluck(:name)
+    assert_equal [ 7, 7, 8, 9, 7, 8, 9, 7, 8 ], result[:milestones].map { |milestone| milestone[:items].size }
+    assert_equal 70, result[:milestones].sum { |milestone| milestone[:items].size }
+    assert_equal [ "substantial_fresh" ], client.schema.dig(:properties, :roadmap_mode, :enum)
+    assert_equal 8, client.schema.dig(:properties, :milestones, :minItems)
+    assert_equal Ai::GenerateProjectPlan::MAX_MILESTONES, client.schema.dig(:properties, :milestones, :maxItems)
+    assert_nil client.schema.dig(:properties, :milestones, :items, :properties, :items, :minItems)
+    assert_operator Ai::GenerateProjectPlan::MAX_ITEMS_PER_MILESTONE, :>, 7
+  end
+
+  test "qualifying substantial fresh application rejects a roadmap without the dedicated first marketing milestone" do
+    project = users(:one).projects.create!(name: "Public product", project_kind: :personal_project)
+    milestones = 7.times.map do |milestone_index|
+      item_count = 7 + (milestone_index % 3)
+      { "name" => "Application stage #{milestone_index + 1}", "items" => item_count.times.map { |item_index| { "name" => "Application stage #{milestone_index + 1} outcome #{item_index + 1}", "source_item_ids" => [] } } }
+    end
+    client = CapturingClient.new({ "roadmap_mode" => "substantial_fresh", "project_title" => nil, "milestones" => milestones })
+
+    error = assert_raises(Ai::InvalidResponseError) do
+      Ai::GenerateProjectPlan.new(project: project, user: users(:one), requirements: "Build a substantial customer-facing SaaS application", client: client).call
+    end
+
+    assert_match(/must begin with one dedicated Marketing Website milestone/, error.message)
+    assert_equal 8, client.schema.dig(:properties, :milestones, :minItems)
+  end
+
+  test "qualifying marketing milestone rejects a public site without its ending pricing section" do
+    project = users(:one).projects.create!(name: "Priced public product", project_kind: :personal_project)
+    marketing = {
+      "name" => "Marketing Website",
+      "items" => [
+        "Define the public visual identity",
+        "Write the audience-specific hero",
+        "Explain the customer problem",
+        "Present supported product capabilities",
+        "Show the intended product journey",
+        "Complete conversion content and footer"
+      ].map { |name| { "name" => name, "source_item_ids" => [] } }
+    }
+    application_milestones = 7.times.map do |milestone_index|
+      item_count = 7 + (milestone_index % 3)
+      { "name" => "Application stage #{milestone_index + 1}", "items" => item_count.times.map { |item_index| { "name" => "Application stage #{milestone_index + 1} outcome #{item_index + 1}", "source_item_ids" => [] } } }
+    end
+    client = CapturingClient.new({
+      "roadmap_mode" => "substantial_fresh", "project_title" => nil,
+      "milestones" => [ marketing, *application_milestones ]
+    })
+
+    error = assert_raises(Ai::InvalidResponseError) do
+      Ai::GenerateProjectPlan.new(
+        project: project, user: users(:one), requirements: "Build a substantial customer-facing SaaS application", client: client
+      ).call
+    end
+
+    assert_match(/must include an evidence-safe pricing section at the end of the public page/, error.message)
+
+    marketing["items"].insert(4, {
+      "name" => "Create one simple free $0 early-access pricing offer with no credit card and advance notice of future pricing changes",
+      "source_item_ids" => []
+    })
+    misordered_client = CapturingClient.new({
+      "roadmap_mode" => "substantial_fresh", "project_title" => nil,
+      "milestones" => [ marketing, *application_milestones ]
+    })
+    ordering_error = assert_raises(Ai::InvalidResponseError) do
+      Ai::GenerateProjectPlan.new(
+        project: project, user: users(:one), requirements: "Build a substantial customer-facing SaaS application", client: misordered_client
+      ).call
+    end
+
+    assert_match(/must place pricing immediately before the final CTA, followed by the footer/, ordering_error.message)
+  end
+
+  test "substantial fresh roadmap validation rejects a plan clustered at the seven-item floor" do
+    project = users(:one).projects.create!(name: "Minimum-shaped application", project_kind: :personal_project)
+    milestones = 7.times.map do |milestone_index|
+      { "name" => "Stage #{milestone_index + 1}", "items" => 7.times.map { |item_index| { "name" => "Stage #{milestone_index + 1} outcome #{item_index + 1}", "source_item_ids" => [] } } }
+    end
+    client = CapturingClient.new({ "roadmap_mode" => "substantial_fresh", "project_title" => nil, "milestones" => milestones })
+
+    error = assert_raises(Ai::InvalidResponseError) do
+      Ai::GenerateProjectPlan.new(project: project, user: users(:one), requirements: "Build a substantial internal-only application", client: client).call
+    end
+
+    assert_match(/clustered most milestones at the 7-item minimum instead of sizing them from their actual complexity/, error.message)
+  end
+
+  test "substantial fresh roadmap validation rejects fewer than seven milestones" do
+    project = users(:one).projects.create!(name: "Under-decomposed application", project_kind: :personal_project)
+    milestones = 6.times.map do |milestone_index|
+      { "name" => "Stage #{milestone_index + 1}", "items" => 7.times.map { |item_index| { "name" => "Stage #{milestone_index + 1} outcome #{item_index + 1}", "source_item_ids" => [] } } }
+    end
+    client = CapturingClient.new({ "roadmap_mode" => "substantial_fresh", "project_title" => nil, "milestones" => milestones })
+
+    error = assert_raises(Ai::InvalidResponseError) do
+      Ai::GenerateProjectPlan.new(project: project, user: users(:one), requirements: "Build a substantial internal-only application", client: client).call
+    end
+
+    assert_match(/at least 7 milestones/, error.message)
+  end
+
+  test "substantial fresh roadmap validation rejects a shallow milestone" do
+    project = users(:one).projects.create!(name: "Shallow application", project_kind: :personal_project)
+    milestones = 7.times.map do |milestone_index|
+      item_count = milestone_index == 3 ? 6 : 8
+      { "name" => "Stage #{milestone_index + 1}", "items" => item_count.times.map { |item_index| { "name" => "Stage #{milestone_index + 1} outcome #{item_index + 1}", "source_item_ids" => [] } } }
+    end
+    client = CapturingClient.new({ "roadmap_mode" => "substantial_fresh", "project_title" => nil, "milestones" => milestones })
+
+    error = assert_raises(Ai::InvalidResponseError) do
+      Ai::GenerateProjectPlan.new(project: project, user: users(:one), requirements: "Build a substantial internal-only application", client: client).call
+    end
+
+    assert_match(/at least 7 meaningful items/, error.message)
+    assert_match(/Stage 4 \(6\)/, error.message)
+  end
+
+  test "substantial fresh roadmap validation rejects filler and duplicate work" do
+    project = users(:one).projects.create!(name: "Padded application", project_kind: :personal_project)
+    milestones = 7.times.map do |milestone_index|
+      { "name" => "Stage #{milestone_index + 1}", "items" => 8.times.map { |item_index| { "name" => "Stage #{milestone_index + 1} outcome #{item_index + 1}", "source_item_ids" => [] } } }
+    end
+    milestones.last["items"].last["name"] = "Build core application functionality"
+    client = CapturingClient.new({ "roadmap_mode" => "substantial_fresh", "project_title" => nil, "milestones" => milestones })
+
+    error = assert_raises(Ai::InvalidResponseError) do
+      Ai::GenerateProjectPlan.new(project: project, user: users(:one), requirements: "Build a substantial internal-only application", client: client).call
+    end
+
+    assert_match(/vague filler/, error.message)
+  end
+
+  test "substantial fresh roadmap validation rejects common invented scope without evidence" do
+    project = users(:one).projects.create!(name: "Unsupported application", project_kind: :personal_project)
+    milestones = 7.times.map do |milestone_index|
+      { "name" => "Stage #{milestone_index + 1}", "items" => 10.times.map { |item_index| { "name" => "Stage #{milestone_index + 1} outcome #{item_index + 1}", "source_item_ids" => [] } } }
+    end
+    milestones.last["items"].last["name"] = "Publish a public REST API"
+    client = CapturingClient.new({ "roadmap_mode" => "substantial_fresh", "project_title" => nil, "milestones" => milestones })
+
+    error = assert_raises(Ai::InvalidResponseError) do
+      Ai::GenerateProjectPlan.new(project: project, user: users(:one), requirements: "Build a substantial internal-only customer feedback app", client: client).call
+    end
+
+    assert_match(/invented unsupported functionality.*public REST API/i, error.message)
   end
 
   test "a compact syllabus-planning idea preserves a full workflow-oriented build sequence" do
@@ -334,13 +523,19 @@ class Ai::GenerationTest < ActiveSupport::TestCase
 
     assert_match(/modeling the finished project/, client.instructions)
     assert_match(/One broad evidence chunk may support many inferred build items/, client.instructions)
+    assert_match(/at least 49 active unified application work items plus the distinct active items needed for Marketing Website/, client.instructions)
+    assert_match(/never reuse one broad unified ID across several roadmap items/, client.instructions)
     assert_match(/Provenance preserves support and identity, but never dictates decomposition/, client.instructions)
     assert_match(/Decompose every major in-scope feature and trace its important workflows end to end/, client.instructions)
-    assert_match(/5-7 major milestones, at least 10 genuinely distinct independently completable items per substantial milestone/, client.instructions)
-    assert_match(/50-70 or more useful items/, client.instructions)
+    assert_match(/Return at least 7 application milestones, at least 7 genuinely distinct independently completable items in every application milestone, and at least 49 meaningful application items overall/, client.instructions)
+    assert_match(/Seven is a floor, not a target or cap for the application roadmap/, client.instructions)
+    assert_match(/Size every application milestone independently from its actual complexity/, client.instructions)
+    assert_match(/focused stage may need 7 or 8 items, a standard stage 9 to 11, and a broad stage 12 or more/, client.instructions)
+    assert_match(/If most application milestones land at exactly 7, re-open them/, client.instructions)
+    assert_match(/Count only unique work after mentally removing duplicates/, client.instructions)
     assert_match(/mandatory fresh-plan expansion gate/, client.instructions)
     assert_match(/concrete pieces still required for it to be honestly complete/, client.instructions)
-    assert_match(/at least 10 genuinely distinct independently completable items/, client.instructions)
+    assert_match(/at least 7 genuinely distinct independently completable items/, client.instructions)
     assert_match(/Keep setup and foundation work distinct from later functional work/, client.instructions)
     assert_match(/Remove repeated authentication or deployment work/, client.instructions)
     assert_match(/broad items duplicated by more specific items/, client.instructions)
@@ -354,10 +549,16 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_match(/execution-handoff, milestone-completion, whole-project-realization/, client.instructions)
     assert_match(/exact duplicate items.*identical milestones/, client.instructions)
     assert_match(/schema changes, endpoints, components, style edits, and isolated tests/, client.instructions)
+    assert_match(/every explicit core requirement is concrete roadmap work/, client.instructions)
+    assert_match(/every required-for-completion capability is represented/, client.instructions)
+    assert_match(/unsupported functionality was not invented merely to satisfy counts/, client.instructions)
+    assert_match(/deferred or out-of-scope functionality has not leaked/, client.instructions)
+    assert_match(/standalone implementation prompt for a capable coding agent/, client.instructions)
 
     existing_schema = client.schema.dig(:properties, :existing_milestone_suggestions, :items)
     new_schema = client.schema.dig(:properties, :new_milestones, :items)
-    assert_equal %w[unified_work_items existing_milestone_suggestions new_milestones already_represented deferred_work_items unclassified_work_items], client.schema.fetch(:required)
+    assert_equal %w[roadmap_mode unified_work_items existing_milestone_suggestions new_milestones already_represented deferred_work_items unclassified_work_items], client.schema.fetch(:required)
+    assert_equal Ai::FreshRoadmapContract::MODES, client.schema.dig(:properties, :roadmap_mode, :enum)
     assert_equal 1, existing_schema.dig(:properties, :items, :items, :properties, :unified_work_item_ids, :minItems)
     assert_equal Ai::GenerateMilestoneProposal::ITEM_PATTERN, existing_schema.dig(:properties, :items, :items, :properties, :name, :pattern)
     assert_equal Ai::GenerateMilestoneProposal::TITLE_PATTERN, new_schema.dig(:properties, :name, :pattern)
@@ -420,6 +621,93 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_equal 5, generation.output_tokens
     assert_equal 15, generation.total_tokens
     assert_equal 20, generation.openai_elapsed_ms
+  end
+
+  test "milestone proposal rejects an under-depth substantial fresh roadmap after normalization" do
+    project = users(:one).projects.create!(name: "Substantial proposal", project_kind: :personal_project)
+    note = project.project_notes.create!(user: users(:one), body: "Build a substantial internal-only team application with complete launch criteria.")
+    work_items = 42.times.map do |index|
+      { "id" => index + 1, "name" => "Meaningful product outcome #{index + 1}", "state" => "planned", "priority" => "normal", "source_evidence_ids" => [ 1 ] }
+    end
+    roadmap = 6.times.map do |milestone_index|
+      { "name" => "Product stage #{milestone_index + 1}", "items" => 7.times.map do |item_index|
+        work_id = milestone_index * 7 + item_index + 1
+        { "name" => "Meaningful product outcome #{work_id}", "unified_work_item_ids" => [ work_id ] }
+      end }
+    end
+    client = CapturingClient.new({
+      "roadmap_mode" => "substantial_fresh",
+      "unified_work_items" => work_items,
+      "existing_milestone_suggestions" => [],
+      "new_milestones" => roadmap,
+      "already_represented" => [],
+      "deferred_work_items" => [],
+      "unclassified_work_items" => []
+    })
+
+    error = assert_raises(Ai::InvalidResponseError) do
+      Ai::GenerateMilestoneProposal.new(project: project, user: users(:one), notes: [ note ], client: client).call
+    end
+
+    assert_match(/at least 7 milestones/, error.message)
+    assert_predicate project.ai_generations.last, :failed?
+    assert_equal [ "substantial_fresh" ], client.schema.dig(:properties, :roadmap_mode, :enum)
+    assert_equal 7, client.schema.dig(:properties, :new_milestones, :minItems)
+    assert_equal Ai::GenerateMilestoneProposal::MAX_GROUPS, client.schema.dig(:properties, :new_milestones, :maxItems)
+    assert_nil client.schema.dig(:properties, :new_milestones, :items, :properties, :items, :minItems)
+  end
+
+  test "milestone proposal automatically corrects one invalid substantial fresh candidate" do
+    project = users(:one).projects.create!(name: "Repairable proposal", project_kind: :personal_project)
+    note = project.project_notes.create!(user: users(:one), body: "Build a substantial internal-only team application with complete launch criteria.")
+    payload_for = lambda do |counts, prefix|
+      next_id = 0
+      work_items = []
+      milestones = counts.each_with_index.map do |count, milestone_index|
+        items = count.times.map do |item_index|
+          next_id += 1
+          name = "#{prefix} stage #{milestone_index + 1} outcome #{item_index + 1}"
+          work_items << {
+            "id" => next_id, "name" => name, "state" => "planned",
+            "priority" => "normal", "source_evidence_ids" => [ 1 ]
+          }
+          { "name" => name, "unified_work_item_ids" => [ next_id ] }
+        end
+        { "name" => "#{prefix} stage #{milestone_index + 1}", "items" => items }
+      end
+      {
+        "roadmap_mode" => "substantial_fresh",
+        "unified_work_items" => work_items,
+        "existing_milestone_suggestions" => [],
+        "new_milestones" => milestones,
+        "already_represented" => [],
+        "deferred_work_items" => [],
+        "unclassified_work_items" => []
+      }
+    end
+    client = SequenceClient.new([
+      payload_for.call([ 7, 7, 7, 7, 7, 7 ], "Initial"),
+      payload_for.call([ 7, 8, 9, 8, 9, 8, 9 ], "Corrected")
+    ])
+
+    proposal = Ai::GenerateMilestoneProposal.new(
+      project: project, user: users(:one), notes: [ note ], client: client
+    ).call
+
+    assert_equal 2, client.calls.size
+    repair_request = client.calls.second
+    assert_equal "deliverabl_milestone_proposal_repair", repair_request.fetch(:schema_name)
+    assert_match(/AUTOMATIC SUBSTANTIAL-FRESH CORRECTION PASS/, repair_request.fetch(:instructions))
+    assert_match(/Previous raw candidate \(untrusted/, repair_request.fetch(:input))
+    assert_equal [ 7, 8, 9, 8, 9, 8, 9 ], proposal[:new_milestones].map { |milestone| milestone[:items].size }
+
+    generation = project.ai_generations.find(proposal[:generation_id])
+    assert_predicate generation, :succeeded?
+    assert_equal "resp_2", generation.provider_response_id
+    assert_equal 20, generation.input_tokens
+    assert_equal 10, generation.output_tokens
+    assert_equal 30, generation.total_tokens
+    assert_equal 40, generation.openai_elapsed_ms
   end
 
   test "multisource proposal unifies PDF CSV note and image evidence before roadmap synthesis" do
@@ -749,6 +1037,43 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     item = proposal[:new_milestones].sole[:items].sole
     assert item[:completed]
     assert_equal [ 2 ], item[:source_references].pluck(:row_number)
+  end
+
+  test "Markdown requirement lists keep active and deferred capabilities in separate evidence" do
+    project = users(:one).projects.create!(name: "Atomic requirements", project_kind: :personal_project)
+    project.resources.attach(
+      io: StringIO.new("## Required for completion\n- Workspace onboarding\n- Invite teammates\n\n## Deferred / later\n- Dark mode\n- Bulk actions\n"),
+      filename: "requirements.md", content_type: "text/markdown"
+    )
+    document = project.resources.attachments.last
+    document.update!(resource_type: "requirements")
+
+    context = Ai::UnifiedProjectContext.new(notes: [], documents: [ document ])
+    contents = context.evidence.pluck(:content)
+
+    assert_includes contents, "- Workspace onboarding"
+    assert_includes contents, "- Invite teammates"
+    assert_includes contents, "- Dark mode"
+    assert_not contents.any? { |content| content.include?("Workspace onboarding") && content.include?("Dark mode") }
+  end
+
+  test "a mixed evidence chunk defers only work matching its deferred clause" do
+    service = Ai::GenerateMilestoneProposal.new(
+      project: projects(:public_website), user: users(:one), notes: [], client: CapturingClient.new({})
+    )
+    evidence = [ { id: 1, kind: :requirements_document, content: "Workspace onboarding is required. ## Deferred / later - Dark mode" } ]
+    service.instance_variable_set(:@unified_context, Struct.new(:evidence).new(evidence))
+    data = {
+      "unified_work_items" => [
+        { "id" => 1, "name" => "Create workspace onboarding", "state" => "planned", "priority" => "high", "source_evidence_ids" => [ 1 ] },
+        { "id" => 2, "name" => "Add dark mode", "state" => "planned", "priority" => "low", "source_evidence_ids" => [ 1 ] }
+      ]
+    }
+
+    service.send(:ensure_deferred_source_decisions!, data)
+
+    assert_equal "planned", data["unified_work_items"].first["state"]
+    assert_equal "deferred", data["unified_work_items"].last["state"]
   end
 
   test "distinct completed CSV rows stay separate when the model combines them" do
@@ -1555,11 +1880,8 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     milestone.milestone_items.create!(name: "Create one workspace after authentication", position: 1)
     image_reference = { source_kind: "image", document_id: 93, filename: "dashboard.png", source_evidence_id: 1, completed: false }
     unsupported = [
-      "Switch between multiple workspaces",
-      "Manage profile avatars",
-      "Move feedback through open and closed statuses",
-      "Show global search typeahead and autocomplete",
-      "Track monthly active customer growth metric"
+      "Switch between multiple workspaces", "Manage profile avatars", "Move feedback through open and closed statuses",
+      "Show global search typeahead and autocomplete", "Track monthly active customer growth metric"
     ]
 
     proposal = Ai::ReconcileMilestoneProposal.new(

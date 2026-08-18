@@ -834,9 +834,12 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
   def with_ai_client(client)
     original = Rails.application.config.x.ai.client_factory
+    original_roadmap = Rails.application.config.x.ai.roadmap_client_factory
     Rails.application.config.x.ai.client_factory = ->(**) { client }
+    Rails.application.config.x.ai.roadmap_client_factory = ->(**) { client }
     yield
   ensure
     Rails.application.config.x.ai.client_factory = original
+    Rails.application.config.x.ai.roadmap_client_factory = original_roadmap
   end
 end

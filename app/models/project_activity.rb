@@ -26,6 +26,7 @@ class ProjectActivity < ApplicationRecord
     when [ "removed", "note" ] then "deleted a project note"
     when [ "uploaded", "PDF" ] then "uploaded PDF #{quoted_detail}"
     when [ "uploaded", "CSV" ] then "uploaded CSV #{quoted_detail}"
+    when [ "uploaded", "requirements" ] then "uploaded requirements #{quoted_detail}"
     when [ "created", "comment" ] then "commented on milestone #{quoted_detail}"
     when [ "updated", "comment" ] then "updated a comment on milestone #{quoted_detail}"
     when [ "removed", "comment" ] then "deleted a comment on milestone #{quoted_detail}"

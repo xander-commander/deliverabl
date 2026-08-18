@@ -6,6 +6,7 @@ class ProjectResourcesController < ApplicationController
 
   def show
     @preview_kind = preview_kind
+    @document = utf8_document if @preview_kind == :text
   rescue ActiveRecord::RecordNotFound
     head :not_found
   end
@@ -66,6 +67,10 @@ class ProjectResourcesController < ApplicationController
     @preview_kind = preview_kind
     flash.now[:alert] = message
     render :show, status: :unprocessable_content
+  end
+
+  def utf8_document
+    @resource.download.dup.force_encoding(Encoding::UTF_8).scrub
   end
 
   def replace_resource_contents(document)

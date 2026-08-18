@@ -31,7 +31,7 @@ class MilestoneProposalsController < ApplicationController
   private
 
   def ai_client
-    Rails.application.config.x.ai.client_factory.call
+    Ai::Client.for_roadmap
   end
 
   def proposal_generator

@@ -24,14 +24,14 @@
         <p class="mt-2 leading-7 text-stone-600">Make changes to the Markdown below, then save them back to this project file.</p>
         <%= form_with url: project_project_resource_path(@project, @resource), method: :patch, class: "internal-panel mt-6 grid gap-5 border-2 border-stone-950 bg-white p-6 sm:p-9" do |form| %>
           <%= form.label :content, "Requirements Markdown", class: "text-sm font-black" %>
-          <%= form.text_area :content, value: @document || @resource.download, rows: 30, required: true, class: "min-h-[36rem] w-full rounded-xl border border-stone-300 px-4 py-3 font-mono text-sm leading-6 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100", data: { testid: "requirements-document" } %>
+          <%= form.text_area :content, value: @document, rows: 30, required: true, class: "min-h-[36rem] w-full rounded-xl border border-stone-300 px-4 py-3 font-mono text-sm leading-6 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100", data: { testid: "requirements-document" } %>
           <div class="flex flex-wrap justify-end gap-3">
             <%= link_to "Cancel", friendly_project_path(@project.creator.username, @project.slug), class: "internal-secondary-action border-2 border-stone-950 bg-white px-5 py-3 text-center font-black" %>
             <%= form.submit "Save changes", class: "internal-primary-action cursor-pointer px-5 py-3 font-black text-white" %>
           </div>
         <% end %>
       </section>
-    <% elsif @preview_kind == :text %><pre class="internal-panel mx-auto max-w-4xl whitespace-pre-wrap border-2 border-stone-950 bg-white p-6 font-sans text-sm leading-7 sm:p-9"><%= @resource.download %></pre>
+    <% elsif @preview_kind == :text %><pre class="internal-panel mx-auto max-w-4xl whitespace-pre-wrap border-2 border-stone-950 bg-white p-6 font-sans text-sm leading-7 sm:p-9"><%= @document %></pre>
     <% else %><div class="internal-panel mx-auto max-w-xl border-2 border-stone-950 bg-white p-8 text-center"><h2 class="text-2xl font-black">Preview unavailable</h2><p class="mt-3 leading-7 text-stone-600">This file type cannot be displayed in the browser.</p><%= link_to "Download to open", rails_blob_path(@resource, disposition: "attachment"), class: "internal-primary-action mt-6 inline-flex px-6 py-3 font-black text-white" %></div>
     <% end %>
   </main>

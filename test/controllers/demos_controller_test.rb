@@ -95,21 +95,22 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     assert_select "textarea[name='project_note[body]']"
   end
 
-  test "every demo project has requirements and SignalNest includes its dashboard image" do
+  test "every demo project has requirements and SignalNest includes its saved generated requirements" do
     get demo_dashboard_url
     demo_user = User.where(demo_account: true, full_name: "Demo Builder").order(:created_at).last
 
     demo_user.accessible_projects.find_each do |project|
-      assert project.resources.any? { |resource| resource.content_type == Project::MATERIAL_PDF_TYPE }
+      assert project.resources.any? { |resource| Project.supported_document?(resource) }
       assert project.resources.any?(&:image?)
     end
 
     launch_project = demo_user.projects.find_by!(name: "SignalNest")
-    requirements = launch_project.resources.find { |resource| resource.filename.to_s == "saas_app_requirements_test.pdf" }
+    requirements = launch_project.resources.find { |resource| resource.filename.to_s == DemosController::SIGNALNEST_REQUIREMENTS_FILENAME }
     dashboard_image = launch_project.resources.find { |resource| resource.filename.to_s == "signalnest-dashboard.png" }
     assert requirements
     assert dashboard_image
-    assert_equal Rails.root.join("db/demo/saas_app_requirements_test.pdf").binread, requirements.download
+    assert_equal Rails.root.join("db/demo", DemosController::SIGNALNEST_REQUIREMENTS_FILENAME).binread, requirements.download
+    assert_equal "requirements", requirements.resource_type
     assert_equal Rails.root.join("db/demo/signalnest-dashboard.png").binread, dashboard_image.download
     assert_not launch_project.resources.any? { |resource| resource.filename.to_s == "Jira-export.csv" }
     assert_not launch_project.resources.any? { |resource| resource.filename.to_s == "project-preview.png" }
@@ -119,7 +120,7 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     assert_empty launch_project.milestones
     assert_equal [
       "created a project note",
-      "uploaded PDF “saas_app_requirements_test.pdf”",
+      "uploaded requirements “signalnest-requirements.md”",
       "created the project “SignalNest”"
     ], launch_project.project_activities.first(3).map(&:sentence)
 
@@ -127,13 +128,13 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid='project-images']", count: 0
     assert_select "[data-testid='milestone-source-documents']", text: /signalnest-dashboard\.png/
-    assert_select "[data-testid='requirements-ready-callout']", count: 0
+    assert_select "[data-testid='requirements-resource-badge']", text: "Requirements", count: 1
     assert_select "body", text: /Build your first milestones with AI/, count: 0
 
     get new_project_project_plan_url(launch_project)
     assert_response :success
     assert_select "input[name='requirements_document_ids[]'][type='checkbox']", count: 2
-    assert_select "body", text: /saas_app_requirements_test\.pdf/
+    assert_select "body", text: /signalnest-requirements\.md/
     assert_select "body", text: /Jira-export\.csv/, count: 0
     assert_select "body", text: /signalnest-dashboard\.png/
 
@@ -160,6 +161,11 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     launch_project.resources.attach(
       io: StringIO.new("old jira export"), filename: "signalnest_jira_import.csv", content_type: "text/csv"
     )
+    launch_project.resources.attach(
+      io: StringIO.new("old requirements"), filename: "saas_app_requirements_test.pdf", content_type: "application/pdf"
+    )
+    requirements = launch_project.resources.find { |resource| resource.filename.to_s == DemosController::SIGNALNEST_REQUIREMENTS_FILENAME }
+    requirements.update!(resource_type: "context")
     launch_project.project_notes.sole.update!(body: DemosController::DEFAULT_NOTE)
     launch_project.project_activities.where(action: "uploaded", subject: [ "PDF", "CSV" ]).or(
       launch_project.project_activities.where(action: "created", subject: "note")
@@ -174,14 +180,17 @@ class DemosControllerTest < ActionDispatch::IntegrationTest
     assert launch_project.resources.any? { |resource| resource.filename.to_s == "signalnest-dashboard.png" }
     assert_not launch_project.resources.any? { |resource| resource.filename.to_s == "project-preview.png" }
     assert_not launch_project.resources.any? { |resource| resource.filename.to_s == "signalnest_jira_import.csv" }
+    assert_not launch_project.resources.any? { |resource| resource.filename.to_s == "saas_app_requirements_test.pdf" }
     assert_equal DemosController::SIGNALNEST_NOTE, launch_project.project_notes.sole.body
-    assert_equal [ "PDF" ], launch_project.project_activities.where(action: "uploaded").pluck(:subject)
+    repaired_requirements = launch_project.resources.find { |resource| resource.filename.to_s == DemosController::SIGNALNEST_REQUIREMENTS_FILENAME }
+    assert_equal "requirements", repaired_requirements.resource_type
+    assert_equal [ "requirements" ], launch_project.project_activities.where(action: "uploaded").pluck(:subject)
     assert_equal "created a project note", launch_project.project_activities.find_by!(action: "created", subject: "note").sentence
     assert_select "body", text: /Jira-export\.csv/, count: 0
     assert_select "[data-testid='project-images']", count: 0
     assert_select "[data-testid='milestone-source-documents']", text: /signalnest-dashboard\.png/
     assert_select "body", text: /need to add resend invite option if someone never accepts/
-    assert_select "body", text: /Demo B\..*created a project note.*uploaded PDF.*saas_app_requirements_test\.pdf.*created the project.*SignalNest/m
+    assert_select "body", text: /Demo B\..*created a project note.*uploaded requirements.*signalnest-requirements\.md.*created the project.*SignalNest/m
     assert_select "body", text: /project-preview\.png/, count: 0
   end
 

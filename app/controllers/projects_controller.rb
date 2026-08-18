@@ -194,6 +194,15 @@ class ProjectsController < ApplicationController
     @project.project_notes.reload if updated_notes.positive?
     @project.resources.attachments.select { |resource| resource.filename.to_s == "project-preview.png" }.each(&:purge)
     @project.resources.attachments.select { |resource| resource.filename.to_s.in?([ "signalnest_jira_import.csv", "Jira-export.csv" ]) }.each(&:purge)
+    @project.resources.attachments.select { |resource| resource.filename.to_s == "saas_app_requirements_test.pdf" }.each(&:purge)
+    requirements = @project.resources.attachments.find { |resource| resource.filename.to_s == DemosController::SIGNALNEST_REQUIREMENTS_FILENAME }
+    unless requirements
+      File.open(Rails.root.join("db/demo", DemosController::SIGNALNEST_REQUIREMENTS_FILENAME), "rb") do |file|
+        @project.resources.attach(io: file, filename: DemosController::SIGNALNEST_REQUIREMENTS_FILENAME, content_type: "text/markdown")
+      end
+      requirements = @project.resources.attachments.find { |resource| resource.filename.to_s == DemosController::SIGNALNEST_REQUIREMENTS_FILENAME }
+    end
+    requirements.update!(resource_type: "requirements") unless Project.requirements_resource?(requirements)
     unless @project.resources.attachments.any? { |resource| resource.filename.to_s == "signalnest-dashboard.png" }
       File.open(Rails.root.join("db/demo/signalnest-dashboard.png"), "rb") do |file|
         @project.resources.attach(io: file, filename: "signalnest-dashboard.png", content_type: "image/png")
@@ -215,8 +224,9 @@ class ProjectsController < ApplicationController
   def sync_signalnest_demo_activities
     created_at = @project.project_activities.find_by(action: "created", subject: "project")&.occurred_at || @project.created_at
     @project.project_activities.where(action: "uploaded", subject: "CSV", detail: [ "signalnest_jira_import.csv", "Jira-export.csv" ]).delete_all
+    @project.project_activities.where(action: "uploaded", subject: "PDF", detail: "saas_app_requirements_test.pdf").delete_all
     events = [
-      [ "uploaded", "PDF", "saas_app_requirements_test.pdf" ],
+      [ "uploaded", "requirements", DemosController::SIGNALNEST_REQUIREMENTS_FILENAME ],
       [ "created", "note", nil ]
     ]
     events.each_with_index do |(action, subject, detail), index|

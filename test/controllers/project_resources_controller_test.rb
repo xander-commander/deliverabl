@@ -70,6 +70,23 @@ class ProjectResourcesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "text/markdown", attachment.content_type
   end
 
+  test "binary encoded requirements are normalized to UTF-8 for editing" do
+    project = projects(:public_website)
+    project.resources.attach(
+      io: StringIO.new("# Caf\xC3\xA9 requirements".b),
+      filename: "cafe-requirements.md",
+      content_type: "text/markdown"
+    )
+    attachment = project.resources.attachments.last
+    attachment.update!(resource_type: "requirements")
+    sign_in users(:one)
+
+    get project_project_resource_url(project, attachment)
+
+    assert_response :success
+    assert_select "textarea[name='content']", text: /Café requirements/
+  end
+
   test "clients can view generated requirements but cannot edit them" do
     project = projects(:public_website)
     project.resources.attach(

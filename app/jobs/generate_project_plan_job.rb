@@ -14,7 +14,7 @@ class GenerateProjectPlanJob < ApplicationJob
       user: generation.user,
       requirements: requirements,
       documents: documents,
-      client: Rails.application.config.x.ai.client_factory.call,
+      client: Ai::Client.for_roadmap,
       generation: generation
     ).call
     plan
