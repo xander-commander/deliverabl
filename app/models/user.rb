@@ -1,6 +1,6 @@
 class User < ApplicationRecord
   CURRENT_TERMS_VERSION = "2026-08-02"
-  RESERVED_USERNAMES = %w[admin dashboard demo feedbacks requests pages projects users p up hire privacy].freeze
+  RESERVED_USERNAMES = %w[admin dashboard demo feedbacks github requests pages projects users p up hire privacy].freeze
 
   attr_accessor :terms_accepted
 
@@ -20,6 +20,7 @@ class User < ApplicationRecord
   has_many :project_activities, dependent: :nullify
   has_many :project_applications, dependent: :destroy
   has_many :notifications, dependent: :destroy
+  has_many :github_installations, dependent: :destroy
   has_one_attached :avatar
 
   validates :full_name, presence: true, length: { maximum: 100 }

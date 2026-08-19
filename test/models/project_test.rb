@@ -1,6 +1,13 @@
 require "test_helper"
 
 class ProjectTest < ActiveSupport::TestCase
+  test "builder repository name is GitHub safe" do
+    project = projects(:public_website)
+    project.name = "  SignalNest: Client Portal!  "
+
+    assert_equal "signalnest-client-portal", project.suggested_repository_name
+  end
+
   test "only completed projects can be published to a portfolio" do
     project = projects(:public_website)
 

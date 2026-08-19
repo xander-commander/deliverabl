@@ -18,6 +18,7 @@ class Project < ApplicationRecord
   has_many :notifications, dependent: :destroy
   has_many :project_notes, -> { order(created_at: :desc) }, dependent: :destroy
   has_many :ai_generations, dependent: :destroy
+  has_one :github_repository, dependent: :destroy
   has_many :project_applications, foreign_key: :opportunity_id, dependent: :destroy, inverse_of: :opportunity
   has_one :source_application, class_name: "ProjectApplication", foreign_key: :participant_project_id, dependent: :destroy, inverse_of: :participant_project
   belongs_to :source_opportunity, class_name: "Project", optional: true
@@ -107,6 +108,15 @@ class Project < ApplicationRecord
 
   def shareable?
     !personal_project?
+  end
+
+  def builder_eligible?
+    !opportunity? && !creator.demo_account?
+  end
+
+  def suggested_repository_name
+    normalized = name.to_s.downcase.gsub(/[^a-z0-9._-]+/, "-").gsub(/\A[._-]+|[._-]+\z/, "").squeeze("-")
+    normalized.presence || "deliverabl-app"
   end
 
   def persisted_resource_attachments

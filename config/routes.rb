@@ -56,7 +56,13 @@ Rails.application.routes.draw do
       post :apply
     end
     resources :project_resources, only: [ :show, :update, :destroy ]
+    resource :github_repository, only: [ :show, :create, :destroy ] do
+      post :connect
+      post :select
+    end
   end
+  get "github/callback", to: "github_callbacks#show", as: :github_app_callback
+  post "github/webhook", to: "github_webhooks#create", as: :github_webhook
   resources :project_plan_generations, only: :create
   get "p/:share_token", to: "projects#client_view", as: :client_project
   post "p/:share_token/join", to: "projects#client_signup", as: :client_project_signup

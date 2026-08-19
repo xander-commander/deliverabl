@@ -262,7 +262,7 @@ class ProjectsController < ApplicationController
   end
 
   def project_workspace_scope(scope, include_notes: true)
-    workspace = scope.with_attached_resources.includes(:creator, { project_memberships: :user }, { project_activities: :user }, milestones: [ :milestone_items, { screenshots_attachments: :blob }, { milestone_comments: :user } ])
+    workspace = scope.with_attached_resources.includes(:creator, { github_repository: :github_installation }, { project_memberships: :user }, { project_activities: :user }, milestones: [ :milestone_items, { screenshots_attachments: :blob }, { milestone_comments: :user } ])
     include_notes ? workspace.includes(project_notes: :user) : workspace
   end
 

@@ -319,6 +319,8 @@
         <% end %>
 
         <% if @project.creator == current_user %>
+          <%= render "builder_setup", project: @project %>
+
           <section id="jira-import" class="internal-side-panel border-2 border-blue-600 bg-blue-50 p-5" aria-labelledby="jira-import-heading" data-testid="jira-import-card">
             <p class="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Bring in existing work</p>
             <h2 id="jira-import-heading" class="mt-1 text-lg font-black">Import from Jira</h2>

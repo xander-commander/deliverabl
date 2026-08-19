@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_17_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_18_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -87,6 +87,44 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_17_000000) do
     t.index ["category"], name: "index_feedbacks_on_category"
     t.index ["status"], name: "index_feedbacks_on_status"
     t.index ["user_id"], name: "index_feedbacks_on_user_id"
+  end
+
+  create_table "github_installations", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "account_login", null: false
+    t.string "account_type", null: false
+    t.datetime "created_at", null: false
+    t.bigint "installation_id", null: false
+    t.jsonb "permissions", default: {}, null: false
+    t.text "refresh_token_ciphertext"
+    t.datetime "refresh_token_expires_at"
+    t.string "repository_selection", null: false
+    t.datetime "revoked_at"
+    t.datetime "updated_at", null: false
+    t.text "user_access_token_ciphertext"
+    t.datetime "user_access_token_expires_at"
+    t.bigint "user_id", null: false
+    t.index ["installation_id"], name: "index_github_installations_on_installation_id"
+    t.index ["user_id", "account_id"], name: "index_github_installations_on_user_id_and_account_id", unique: true
+    t.index ["user_id", "installation_id"], name: "index_github_installations_on_user_id_and_installation_id", unique: true
+    t.index ["user_id"], name: "index_github_installations_on_user_id"
+  end
+
+  create_table "github_repositories", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "default_branch"
+    t.bigint "github_installation_id", null: false
+    t.string "html_url", null: false
+    t.string "name", null: false
+    t.string "owner", null: false
+    t.boolean "private", default: true, null: false
+    t.bigint "project_id", null: false
+    t.bigint "repository_id", null: false
+    t.integer "source", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["github_installation_id"], name: "index_github_repositories_on_github_installation_id"
+    t.index ["project_id"], name: "index_github_repositories_on_project_id", unique: true
+    t.index ["repository_id"], name: "index_github_repositories_on_repository_id", unique: true
   end
 
   create_table "hire_inquiries", force: :cascade do |t|
@@ -295,6 +333,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_17_000000) do
   add_foreign_key "ai_generations", "projects"
   add_foreign_key "ai_generations", "users"
   add_foreign_key "feedbacks", "users"
+  add_foreign_key "github_installations", "users"
+  add_foreign_key "github_repositories", "github_installations"
+  add_foreign_key "github_repositories", "projects"
   add_foreign_key "milestone_comments", "milestones"
   add_foreign_key "milestone_comments", "users"
   add_foreign_key "milestone_items", "milestones"

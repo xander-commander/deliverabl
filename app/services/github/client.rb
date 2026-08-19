@@ -1,0 +1,175 @@
+require "base64"
+require "json"
+require "net/http"
+require "openssl"
+
+module Github
+  class Client
+    API_URL = "https://api.github.com"
+    OAUTH_TOKEN_URL = "https://github.com/login/oauth/access_token"
+    API_VERSION = "2022-11-28"
+
+    class Error < StandardError; end
+    class ConfigurationError < Error; end
+    class Unauthorized < Error; end
+    class RepositoryNameTaken < Error; end
+    class PermissionDenied < Error; end
+
+    def initialize(config: Rails.application.config.x.github)
+      @config = config
+    end
+
+    def configured?
+      [ config.app_id, config.app_slug, config.client_id, config.client_secret, config.private_key ].all?(&:present?)
+    end
+
+    def installation_url(state:)
+      ensure_configured!
+      "https://github.com/apps/#{ERB::Util.url_encode(config.app_slug)}/installations/new?#{URI.encode_www_form(state: state)}"
+    end
+
+    def exchange_code(code)
+      oauth_request(code: code)
+    end
+
+    def refresh_user_token(refresh_token)
+      oauth_request(grant_type: "refresh_token", refresh_token: refresh_token)
+    end
+
+    def installation(installation_id)
+      request(:get, "/app/installations/#{Integer(installation_id)}", token: app_jwt)
+    end
+
+    def verify_installation_for_user!(installation_id, user_token)
+      installations = request(:get, "/user/installations?per_page=100", token: user_token).fetch("installations")
+      installations.find { |item| item.fetch("id").to_i == installation_id.to_i } || raise(PermissionDenied, "That GitHub installation is not available to this account.")
+    end
+
+    def repositories(installation)
+      request(:get, "/installation/repositories?per_page=100", token: installation_token(installation)).fetch("repositories")
+    rescue Unauthorized
+      installation.mark_revoked!
+      raise
+    end
+
+    def create_repository(installation, name)
+      payload = { name: name, private: true, auto_init: false }
+      if installation.account_type == "Organization"
+        request(:post, "/orgs/#{escape_path(installation.account_login)}/repos", token: installation_token(installation), body: payload)
+      else
+        request(:post, "/user/repos", token: valid_user_token(installation), body: payload)
+      end
+    rescue Unauthorized
+      installation.mark_revoked!
+      raise
+    end
+
+    def repository(installation, owner, name)
+      request(:get, "/repos/#{escape_path(owner)}/#{escape_path(name)}", token: installation_token(installation))
+    end
+
+    private
+
+    attr_reader :config
+
+    def installation_token(installation)
+      response = request(:post, "/app/installations/#{installation.installation_id}/access_tokens", token: app_jwt)
+      response.fetch("token")
+    end
+
+    def valid_user_token(installation)
+      token = installation.user_access_token
+      return token if token.present? && (installation.user_access_token_expires_at.blank? || installation.user_access_token_expires_at > 2.minutes.from_now)
+      raise Unauthorized, "Reconnect GitHub to continue." if installation.refresh_token.blank?
+
+      refreshed = refresh_user_token(installation.refresh_token)
+      persist_user_credentials(installation, refreshed)
+      installation.user_access_token
+    end
+
+    def persist_user_credentials(installation, response)
+      installation.update!(
+        user_access_token: response.fetch("access_token"),
+        refresh_token: response["refresh_token"].presence || installation.refresh_token,
+        user_access_token_expires_at: expires_at(response["expires_in"]),
+        refresh_token_expires_at: expires_at(response["refresh_token_expires_in"])
+      )
+    end
+
+    def oauth_request(parameters)
+      ensure_configured!
+      uri = URI(OAUTH_TOKEN_URL)
+      request = Net::HTTP::Post.new(uri)
+      request["Accept"] = "application/json"
+      request.set_form_data(parameters.merge(client_id: config.client_id, client_secret: config.client_secret))
+      response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true, open_timeout: 5, read_timeout: 15) { |http| http.request(request) }
+      parse_response(response)
+    rescue SocketError, Timeout::Error, Errno::ECONNREFUSED
+      raise Error, "GitHub is unavailable right now. Please try again."
+    end
+
+    def request(method, path, token:, body: nil)
+      uri = URI.join(API_URL, path)
+      request = Net::HTTP.const_get(method.to_s.capitalize).new(uri)
+      request["Accept"] = "application/vnd.github+json"
+      request["Authorization"] = "Bearer #{token}"
+      request["X-GitHub-Api-Version"] = API_VERSION
+      request["User-Agent"] = "Deliverabl-Builder"
+      if body
+        request["Content-Type"] = "application/json"
+        request.body = JSON.generate(body)
+      end
+      response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true, open_timeout: 5, read_timeout: 15) { |http| http.request(request) }
+      parse_response(response)
+    rescue SocketError, Timeout::Error, Errno::ECONNREFUSED
+      raise Error, "GitHub is unavailable right now. Please try again."
+    end
+
+    def parse_response(response)
+      body = response.body.present? ? JSON.parse(response.body) : {}
+      raise PermissionDenied, "GitHub authorization was canceled or could not be completed. Please try again." if body["error"].present?
+
+      case response.code.to_i
+      when 200..299 then body
+      when 401 then raise Unauthorized, "GitHub access has expired or was revoked. Reconnect and try again."
+      when 403 then raise PermissionDenied, "GitHub did not allow that action. Check the app’s repository access and try again."
+      when 422
+        duplicate = Array(body["errors"]).any? { |item| item.is_a?(Hash) && item["code"] == "already_exists" }
+        raise RepositoryNameTaken, "That repository name is already in use. Try another name." if duplicate
+
+        raise Error, "GitHub could not create that repository. Check the name and account policy, then try again."
+      else raise Error, "GitHub could not complete that request. Please try again."
+      end
+    rescue JSON::ParserError
+      raise Error, "GitHub returned an unexpected response. Please try again."
+    end
+
+    def app_jwt
+      ensure_configured!
+      now = Time.current.to_i
+      header = base64url(JSON.generate(alg: "RS256", typ: "JWT"))
+      payload = base64url(JSON.generate(iat: now - 60, exp: now + 9.minutes.to_i, iss: config.app_id.to_s))
+      signing_input = "#{header}.#{payload}"
+      key = OpenSSL::PKey::RSA.new(config.private_key.to_s.gsub("\\n", "\n"))
+      "#{signing_input}.#{base64url(key.sign(OpenSSL::Digest::SHA256.new, signing_input))}"
+    rescue OpenSSL::PKey::RSAError
+      raise ConfigurationError, "GitHub is not configured correctly."
+    end
+
+    def base64url(value)
+      Base64.urlsafe_encode64(value, padding: false)
+    end
+
+    def escape_path(value)
+      ERB::Util.url_encode(value.to_s)
+    end
+
+    def expires_at(seconds)
+      seconds.present? ? Time.current + seconds.to_i.seconds : nil
+    end
+
+    def ensure_configured!
+      raise ConfigurationError, "GitHub connection is not configured yet." unless configured?
+    end
+  end
+end
