@@ -90,14 +90,16 @@
               <span class="block text-xs font-black uppercase tracking-[0.14em] opacity-75"><%= milestone.status.humanize %></span>
               <span class="block text-base font-semibold leading-snug <%= many_milestones ? "mt-1" : "mt-3" %>"><%= milestone.name %></span>
             </span>
-            <% cue = if index == initial_milestone
-              "Hide details"
-            elsif initial_milestone == -1 && milestone.current?
-              "Start here → View details"
-            else
-              "View details"
-            end %>
-            <span class="block rounded-none border border-current/40 px-3 py-2 text-xs font-black uppercase tracking-[0.08em] <%= "mt-4" unless many_milestones %>" data-milestone-tracker-target="cue"><%= cue %> <%= index == initial_milestone ? "↑" : "↓" %></span>
+            <% unless landing_mode %>
+              <% cue = if index == initial_milestone
+                "Hide details"
+              elsif initial_milestone == -1 && milestone.current?
+                "Start here → View details"
+              else
+                "View details"
+              end %>
+              <span class="block rounded-none border border-current/40 px-3 py-2 text-xs font-black uppercase tracking-[0.08em] <%= "mt-4" unless many_milestones %>" data-milestone-tracker-target="cue"><%= cue %> <%= index == initial_milestone ? "↑" : "↓" %></span>
+            <% end %>
           </button>
         <% end %>
         </div>
