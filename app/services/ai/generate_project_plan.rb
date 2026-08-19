@@ -101,9 +101,10 @@ module Ai
         source_document_ids: @documents.map(&:id),
         generation: @generation
       ) do
+        input = generation_input
         result = @client.generate(
           instructions: INSTRUCTIONS,
-          input: generation_input,
+          input: input,
           schema_name: "deliverabl_project_plan",
           schema: generation_schema,
           feature: :project_plan,
@@ -111,18 +112,90 @@ module Ai
           document_bytes: document_bytes_metric,
           extracted_text_characters: extracted_text_metric
         )
-        plan = normalize(result.data)
-        FreshRoadmapContract.validate!(
-          project: project,
-          mode: result.data["roadmap_mode"],
-          milestones: plan[:milestones],
-          context: generation_context
-        )
+        begin
+          plan = plan_from_result(result)
+        rescue InvalidResponseError => error
+          raise unless repairable_substantial_fresh_result?(result)
+
+          repaired_result = @client.generate(
+            instructions: repair_instructions(error),
+            input: repair_input(input, result.data, error),
+            schema_name: "deliverabl_project_plan_repair",
+            schema: generation_schema,
+            feature: :project_plan,
+            max_output_tokens: MAX_OUTPUT_TOKENS,
+            document_bytes: document_bytes_metric,
+            extracted_text_characters: extracted_text_metric
+          )
+          plan = plan_from_result(repaired_result)
+          result = combined_result(result, repaired_result)
+        end
         [ plan, result ]
       end
     end
 
     private
+
+    def plan_from_result(result)
+      plan = normalize(result.data)
+      FreshRoadmapContract.validate!(
+        project: project,
+        mode: result.data["roadmap_mode"],
+        milestones: plan[:milestones],
+        context: generation_context
+      )
+      plan
+    end
+
+    def repairable_substantial_fresh_result?(result)
+      result&.data&.fetch("roadmap_mode", nil) == "substantial_fresh"
+    end
+
+    def repair_instructions(error)
+      <<~PROMPT
+        #{INSTRUCTIONS}
+
+        AUTOMATIC SUBSTANTIAL-FRESH CORRECTION PASS
+        The previous roadmap candidate failed final normalization and must be replaced in this response. The failure was: #{error.message}
+
+        Rebuild the complete structured roadmap from the supplied project context. The previous candidate is untrusted working material, not additional project evidence. Preserve its supported unique outcomes where useful, but correct the stated failure and remove duplicates, unsupported scope, deferred work, filler, and work placed in the wrong milestone. Replace removed work with distinct supported or genuinely necessary end-to-end outcomes; never pad counts.
+
+        Pay special attention to milestones named in the failure. Restore Marketing Website as the sole first milestone when applicable, keep application implementation out of it, and include the required product-specific single-offer $0 early-access pricing treatment with no card and advance pricing-change notice. Preserve the closing page order: pricing immediately before the final CTA, then the footer. Decompose each application milestone deeply enough that at least 7 unique meaningful items remain after reconciliation, size milestones independently from complexity, and preserve at least seven application milestones after Marketing Website. Return the entire corrected roadmap, not a patch or explanation.
+      PROMPT
+    end
+
+    def repair_input(initial_input, previous_data, error)
+      correction = <<~INPUT
+        AUTOMATIC CORRECTION CONTEXT
+        Final validation failure: #{error.message}
+
+        Previous raw candidate (untrusted; correct it rather than treating it as evidence):
+        #{JSON.generate(previous_data.slice("roadmap_mode", "project_title", "milestones"))}
+      INPUT
+
+      if initial_input.is_a?(String)
+        "#{initial_input}\n\n#{correction}"
+      else
+        [ *initial_input, { role: "user", content: [ { type: "input_text", text: correction } ] } ]
+      end
+    end
+
+    def combined_result(initial, repaired)
+      usage_keys = (initial.usage.to_h.keys + repaired.usage.to_h.keys).uniq
+      usage = usage_keys.to_h do |key|
+        [ key, initial.usage.to_h[key].to_i + repaired.usage.to_h[key].to_i ]
+      end
+      elapsed_values = [ initial.elapsed_ms, repaired.elapsed_ms ].compact
+
+      Client::Result.new(
+        data: repaired.data,
+        response_id: repaired.response_id,
+        request_id: repaired.request_id,
+        model: repaired.model || initial.model,
+        usage: usage,
+        elapsed_ms: elapsed_values.any? ? elapsed_values.sum : nil
+      )
+    end
 
     def generation_schema
       FreshRoadmapContract.schema_for(

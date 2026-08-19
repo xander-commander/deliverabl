@@ -18,4 +18,19 @@ class AiGeneration < ApplicationRecord
   def mark_stale_failed!
     update!(status: :failed, error_code: "generation_stalled", completed_at: Time.current) if stale_project_plan?
   end
+
+  def project_plan_failure_message
+    case error_code
+    when "generation_stalled", "performance_error"
+      "Deliverabl couldn’t finish this roadmap within the safe generation window."
+    when "invalid_response_error"
+      "The generated roadmap didn’t pass Deliverabl’s final quality checks."
+    when "provider_error"
+      "The roadmap service was temporarily unavailable."
+    when "enqueue_error"
+      "Deliverabl couldn’t start this roadmap generation."
+    else
+      "Deliverabl couldn’t finish this roadmap because of an unexpected error."
+    end
+  end
 end

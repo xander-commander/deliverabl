@@ -111,7 +111,8 @@ class ProjectPlansController < ApplicationController
 
   def load_roadmap_generation
     @project.ai_generations.pending.project_plan.find_each(&:mark_stale_failed!)
-    @roadmap_generation = @project.ai_generations.project_plan.unapplied.order(generated_at: :desc).first
+    latest_generation = @project.ai_generations.project_plan.order(generated_at: :desc, id: :desc).first
+    @roadmap_generation = latest_generation unless latest_generation&.applied_at?
   end
 
   def set_project

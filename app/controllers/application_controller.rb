@@ -71,6 +71,12 @@ class ApplicationController < ActionController::Base
     root_path
   end
 
+  def require_github_connection!
+    return if current_user.github_installations.where(revoked_at: nil).exists?
+
+    redirect_to edit_user_registration_path(anchor: "github-connection"), alert: "Connect GitHub before starting a new project. You only need to do this once."
+  end
+
   private
 
   def project_onboarding_state(project)

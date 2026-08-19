@@ -1,6 +1,10 @@
 require "test_helper"
 
 class ProjectOnboardingsControllerTest < ActionDispatch::IntegrationTest
+  setup do
+    users(:one).github_installations.create!(installation_id: 50_001, account_id: 60_001, account_login: "one-github", account_type: "User", repository_selection: "all", permissions: { "administration" => "write", "contents" => "write" })
+  end
+
   include ActiveJob::TestHelper
 
   setup do

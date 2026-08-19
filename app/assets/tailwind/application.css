@@ -2051,6 +2051,16 @@ html[data-theme="dark"] body[data-authenticated="true"] .internal-shell [class*=
   color: #fca5a5 !important;
 }
 
+html[data-theme="dark"] body[data-authenticated="true"] .internal-shell .builder-setup-card {
+  border-color: #a78bfa !important;
+  background-color: #211f33 !important;
+  box-shadow: 6px 6px 0 #7da2ff;
+}
+
+html[data-theme="dark"] body[data-authenticated="true"] .internal-shell .builder-setup-card [class*="text-violet-"] {
+  color: #c4b5fd !important;
+}
+
 html[data-theme="dark"] body[data-authenticated="true"] :is(.internal-shell, .account-settings-shell) [class~="text-stone-950"],
 html[data-theme="dark"] body[data-authenticated="true"] :is(.internal-shell, .account-settings-shell) [class~="text-stone-900"],
 html[data-theme="dark"] body[data-authenticated="true"] :is(.internal-shell, .account-settings-shell) [class~="text-stone-800"],
@@ -2097,6 +2107,18 @@ html[data-theme="dark"] body[data-authenticated="true"] textarea::placeholder {
 
 html[data-theme="dark"] body[data-authenticated="true"] .internal-callout {
   background: color-mix(in srgb, #d9ff57 18%, #181b22);
+}
+
+html[data-theme="dark"] body[data-authenticated="true"] .internal-primary-action {
+  border-color: #f5f5f4;
+  background: #7da2ff;
+  color: #111318 !important;
+  box-shadow: 6px 6px 0 #4264e8;
+}
+
+html[data-theme="dark"] body[data-authenticated="true"] .internal-primary-action:hover {
+  background: #d9ff57;
+  color: #111318 !important;
 }
 
 html[data-theme="dark"] body[data-authenticated="true"] .internal-dark-action {

@@ -1,6 +1,7 @@
 class ProjectsController < ApplicationController
   LAUNCH_PROJECT_KINDS = %w[personal_project coop_project client_project take_home_project].freeze
   before_action :authenticate_user!, except: [ :client_view, :client_signup ]
+  before_action :require_github_connection!, only: [ :new, :create ]
   before_action :set_project, only: [ :show, :edit, :update, :destroy, :send_to_client ]
   before_action :load_project_workspace, only: :show
   before_action :set_shared_project, only: :client_view
@@ -171,7 +172,8 @@ class ProjectsController < ApplicationController
 
   def load_roadmap_generation
     @project.ai_generations.pending.project_plan.find_each(&:mark_stale_failed!)
-    @roadmap_generation = @project.ai_generations.project_plan.unapplied.order(generated_at: :desc).first
+    latest_generation = @project.ai_generations.project_plan.order(generated_at: :desc, id: :desc).first
+    @roadmap_generation = latest_generation unless latest_generation&.applied_at?
   end
 
   def load_milestone_implementation_prompts

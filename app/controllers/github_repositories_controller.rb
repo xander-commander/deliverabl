@@ -7,18 +7,6 @@ class GithubRepositoriesController < ApplicationController
     load_setup
   end
 
-  def connect
-    state = SecureRandom.urlsafe_base64(32)
-    session[:github_app_connection] = {
-      "state" => state,
-      "project_id" => @project.id,
-      "created_at" => Time.current.to_i
-    }
-    redirect_to github_client.installation_url(state: state), allow_other_host: true
-  rescue Github::Client::Error => error
-    redirect_to project_github_repository_path(@project), alert: error.message
-  end
-
   def create
     installation = selected_installation
     name = normalized_repository_name(params[:repository_name])

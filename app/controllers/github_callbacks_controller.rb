@@ -3,17 +3,19 @@ class GithubCallbacksController < ApplicationController
 
   def show
     connection = session.delete(:github_app_connection)
-    @project = validated_project(connection)
-    return redirect_to(project_github_repository_path(@project), alert: "GitHub connection was canceled. You can try again.") if params[:error].present? || params[:installation_id].blank? || params[:code].blank?
+    validate_connection!(connection)
+    return redirect_to(profile_github_path, alert: "GitHub connection was canceled. You can try again.") if params[:error].present? || params[:code].blank?
 
     token_response = github_client.exchange_code(params[:code])
     user_token = token_response.fetch("access_token")
-    installation_data = github_client.installation(params[:installation_id])
-    github_client.verify_installation_for_user!(params[:installation_id], user_token)
-    verify_permissions!(installation_data)
-    installation = persist_installation(installation_data, token_response)
-    @project.record_activity(current_user, "connected", "GitHub account", installation.account_login)
-    redirect_to project_github_repository_path(@project, github_installation_id: installation.signed_id(purpose: :github_setup)), notice: "GitHub connected. Choose where this project’s private code should live."
+    installation_data = available_installations(user_token)
+    return begin_installation if installation_data.empty?
+
+    installations = installation_data.map do |data|
+      verify_permissions!(data)
+      persist_installation(data, token_response)
+    end
+    redirect_to profile_github_path, notice: "GitHub connected as #{installations.map(&:account_login).to_sentence}."
   rescue Github::Client::Error, KeyError => error
     Rails.logger.info("GitHub connection failed user_id=#{current_user.id} error=#{error.class.name}")
     redirect_to fallback_path, alert: error.is_a?(Github::Client::Error) ? error.message : "GitHub did not complete the connection. Please try again."
@@ -21,13 +23,11 @@ class GithubCallbacksController < ApplicationController
 
   private
 
-  def validated_project(connection)
+  def validate_connection!(connection)
     valid = connection.is_a?(Hash) && connection["state"].present? && params[:state].present? &&
       connection["created_at"].to_i > 15.minutes.ago.to_i &&
       ActiveSupport::SecurityUtils.secure_compare(connection["state"], params[:state].to_s)
     raise Github::Client::PermissionDenied, "The GitHub connection expired or could not be verified. Please try again." unless valid
-
-    current_user.projects.find(connection["project_id"])
   end
 
   def persist_installation(data, token_response)
@@ -48,6 +48,21 @@ class GithubCallbacksController < ApplicationController
     installation
   end
 
+  def available_installations(user_token)
+    if params[:installation_id].present?
+      github_client.verify_installation_for_user!(params[:installation_id], user_token)
+      [ github_client.installation(params[:installation_id]) ]
+    else
+      github_client.user_installations(user_token).reject { |installation| installation["suspended_at"].present? }
+    end
+  end
+
+  def begin_installation
+    state = SecureRandom.urlsafe_base64(32)
+    session[:github_app_connection] = { "state" => state, "created_at" => Time.current.to_i }
+    redirect_to github_client.installation_url(state: state), allow_other_host: true
+  end
+
   def verify_permissions!(data)
     permissions = data.fetch("permissions", {})
     return if permissions["administration"] == "write" && permissions["contents"] == "write"
@@ -60,7 +75,11 @@ class GithubCallbacksController < ApplicationController
   end
 
   def fallback_path
-    @project ? project_github_repository_path(@project) : dashboard_path
+    profile_github_path
+  end
+
+  def profile_github_path
+    edit_user_registration_path(anchor: "github-connection")
   end
 
   def github_client

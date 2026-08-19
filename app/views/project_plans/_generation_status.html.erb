@@ -17,7 +17,7 @@
     <section class="internal-panel border-2 border-red-800 bg-red-50 p-6 sm:p-7" data-testid="roadmap-failed" role="alert">
       <p class="text-xs font-black uppercase tracking-[0.15em] text-red-700">Roadmap generation stopped</p>
       <h2 class="mt-2 text-2xl font-black">Your existing project is safe.</h2>
-      <p class="mt-3 leading-7 text-stone-700">Deliverabl couldn’t finish this roadmap within the safe generation window. Nothing in the project was replaced or removed.</p>
+      <p class="mt-3 leading-7 text-stone-700"><%= roadmap_generation.project_plan_failure_message %> Nothing in the project was replaced or removed.</p>
       <div class="mt-5 flex flex-wrap gap-3">
         <%= button_to "Try again", retry_project_project_plan_path(project), params: { generation_id: roadmap_generation.id }, class: "internal-primary-action px-5 py-3 font-black text-white", form: { data: { turbo_frame: "_top" } } %>
         <%= link_to "Change planning context", new_project_project_plan_path(project), class: "internal-secondary-action border-2 border-stone-950 bg-white px-5 py-3 font-black", data: { turbo_frame: "_top" } %>

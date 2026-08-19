@@ -1,6 +1,10 @@
 require "test_helper"
 
 class AiPlanningControllerTest < ActionDispatch::IntegrationTest
+  setup do
+    users(:one).github_installations.create!(installation_id: 30_001, account_id: 40_001, account_login: "one-github", account_type: "User", repository_selection: "all", permissions: { "administration" => "write", "contents" => "write" })
+  end
+
   FakeClient = Struct.new(:payload) do
     def generate(**)
       Ai::Client::Result.new(data: payload, response_id: "resp_controller_test")
@@ -82,6 +86,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_equal original_counts, [ project.reload.milestones.count, project.milestones.joins(:milestone_items).count ]
     get friendly_project_url(project.creator.username, project.slug)
     assert_select "[data-testid='roadmap-failed']", text: /existing project is safe/i
+    assert_select "[data-testid='roadmap-failed']", text: /roadmap service was temporarily unavailable/i
     assert_select "form[action='#{retry_project_project_plan_path(project)}']", text: /Try again/
 
     client = FakeClient.new({
@@ -148,6 +153,20 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     regenerated = project.ai_generations.project_plan.order(:id).last
     assert_redirected_to friendly_project_url(project.creator.username, project.slug)
     assert_equal original_generation.request_payload, regenerated.request_payload
+  end
+
+  test "generated project creation also requires GitHub connection" do
+    users(:one).github_installations.find_each(&:mark_revoked!)
+    sign_in users(:one)
+
+    assert_no_difference("Project.count") do
+      post project_plan_generations_url, params: {
+        project: { name: "Blocked generated project", project_kind: "personal_project", role_type: "developer" },
+        requirements: "Build a product"
+      }
+    end
+
+    assert_redirected_to edit_user_registration_url(anchor: "github-connection")
   end
 
   test "project plan review renders milestone reordering controls" do
@@ -441,6 +460,43 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ 1, 2 ], project.reload.milestones.pluck(:position)
     assert_predicate project.milestones.first, :current?
     assert_predicate project.milestones.second, :upcoming?
+  end
+
+  test "applying the latest roadmap does not resurface an older failed generation" do
+    sign_in users(:one)
+    project = users(:one).projects.create!(name: "Applied after retry", project_kind: :personal_project)
+    project.ai_generations.create!(
+      user: users(:one), feature: :project_plan, status: :failed,
+      generated_at: 2.minutes.ago, completed_at: 2.minutes.ago,
+      error_code: "invalid_response_error"
+    )
+    successful = project.ai_generations.create!(
+      user: users(:one), feature: :project_plan, status: :succeeded,
+      generated_at: 1.minute.ago, completed_at: 1.minute.ago,
+      result_payload: {
+        project_title: "Applied after retry",
+        milestones: [ { name: "Ready plan", items: [ { name: "Apply the accepted roadmap" } ] } ]
+      }
+    )
+
+    post apply_project_project_plan_url(project), params: {
+      plan: {
+        generation_id: successful.id,
+        project_title: "Applied after retry",
+        milestones: { "0" => { name: "Ready plan", items: { "0" => { name: "Apply the accepted roadmap" } } } }
+      }
+    }
+
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
+    assert_predicate successful.reload, :applied_at?
+
+    get friendly_project_url(project.creator.username, project.slug)
+    assert_response :success
+    assert_select "[data-testid='roadmap-failed']", count: 0
+
+    get new_project_project_plan_url(project)
+    assert_response :success
+    assert_select "[data-testid='roadmap-failed']", count: 0
   end
 
   test "applying the same sourced roadmap repeatedly is idempotent and refresh-stable" do

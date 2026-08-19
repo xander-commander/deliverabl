@@ -1,9 +1,10 @@
 require "test_helper"
 
 class GithubRepositoriesControllerTest < ActionDispatch::IntegrationTest
-  FakeGithubClient = Struct.new(:repositories_result, :created_result, :installation_result, :error, :create_calls, keyword_init: true) do
+  FakeGithubClient = Struct.new(:repositories_result, :created_result, :installation_result, :user_installations_result, :error, :create_calls, :revoke_calls, keyword_init: true) do
     def configured? = true
     def installation_url(state:) = "https://github.com/apps/deliverabl-test/installations/new?state=#{state}"
+    def authorization_url(state:) = "https://github.com/login/oauth/authorize?client_id=test-client&state=#{state}&prompt=select_account"
     def repositories(_installation)
       raise error if error
       repositories_result || []
@@ -18,6 +19,15 @@ class GithubRepositoriesControllerTest < ActionDispatch::IntegrationTest
       installation_result || { "id" => id.to_i, "account" => { "id" => 77, "login" => "alex-gh", "type" => "User" }, "repository_selection" => "all", "permissions" => { "administration" => "write", "contents" => "write", "metadata" => "read" } }
     end
     def verify_installation_for_user!(*args) = true
+    def revoke_authorization(_token)
+      raise error if error
+      self.revoke_calls = revoke_calls.to_i + 1
+    end
+    def user_installations(_token)
+      return user_installations_result unless user_installations_result.nil?
+
+      [ installation(123) ]
+    end
 
     private
 
@@ -32,28 +42,57 @@ class GithubRepositoriesControllerTest < ActionDispatch::IntegrationTest
     sign_in @user
   end
 
-  test "owner can start GitHub App installation with one-time state" do
+  test "user can start account-level GitHub App installation from profile with one-time state" do
     fake = FakeGithubClient.new
     with_github_client(fake) do
-      post connect_project_github_repository_url(@project)
+      post github_connection_url
+    end
+
+    assert_redirected_to %r{\Ahttps://github.com/login/oauth/authorize\?client_id=test-client&state=}
+    assert_equal "select_account", Rack::Utils.parse_query(URI(response.location).query).fetch("prompt")
+    assert_no_match(/project_id/, response.location)
+  end
+
+  test "existing GitHub App installation links automatically without opening installation settings" do
+    fake = FakeGithubClient.new
+    with_github_client(fake) do
+      post github_connection_url
+      state = Rack::Utils.parse_query(URI(response.location).query).fetch("state")
+      assert_difference("GithubInstallation.count", 1) do
+        get github_app_callback_url, params: { state: state, code: "code" }
+      end
+    end
+
+    assert_redirected_to edit_user_registration_url(anchor: "github-connection")
+    assert_equal "GitHub connected as alex-gh.", flash[:notice]
+  end
+
+  test "user without an installation continues automatically from authorization into installation" do
+    fake = FakeGithubClient.new(user_installations_result: [])
+    authorization_state = nil
+    with_github_client(fake) do
+      post github_connection_url
+      authorization_state = Rack::Utils.parse_query(URI(response.location).query).fetch("state")
+      get github_app_callback_url, params: { state: authorization_state, code: "code" }
     end
 
     assert_redirected_to %r{\Ahttps://github.com/apps/deliverabl-test/installations/new\?state=}
-    assert_no_match(/project_id/, response.location)
+    installation_state = Rack::Utils.parse_query(URI(response.location).query).fetch("state")
+    assert_not_equal authorization_state, installation_state
   end
 
   test "callback rejects invalid state without persisting an installation" do
     assert_no_difference("GithubInstallation.count") do
       get github_app_callback_url, params: { state: "forged", code: "code", installation_id: 123 }
     end
-    assert_redirected_to dashboard_url
+    assert_redirected_to edit_user_registration_url(anchor: "github-connection")
     assert_equal "The GitHub connection expired or could not be verified. Please try again.", flash[:alert]
   end
 
-  test "successful callback associates reusable installation with project owner and encrypts credentials" do
+  test "successful callback associates reusable installation with account and returns to profile" do
     fake = FakeGithubClient.new
     with_github_client(fake) do
-      post connect_project_github_repository_url(@project)
+      post github_connection_url
       state = Rack::Utils.parse_query(URI(response.location).query).fetch("state")
       assert_difference("GithubInstallation.count", 1) do
         get github_app_callback_url, params: { state: state, code: "code", installation_id: 123 }
@@ -65,17 +104,18 @@ class GithubRepositoriesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "alex-gh", installation.account_login
     assert_equal "github-user-secret", installation.user_access_token
     assert_not_includes installation.user_access_token_ciphertext, "github-user-secret"
-    assert_redirected_to project_github_repository_url(@project, github_installation_id: installation.signed_id(purpose: :github_setup))
+    assert_redirected_to edit_user_registration_url(anchor: "github-connection")
+    assert_equal "GitHub connected as alex-gh.", flash[:notice]
   end
 
   test "canceled authorization returns to recoverable setup" do
     fake = FakeGithubClient.new
     with_github_client(fake) do
-      post connect_project_github_repository_url(@project)
+      post github_connection_url
       state = Rack::Utils.parse_query(URI(response.location).query).fetch("state")
       get github_app_callback_url, params: { state: state, error: "access_denied" }
     end
-    assert_redirected_to project_github_repository_url(@project)
+    assert_redirected_to edit_user_registration_url(anchor: "github-connection")
     assert_match(/canceled/, flash[:alert])
   end
 
@@ -83,13 +123,13 @@ class GithubRepositoriesControllerTest < ActionDispatch::IntegrationTest
     denied = { "id" => 123, "account" => { "id" => 77, "login" => "alex-gh", "type" => "User" }, "repository_selection" => "all", "permissions" => { "contents" => "read" } }
     fake = FakeGithubClient.new(installation_result: denied)
     with_github_client(fake) do
-      post connect_project_github_repository_url(@project)
+      post github_connection_url
       state = Rack::Utils.parse_query(URI(response.location).query).fetch("state")
       assert_no_difference("GithubInstallation.count") do
         get github_app_callback_url, params: { state: state, code: "code", installation_id: 123 }
       end
     end
-    assert_redirected_to project_github_repository_url(@project)
+    assert_redirected_to edit_user_registration_url(anchor: "github-connection")
     assert_match(/needs repository administration and contents access/, flash[:alert])
   end
 
@@ -160,7 +200,7 @@ class GithubRepositoriesControllerTest < ActionDispatch::IntegrationTest
     with_github_client(fake) { get project_github_repository_url(@project) }
     assert_response :success
     assert_predicate installation.reload, :revoked_at?
-    assert_select "button", text: "Connect GitHub"
+    assert_select "a[href='#{edit_user_registration_path(anchor: "github-connection")}']", text: "Connect GitHub in profile"
     assert_match(/revoked/, response.body)
   end
 
@@ -191,6 +231,107 @@ class GithubRepositoriesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_github_repository_url(@project)
     assert GithubInstallation.exists?(installation.id)
     assert_match(/remain in your GitHub account/, flash[:notice])
+  end
+
+  test "connected project shows GitHub username and direct repository link" do
+    installation = create_installation
+    @project.create_github_repository!(github_installation: installation, repository_id: 44, owner: "alex-gh", name: "website-refresh", html_url: "https://github.com/alex-gh/website-refresh", private: true)
+
+    get project_github_repository_url(@project)
+    assert_response :success
+    assert_select "[data-testid='github-repository-connected']", text: /Connected to GitHub.*GitHub account:.*alex-gh.*website-refresh/m
+    assert_select "a[href='https://github.com/alex-gh/website-refresh'][target='_blank']", text: "View repository ↗"
+
+    get project_url(@project)
+    assert_response :success
+    assert_select "[data-testid='builder-setup-card']", text: /Connected to GitHub.*GitHub account:.*alex-gh.*website-refresh/m
+    assert_select "[data-testid='builder-setup-card'] a[href='https://github.com/alex-gh/website-refresh'][target='_blank']", text: "website-refresh"
+  end
+
+  test "profile owns GitHub connection status and project links there when disconnected" do
+    get edit_user_registration_url
+    assert_response :success
+    assert_select "[data-testid='profile-github-connection']", text: /GitHub not connected.*Connect GitHub/m
+    assert_select "form[action='#{github_connection_path}']"
+
+    get project_url(@project)
+    assert_response :success
+    assert_select "[data-testid='builder-setup-card']", text: /GitHub not connected.*Connect GitHub in profile/m
+    assert_select "[data-testid='builder-setup-card'] a[href='#{edit_user_registration_path(anchor: "github-connection")}']"
+  end
+
+  test "profile and project confirm reusable account connection before repository setup" do
+    create_installation
+
+    get edit_user_registration_url
+    assert_response :success
+    assert_select "[data-testid='profile-github-connection']", text: /Connected to GitHub.*alex-gh/m do
+      assert_select "button[type='button'][data-action='dialog#open']", text: "Unlink GitHub"
+      assert_select "dialog[data-dialog-target='dialog'][aria-labelledby]", text: /Unlink alex-gh\?.*repositories and code will remain in GitHub.*Keep connected.*Confirm unlink/m
+      assert_select "form[action='#{github_connection_path}'][data-turbo-confirm]", count: 0
+    end
+
+    get project_url(@project)
+    assert_response :success
+    assert_select "[data-testid='builder-setup-card']", text: /GitHub connected.*alex-gh.*does not have a repository yet/m
+    assert_select "[data-testid='builder-setup-card'] a[href='#{project_github_repository_path(@project)}']", text: "Set up repository →"
+  end
+
+  test "account owner can unlink and then relink GitHub without deleting repository records" do
+    installation = create_installation
+    @project.create_github_repository!(github_installation: installation, repository_id: 44, owner: "alex-gh", name: "website-refresh", html_url: "https://github.com/alex-gh/website-refresh", private: true)
+
+    fake = FakeGithubClient.new
+    with_github_client(fake) do
+      assert_no_difference("GithubInstallation.count") do
+        assert_no_difference("GithubRepository.count") do
+          delete github_connection_url, params: { github_installation_id: reference(installation) }
+        end
+      end
+    end
+
+    assert_equal 1, fake.revoke_calls
+    assert_predicate installation.reload, :revoked_at?
+    assert_nil installation.user_access_token
+    assert_redirected_to edit_user_registration_url(anchor: "github-connection")
+    assert_match(/repositories and code remain in GitHub/, flash[:notice])
+
+    get edit_user_registration_url
+    assert_select "[data-testid='profile-github-connection']", text: /GitHub not connected.*Reconnect GitHub/m
+
+    fake = FakeGithubClient.new
+    with_github_client(fake) do
+      post github_connection_url
+      state = Rack::Utils.parse_query(URI(response.location).query).fetch("state")
+      assert_no_difference("GithubInstallation.count") do
+        get github_app_callback_url, params: { state: state, code: "code", installation_id: installation.installation_id }
+      end
+    end
+
+    assert_predicate installation.reload, :active?
+    assert_equal "github-user-secret", installation.user_access_token
+  end
+
+  test "user cannot unlink another account's GitHub installation" do
+    other_installation = create_installation(user: users(:two), installation_id: 999, account_id: 888)
+
+    delete github_connection_url, params: { github_installation_id: reference(other_installation) }
+
+    assert_response :not_found
+    assert_predicate other_installation.reload, :active?
+  end
+
+  test "failed GitHub revocation does not claim the account was unlinked" do
+    installation = create_installation
+    fake = FakeGithubClient.new(error: Github::Client::Error.new("GitHub is unavailable right now. Please try again."))
+
+    with_github_client(fake) do
+      delete github_connection_url, params: { github_installation_id: reference(installation) }
+    end
+
+    assert_predicate installation.reload, :active?
+    assert_redirected_to edit_user_registration_url(anchor: "github-connection")
+    assert_match(/could not be unlinked/, flash[:alert])
   end
 
   private

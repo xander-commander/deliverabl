@@ -28,6 +28,11 @@ module Github
       "https://github.com/apps/#{ERB::Util.url_encode(config.app_slug)}/installations/new?#{URI.encode_www_form(state: state)}"
     end
 
+    def authorization_url(state:)
+      ensure_configured!
+      "https://github.com/login/oauth/authorize?#{URI.encode_www_form(client_id: config.client_id, state: state, prompt: "select_account")}"
+    end
+
     def exchange_code(code)
       oauth_request(code: code)
     end
@@ -36,13 +41,32 @@ module Github
       oauth_request(grant_type: "refresh_token", refresh_token: refresh_token)
     end
 
+    def revoke_authorization(access_token)
+      ensure_configured!
+      uri = URI.join(API_URL, "/applications/#{escape_path(config.client_id)}/grant")
+      request = Net::HTTP::Delete.new(uri)
+      request["Accept"] = "application/vnd.github+json"
+      request["X-GitHub-Api-Version"] = API_VERSION
+      request["Content-Type"] = "application/json"
+      request.basic_auth(config.client_id, config.client_secret)
+      request.body = JSON.generate(access_token: access_token)
+      response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true, open_timeout: 5, read_timeout: 15) { |http| http.request(request) }
+      parse_response(response)
+    rescue SocketError, Timeout::Error, Errno::ECONNREFUSED
+      raise Error, "GitHub is unavailable right now. Please try again."
+    end
+
     def installation(installation_id)
       request(:get, "/app/installations/#{Integer(installation_id)}", token: app_jwt)
     end
 
     def verify_installation_for_user!(installation_id, user_token)
-      installations = request(:get, "/user/installations?per_page=100", token: user_token).fetch("installations")
+      installations = user_installations(user_token)
       installations.find { |item| item.fetch("id").to_i == installation_id.to_i } || raise(PermissionDenied, "That GitHub installation is not available to this account.")
+    end
+
+    def user_installations(user_token)
+      request(:get, "/user/installations?per_page=100", token: user_token).fetch("installations")
     end
 
     def repositories(installation)

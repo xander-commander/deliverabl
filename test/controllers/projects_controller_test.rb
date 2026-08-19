@@ -3,6 +3,26 @@ require "test_helper"
 class ProjectsControllerTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
+  setup do
+    users(:one).github_installations.create!(installation_id: 10_001, account_id: 20_001, account_login: "one-github", account_type: "User", repository_selection: "all", permissions: { "administration" => "write", "contents" => "write" })
+    users(:two).github_installations.create!(installation_id: 10_002, account_id: 20_002, account_login: "two-github", account_type: "User", repository_selection: "all", permissions: { "administration" => "write", "contents" => "write" })
+  end
+
+  test "GitHub connection is required before opening or submitting a new project" do
+    user = users(:one)
+    user.github_installations.find_each(&:mark_revoked!)
+    sign_in user
+
+    get new_project_url
+    assert_redirected_to edit_user_registration_url(anchor: "github-connection")
+    assert_equal "Connect GitHub before starting a new project. You only need to do this once.", flash[:alert]
+
+    assert_no_difference("Project.count") do
+      post projects_url, params: { project: { name: "Blocked project", project_kind: "personal_project", role_type: "developer" } }
+    end
+    assert_redirected_to edit_user_registration_url(anchor: "github-connection")
+  end
+
   test "creator can create a project" do
     sign_in users(:one)
     assert_difference("Project.count", 1) do
@@ -636,7 +656,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Invited User", member.full_name
 
     get new_project_url
-    assert_response :success
+    assert_redirected_to edit_user_registration_url(anchor: "github-connection")
   end
 
   test "creator chooses a project type before seeing the form" do

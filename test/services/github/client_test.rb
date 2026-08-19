@@ -24,4 +24,8 @@ class Github::ClientTest < ActiveSupport::TestCase
   test "installation tokens have no persistence column" do
     assert_not_includes GithubInstallation.column_names, "installation_access_token"
   end
+
+  test "local configuration can load a private key from a protected path" do
+    assert Rails.application.config.x.github.private_key.present? if ENV["GITHUB_PRIVATE_KEY_PATH"].present?
+  end
 end

@@ -1,5 +1,6 @@
 class ProjectPlanGenerationsController < ApplicationController
   before_action :authenticate_user!
+  before_action :require_github_connection!, only: :create
 
   def create
     @project = current_user.projects.new(project_params)

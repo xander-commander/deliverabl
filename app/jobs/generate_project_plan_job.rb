@@ -21,6 +21,12 @@ class GenerateProjectPlanJob < ApplicationJob
   rescue ActiveRecord::RecordNotFound
     nil
   rescue Ai::Error => error
+    Rails.logger.warn(
+      event: "project_plan_generation_failed",
+      generation_id: generation&.id,
+      error_class: error.class.name,
+      error_message: error.message
+    )
     fail_generation(generation, error.class.name.demodulize.underscore)
   rescue StandardError => error
     fail_generation(generation, "unexpected_error")

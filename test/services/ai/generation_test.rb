@@ -285,6 +285,45 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_equal 8, client.schema.dig(:properties, :milestones, :minItems)
   end
 
+  test "project plan automatically corrects one invalid substantial fresh candidate" do
+    project = users(:one).projects.create!(name: "Repairable project plan", project_kind: :personal_project)
+    payload_for = lambda do |counts, prefix|
+      milestones = counts.each_with_index.map do |count, milestone_index|
+        items = count.times.map do |item_index|
+          { "name" => "#{prefix} stage #{milestone_index + 1} outcome #{item_index + 1}", "source_item_ids" => [] }
+        end
+        { "name" => "#{prefix} stage #{milestone_index + 1}", "items" => items }
+      end
+      { "roadmap_mode" => "substantial_fresh", "project_title" => nil, "milestones" => milestones }
+    end
+    client = SequenceClient.new([
+      payload_for.call([ 7, 7, 7, 7, 7, 7 ], "Initial"),
+      payload_for.call([ 7, 8, 9, 8, 9, 8, 9 ], "Corrected")
+    ])
+
+    plan = Ai::GenerateProjectPlan.new(
+      project: project,
+      user: users(:one),
+      requirements: "Build a substantial internal-only application with complete launch criteria.",
+      client: client
+    ).call
+
+    assert_equal 2, client.calls.size
+    repair_request = client.calls.second
+    assert_equal "deliverabl_project_plan_repair", repair_request.fetch(:schema_name)
+    assert_match(/AUTOMATIC SUBSTANTIAL-FRESH CORRECTION PASS/, repair_request.fetch(:instructions))
+    assert_match(/Previous raw candidate \(untrusted/, repair_request.fetch(:input))
+    assert_equal [ 7, 8, 9, 8, 9, 8, 9 ], plan[:milestones].map { |milestone| milestone[:items].size }
+
+    generation = project.ai_generations.find(plan[:generation_id])
+    assert_predicate generation, :succeeded?
+    assert_equal "resp_2", generation.provider_response_id
+    assert_equal 20, generation.input_tokens
+    assert_equal 10, generation.output_tokens
+    assert_equal 30, generation.total_tokens
+    assert_equal 40, generation.openai_elapsed_ms
+  end
+
   test "qualifying marketing milestone rejects a public site without its ending pricing section" do
     project = users(:one).projects.create!(name: "Priced public product", project_kind: :personal_project)
     marketing = {
@@ -330,6 +369,48 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     end
 
     assert_match(/must place pricing immediately before the final CTA, followed by the footer/, ordering_error.message)
+  end
+
+  test "marketing pricing details may span adjacent pricing-section items before the final CTA" do
+    project = users(:one).projects.create!(name: "Split pricing product", project_kind: :personal_project)
+    marketing = {
+      "name" => "Marketing Website",
+      "items" => [
+        "Create public navigation for product discovery and account entry",
+        "Present a product-specific hero for the intended audience",
+        "Explain the customer problem and supported product journey",
+        "Show evidence-grounded product capabilities and visuals",
+        "Describe concrete benefits for the intended customers",
+        "Design a polished responsive public experience",
+        "Add one MailCanvas Early Access offer: $0 per account with all current features included",
+        "State that Early Access requires no credit card and users receive advance notice before pricing changes",
+        "Place the final start-free CTA immediately after pricing, followed by a concise footer"
+      ].map { |name| { "name" => name, "source_item_ids" => [] } }
+    }
+    application_milestones = 7.times.map do |milestone_index|
+      item_count = 7 + (milestone_index % 3)
+      {
+        "name" => "Application stage #{milestone_index + 1}",
+        "items" => item_count.times.map do |item_index|
+          { "name" => "Application stage #{milestone_index + 1} outcome #{item_index + 1}", "source_item_ids" => [] }
+        end
+      }
+    end
+    client = CapturingClient.new({
+      "roadmap_mode" => "substantial_fresh",
+      "project_title" => nil,
+      "milestones" => [ marketing, *application_milestones ]
+    })
+
+    plan = Ai::GenerateProjectPlan.new(
+      project: project,
+      user: users(:one),
+      requirements: "Build a substantial customer-facing SaaS application",
+      client: client
+    ).call
+
+    assert_equal "Marketing Website", plan[:milestones].first[:name]
+    assert_equal 1, client.calls.size
   end
 
   test "substantial fresh roadmap validation rejects a plan clustered at the seven-item floor" do

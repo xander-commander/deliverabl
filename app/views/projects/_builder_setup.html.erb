@@ -1,19 +1,25 @@
 <% if project.builder_eligible? && project.creator == current_user %>
-  <section class="internal-side-panel border-2 border-violet-700 bg-violet-50 p-5" aria-labelledby="builder-setup-heading" data-testid="builder-setup-card">
+  <section class="builder-setup-card internal-side-panel border-2 border-violet-700 bg-violet-50 p-5" aria-labelledby="builder-setup-heading" data-testid="builder-setup-card">
     <p class="text-xs font-bold uppercase tracking-[0.15em] text-violet-800">Builder setup</p>
     <h2 id="builder-setup-heading" class="mt-1 text-lg font-black">Code repository</h2>
     <% if project.github_repository&.github_installation&.active? %>
-      <p class="mt-2 font-black text-green-800">GitHub connected ✓</p>
-      <p class="mt-1 break-all text-sm text-stone-600">Private repository: <%= project.github_repository.owner %>/<%= project.github_repository.name %></p>
-      <%= link_to "Manage repository →", project_github_repository_path(project), class: "mt-4 inline-flex text-sm font-black text-violet-800 hover:underline", data: { turbo_frame: "_top" } %>
+      <p class="mt-2 font-black text-green-800">Connected to GitHub ✓</p>
+      <p class="mt-1 text-sm text-stone-600">GitHub account: <strong><%= project.github_repository.owner %></strong></p>
+      <%= link_to project.github_repository.name, project.github_repository.html_url, target: "_blank", rel: "noopener noreferrer", class: "mt-2 inline-flex break-all text-sm font-black text-violet-800 hover:underline" %>
+      <%= link_to "Manage repository →", project_github_repository_path(project), class: "mt-3 block text-sm font-black text-violet-800 hover:underline", data: { turbo_frame: "_top" } %>
     <% elsif project.github_repository %>
       <p class="mt-2 font-black text-red-800">GitHub disconnected</p>
-      <p class="mt-1 text-sm text-stone-600">Reconnect GitHub to restore Deliverabl’s access. Your repository and code are still in your account.</p>
-      <%= link_to "Reconnect GitHub →", project_github_repository_path(project), class: "mt-4 inline-flex text-sm font-black text-violet-800 hover:underline", data: { turbo_frame: "_top" } %>
+      <p class="mt-1 text-sm text-stone-600">Restore the account connection from your profile. Your repository and code are still in your account.</p>
+      <%= link_to "Connect GitHub in profile →", edit_user_registration_path(anchor: "github-connection"), class: "mt-4 inline-flex text-sm font-black text-violet-800 hover:underline", data: { turbo_frame: "_top" } %>
+    <% elsif current_user.github_installations.where(revoked_at: nil).exists? %>
+      <% github_account = current_user.github_installations.where(revoked_at: nil).order(:account_login).first %>
+      <p class="mt-2 font-black text-green-800">GitHub connected ✓</p>
+      <p class="mt-1 text-sm text-stone-600">Connected as <strong><%= github_account.account_login %></strong>. This project does not have a repository yet.</p>
+      <%= link_to "Set up repository →", project_github_repository_path(project), class: "mt-4 inline-flex text-sm font-black text-violet-800 hover:underline", data: { turbo_frame: "_top" } %>
     <% else %>
-      <p class="mt-2 text-base leading-6 text-stone-600">Connect GitHub so Deliverabl can create and maintain this application’s private code repository.</p>
-      <p class="mt-2 text-sm font-black text-violet-900">Your code stays in your GitHub account.</p>
-      <%= link_to "Connect GitHub →", project_github_repository_path(project), class: "mt-4 inline-flex text-sm font-black text-violet-800 hover:underline", data: { turbo_frame: "_top" } %>
+      <p class="mt-2 font-black text-red-800">GitHub not connected</p>
+      <p class="mt-1 text-sm text-stone-600">Connect GitHub once from your profile before setting up this project’s private repository.</p>
+      <%= link_to "Connect GitHub in profile →", edit_user_registration_path(anchor: "github-connection"), class: "mt-4 inline-flex text-sm font-black text-violet-800 hover:underline", data: { turbo_frame: "_top" } %>
     <% end %>
   </section>
 <% end %>

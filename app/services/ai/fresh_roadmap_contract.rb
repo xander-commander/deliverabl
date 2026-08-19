@@ -8,14 +8,15 @@ module Ai
     MARKETING_INAPPLICABLE_PATTERN = /\b(?:internal[- ]only|internal tool|back[- ]office|infrastructure project|command[- ]line|cli tool|backend service|api[- ]only)\b|\b(?:build|create|develop|maintain)\s+(?:an?\s+)?(?:script|library|software package|sdk|daemon)\b|\b(?:script|library|software package|sdk|daemon)\s+project\b/i
     MARKETING_BOUNDARY_PATTERN = /\b(?:authentication system|sign[- ]?up system|database setup|data model(?:ing)?|workspace architecture|workspace setup|application foundation|app foundation|dashboard implementation|billing infrastructure|business logic)\b|\b(?:build|implement|create|set up|establish|configure)\s+(?:an?\s+|the\s+)?(?:authentication|database|workspace|application dashboard|billing)\b/i
     MARKETING_MILESTONE_PATTERN = /\b(?:marketing (?:website|site)|public (?:website|site)|landing (?:page|site))\b/i
-    MARKETING_PRICING_PATTERN = /\b(?:pricing|price|plans?|commercial terms|availability)\b/i
-    MARKETING_FINAL_CTA_PATTERN = /\b(?:final|closing)\s+(?:call[- ]to[- ]action|cta|conversion)|\bconversion\s+(?:sections?|content|treatment)\b/i
+    MARKETING_PRICING_PATTERN = /\b(?:pricing|price|plans?|commercial terms|availability|early[- ]access offer)\b|\$\s*0\b/i
+    MARKETING_FINAL_CTA_PATTERN = /\b(?:final|closing)\b.{0,60}\b(?:call[- ]to[- ]action|cta|conversion)\b|\bconversion\s+(?:sections?|content|treatment)\b/i
     MARKETING_PRICING_BEFORE_CTA_PATTERN = /\b(?:pricing|price|plans?|commercial terms|availability)\b.*\b(?:before|preced(?:e|es|ing))\b.*\b(?:final|closing)?\s*(?:call[- ]to[- ]action|cta|conversion)\b/i
     MARKETING_EARLY_ACCESS_PATTERN = /\bearly[- ]access\b/i
     MARKETING_FREE_PATTERN = /(?:\$\s*0\b|\bfree\b)/i
     MARKETING_SINGLE_OFFER_PATTERN = /\b(?:single|one|simple|no tiers?)\b/i
     MARKETING_NO_CARD_PATTERN = /\bno (?:credit )?card\b/i
     MARKETING_PRICING_NOTICE_PATTERN = /\b(?:advance notice|pricing changes?|future (?:paid )?plans?)\b/i
+    MARKETING_PRICING_SUPPORT_PATTERN = /\b(?:early[- ]access|\$\s*0|free|offer|included|no (?:credit )?card|advance notice|pricing changes?|future (?:paid )?plans?)\b/i
     GENERIC_FILLER_PATTERN = /\A(?:
       (?:build|complete|implement)\s+(?:the\s+)?(?:core|main|remaining)?\s*(?:application|project|product)?\s*(?:functionality|features?)|
       (?:polish|test|validate|verify|finish)\s+(?:the\s+)?(?:application|project|product|everything|all\s+workflows)|
@@ -150,7 +151,12 @@ module Ai
         raise InvalidResponseError, "#{MARKETING_MILESTONE_NAME} must include an evidence-safe pricing section at the end of the public page. Please try again."
       end
 
-      pricing_name = (marketing_items[pricing_index][:name] || marketing_items[pricing_index]["name"]).to_s
+      final_cta_index = marketing_items.each_index.find do |index|
+        index > pricing_index && (marketing_items[index][:name] || marketing_items[index]["name"]).to_s.match?(MARKETING_FINAL_CTA_PATTERN)
+      end
+      pricing_end_index = final_cta_index || pricing_index + 1
+      pricing_section = marketing_items[pricing_index...pricing_end_index]
+      pricing_name = pricing_section.map { |item| item[:name] || item["name"] }.join(" ")
       required_pricing_details = [
         MARKETING_EARLY_ACCESS_PATTERN, MARKETING_FREE_PATTERN, MARKETING_SINGLE_OFFER_PATTERN,
         MARKETING_NO_CARD_PATTERN, MARKETING_PRICING_NOTICE_PATTERN
@@ -159,10 +165,12 @@ module Ai
         raise InvalidResponseError, "#{MARKETING_MILESTONE_NAME} pricing must specify one simple free $0 early-access offer, no credit card, and advance notice of future pricing changes. Please try again."
       end
 
-      next_name = if marketing_items[pricing_index + 1]
-        (marketing_items[pricing_index + 1][:name] || marketing_items[pricing_index + 1]["name"]).to_s
+      pricing_support_only = pricing_section.drop(1).all? do |item|
+        (item[:name] || item["name"]).to_s.match?(MARKETING_PRICING_SUPPORT_PATTERN)
       end
-      unless pricing_name.match?(MARKETING_PRICING_BEFORE_CTA_PATTERN) || next_name.to_s.match?(MARKETING_FINAL_CTA_PATTERN)
+      next_name = (marketing_items[pricing_end_index]&.dig(:name) || marketing_items[pricing_end_index]&.dig("name")).to_s
+      unless pricing_name.match?(MARKETING_PRICING_BEFORE_CTA_PATTERN) ||
+          (pricing_support_only && next_name.match?(MARKETING_FINAL_CTA_PATTERN))
         raise InvalidResponseError, "#{MARKETING_MILESTONE_NAME} must place pricing immediately before the final CTA, followed by the footer. Please try again."
       end
 

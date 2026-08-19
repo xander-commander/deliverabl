@@ -7,6 +7,7 @@ Rails.application.routes.draw do
     post :start_project
   end
   devise_for :users, controllers: { registrations: "users/registrations" }
+  resource :github_connection, only: [ :create, :destroy ]
   resources :projects do
     member do
       post :send_to_client
@@ -57,7 +58,6 @@ Rails.application.routes.draw do
     end
     resources :project_resources, only: [ :show, :update, :destroy ]
     resource :github_repository, only: [ :show, :create, :destroy ] do
-      post :connect
       post :select
     end
   end
