@@ -111,7 +111,7 @@ class Project < ApplicationRecord
   end
 
   def builder_eligible?
-    !opportunity? && !creator.demo_account?
+    !opportunity?
   end
 
   def suggested_repository_name

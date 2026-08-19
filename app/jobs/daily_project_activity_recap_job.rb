@@ -5,7 +5,6 @@ class DailyProjectActivityRecapJob < ApplicationJob
     Project.where(project_kind: [ :client_project, :coop_project ])
       .joins(:project_activities)
       .where(project_activities: { occurred_at: since..Time.current })
-      .where.not(creator_id: User.where(demo_account: true).select(:id))
       .includes(:creator, :project_memberships, :project_subscriptions)
       .distinct
       .find_each do |project|

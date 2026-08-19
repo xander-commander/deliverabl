@@ -91,11 +91,6 @@ class ProjectRequirementsController < ApplicationController
   end
 
   def upload
-    if current_user.demo_account?
-      redirect_to project_location, alert: "Uploads are disabled in the demo."
-      return
-    end
-
     upload = params[:requirements_document]
     unless upload.present? && upload.content_type.in?([ Project::MATERIAL_PDF_TYPE, *Project::MATERIAL_CSV_TYPES ])
       redirect_to project_location, alert: "Choose a PDF or CSV requirements document to upload."

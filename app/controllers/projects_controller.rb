@@ -8,7 +8,6 @@ class ProjectsController < ApplicationController
   before_action :set_shared_project_for_signup, only: :client_signup
 
   def show
-    sync_signalnest_demo_content
     load_used_milestone_sources
     load_roadmap_generation
     load_milestone_implementation_prompts
@@ -18,7 +17,6 @@ class ProjectsController < ApplicationController
     creator = User.find_by!("lower(username) = ?", params[:username].to_s.downcase)
     scope = current_user.admin? ? current_user.projects : current_user.accessible_projects
     @project = project_workspace_scope(scope).find_by!(creator: creator, slug: params[:project_slug])
-    sync_signalnest_demo_content
     load_used_milestone_sources
     load_roadmap_generation
     load_milestone_implementation_prompts
@@ -51,10 +49,6 @@ class ProjectsController < ApplicationController
   def update
     attributes = project_params
     resources = attributes.delete(:resources)
-    if current_user.demo_account? && resources.present?
-      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "Uploads are disabled in the demo."
-      return
-    end
     @project.assign_attributes(attributes)
     @project.resources.attach(resources) if resources.present?
     updated = @project.save
@@ -84,10 +78,6 @@ class ProjectsController < ApplicationController
   end
 
   def send_to_client
-    if current_user.demo_account?
-      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "Invitations are disabled in the demo."
-      return
-    end
     unless @project.client_project? || @project.coop_project?
       redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "Change this personal project to client or co-op before inviting someone."
       return
@@ -184,35 +174,6 @@ class ProjectsController < ApplicationController
     end
   end
 
-  def sync_signalnest_demo_content
-    return unless current_user.demo_account? && @project.creator == current_user && [ "Launch my SaaS", "SignalNest" ].include?(@project.name)
-
-    if @project.name == "Launch my SaaS"
-      @project.update_column(:name, "SignalNest")
-      @project.project_activities.where(action: "created", subject: "project", detail: "Launch my SaaS").update_all(detail: "SignalNest", updated_at: Time.current)
-    end
-
-    updated_notes = @project.project_notes.where(body: DemosController::DEFAULT_NOTE).update_all(body: DemosController::SIGNALNEST_NOTE, updated_at: Time.current)
-    @project.project_notes.reload if updated_notes.positive?
-    @project.resources.attachments.select { |resource| resource.filename.to_s == "project-preview.png" }.each(&:purge)
-    @project.resources.attachments.select { |resource| resource.filename.to_s.in?([ "signalnest_jira_import.csv", "Jira-export.csv" ]) }.each(&:purge)
-    @project.resources.attachments.select { |resource| resource.filename.to_s == "saas_app_requirements_test.pdf" }.each(&:purge)
-    requirements = @project.resources.attachments.find { |resource| resource.filename.to_s == DemosController::SIGNALNEST_REQUIREMENTS_FILENAME }
-    unless requirements
-      File.open(Rails.root.join("db/demo", DemosController::SIGNALNEST_REQUIREMENTS_FILENAME), "rb") do |file|
-        @project.resources.attach(io: file, filename: DemosController::SIGNALNEST_REQUIREMENTS_FILENAME, content_type: "text/markdown")
-      end
-      requirements = @project.resources.attachments.find { |resource| resource.filename.to_s == DemosController::SIGNALNEST_REQUIREMENTS_FILENAME }
-    end
-    requirements.update!(resource_type: "requirements") unless Project.requirements_resource?(requirements)
-    unless @project.resources.attachments.any? { |resource| resource.filename.to_s == "signalnest-dashboard.png" }
-      File.open(Rails.root.join("db/demo/signalnest-dashboard.png"), "rb") do |file|
-        @project.resources.attach(io: file, filename: "signalnest-dashboard.png", content_type: "image/png")
-      end
-    end
-    sync_signalnest_demo_activities
-  end
-
   def load_used_milestone_sources
     source_ids = @project.ai_generations
       .succeeded
@@ -221,23 +182,6 @@ class ProjectsController < ApplicationController
       .pluck(:source_note_ids, :source_document_ids)
     @used_milestone_note_ids = source_ids.flat_map(&:first).map(&:to_i).uniq
     @used_milestone_document_ids = source_ids.flat_map(&:second).map(&:to_i).uniq
-  end
-
-  def sync_signalnest_demo_activities
-    created_at = @project.project_activities.find_by(action: "created", subject: "project")&.occurred_at || @project.created_at
-    @project.project_activities.where(action: "uploaded", subject: "CSV", detail: [ "signalnest_jira_import.csv", "Jira-export.csv" ]).delete_all
-    @project.project_activities.where(action: "uploaded", subject: "PDF", detail: "saas_app_requirements_test.pdf").delete_all
-    events = [
-      [ "uploaded", "requirements", DemosController::SIGNALNEST_REQUIREMENTS_FILENAME ],
-      [ "created", "note", nil ]
-    ]
-    events.each_with_index do |(action, subject, detail), index|
-      @project.project_activities.find_or_create_by!(action: action, subject: subject, detail: detail) do |activity|
-        activity.user = current_user
-        activity.occurred_at = created_at + index + 1.second
-      end
-    end
-    @project.project_activities.reload
   end
 
   def set_project

@@ -19,10 +19,7 @@
     <section class="internal-panel mt-5 border-2 border-blue-600 bg-blue-50 p-6 sm:p-8" aria-labelledby="notion-upload-heading">
       <p class="text-xs font-black uppercase tracking-[0.16em] text-blue-700">Then, add the export</p>
       <h2 id="notion-upload-heading" class="mt-2 text-2xl font-black">Upload your Notion PDF or CSV</h2>
-      <% if current_user.demo_account? %>
-        <p class="mt-4 rounded-xl bg-white p-4 text-sm font-bold text-stone-500">Uploads are disabled in the demo.</p>
-      <% else %>
-        <%= form_with url: project_notion_import_path(@project), multipart: true, class: "mt-5 grid gap-4", data: { controller: "file-picker", file_picker_submit_label_value: "Upload Notion export" } do |form| %>
+      <%= form_with url: project_notion_import_path(@project), multipart: true, class: "mt-5 grid gap-4", data: { controller: "file-picker", file_picker_submit_label_value: "Upload Notion export" } do |form| %>
           <%= form.file_field :notion_export, accept: ".pdf,.csv,application/pdf,text/csv,application/csv", required: true, class: "sr-only", data: { file_picker_target: "input", action: "change->file-picker#update" } %>
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
             <%= form.label :notion_export, "Select Notion PDF or CSV", class: "internal-secondary-action shrink-0 cursor-pointer border-2 border-stone-950 bg-white px-5 py-3 text-center text-sm font-black" %>
@@ -30,7 +27,6 @@
           </div>
           <%= form.submit "Upload Notion export", disabled: true, class: "internal-primary-action w-fit cursor-pointer px-6 py-3 font-black text-white disabled:cursor-not-allowed disabled:opacity-40", data: { file_picker_target: "submit" } %>
           <p class="text-xs text-stone-500">PDF or CSV · up to 10 MB</p>
-        <% end %>
       <% end %>
     </section>
 

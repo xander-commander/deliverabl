@@ -68,11 +68,6 @@ class ProjectPlansController < ApplicationController
   end
 
   def upload_document
-    if current_user.demo_account?
-      redirect_to new_project_project_plan_path(@project), alert: "Uploads are disabled in the demo."
-      return
-    end
-
     upload = params[:requirements_document]
     if upload.blank?
       redirect_to new_project_project_plan_path(@project), alert: "Choose a PDF, CSV, or image to upload."

@@ -1,11 +1,5 @@
 Rails.application.routes.draw do
   get "dashboard", to: "dashboard#index", as: :dashboard
-  get "demo/dashboard", to: "demos#dashboard", as: :demo_dashboard
-  resource :demo, only: :show do
-    get :tracker
-    get :ended
-    post :start_project
-  end
   devise_for :users, controllers: { registrations: "users/registrations" }
   resource :github_connection, only: [ :create, :destroy ]
   resources :projects do
@@ -82,7 +76,9 @@ Rails.application.routes.draw do
     resource :privacy_mode, only: :update
     resources :feedbacks, only: [ :update, :destroy ]
     resources :users, only: [ :index, :destroy ]
+    resources :showcase_videos, except: :show
   end
+  get "/showcase", to: "pages#showcase", as: :showcase
   get "/hire", to: "pages#hire", as: :hire
   get "/privacy", to: "pages#privacy", as: :privacy
   get "/terms", to: "pages#terms", as: :terms

@@ -15,35 +15,6 @@ class UserTest < ActiveSupport::TestCase
     assert user.admin?
   end
 
-  test "demo accounts do not prevent the first real user from becoming an admin" do
-    User.destroy_all
-    now = Time.current
-    User.insert_all!([ {
-      full_name: "Demo Builder",
-      username: "demo_bootstrap",
-      email: "demo-bootstrap@example.test",
-      encrypted_password: "",
-      time_zone: "Pacific Time (US & Canada)",
-      terms_accepted_at: now,
-      terms_version: User::CURRENT_TERMS_VERSION,
-      role: User.roles.fetch("member"),
-      demo_account: true,
-      demo_expires_at: 1.hour.from_now,
-      created_at: now,
-      updated_at: now
-    } ])
-
-    user = User.create!(
-      full_name: "First Real User",
-      username: "first_real_user",
-      email: "first-real-user@example.com",
-      password: "password123456789",
-      terms_accepted: "1"
-    )
-
-    assert user.admin?
-  end
-
   test "records the current terms version when accepted" do
     user = User.new(
       full_name: "Taylor Rivera",

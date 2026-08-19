@@ -134,15 +134,13 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "user-created project metric excludes admin and demo projects" do
+  test "user-created project metric excludes admin projects" do
     users(:admin).projects.create!(name: "Admin-only prototype", client_name: "Prototype")
-    demo = User.create!(full_name: "Demo", username: "metric_demo", email: "metric-demo@example.test", password: "password123456789", time_zone: "Pacific Time (US & Canada)", terms_accepted: "1", demo_account: true)
-    demo.projects.create!(name: "Demo project", project_kind: :personal_project)
     sign_in users(:admin)
 
     get admin_root_url
 
-    user_project_count = Project.joins(:creator).where(users: { role: :member, demo_account: false }).count
+    user_project_count = Project.joins(:creator).where(users: { role: :member }).count
     assert_select "section[aria-label='Admin metrics'] article", text: /User-created projects.*#{user_project_count}/m
   end
 
@@ -155,22 +153,6 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to admin_root_url
   end
-
-  test "admin dashboard excludes temporary demo projects" do
-    demo_user = User.create!(
-      full_name: "Active Demo", username: "active_demo", email: "active-demo@example.test",
-      password: "password123456789", time_zone: "Pacific Time (US & Canada)",
-      terms_accepted: "1", demo_account: true, demo_expires_at: 30.minutes.from_now
-    )
-    demo_user.projects.create!(name: "Temporary demo project", project_kind: :personal_project)
-    sign_in users(:admin)
-
-    get admin_root_url
-
-    assert_response :success
-    assert_select "body", text: /Temporary demo project/, count: 0
-  end
-
 
   test "admin can update feedback status and respond to the user" do
     sign_in users(:admin)

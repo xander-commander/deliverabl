@@ -47,12 +47,4 @@ class NotificationsControllerTest < ActionDispatch::IntegrationTest
     assert_not second_notification.reload.read?
   end
 
-  test "demo collaborators receive notifications for new project activity" do
-    demo_collaborator = users(:two)
-    demo_collaborator.update!(demo_account: true, demo_expires_at: 1.hour.from_now)
-
-    activity = @project.record_activity(users(:one), "completed", "milestone", "Launch")
-
-    assert demo_collaborator.notifications.exists?(project_activity: activity)
-  end
 end

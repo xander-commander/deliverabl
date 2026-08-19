@@ -7,11 +7,6 @@ class NotionImportsController < ApplicationController
   end
 
   def create
-    if current_user.demo_account?
-      redirect_to project_notion_import_path(@project), alert: "Uploads are disabled in the demo."
-      return
-    end
-
     upload = params[:notion_export]
     if upload.blank?
       redirect_to project_notion_import_path(@project), alert: "Choose a Notion PDF or CSV to upload."

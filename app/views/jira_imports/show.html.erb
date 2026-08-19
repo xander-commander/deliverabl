@@ -45,17 +45,13 @@
       <h2 id="jira-upload-heading" class="mt-2 text-2xl font-black">Upload your Jira CSV</h2>
       <p class="mt-2 text-base leading-6 text-stone-600">CSV only · up to 10 MB. Your file stays attached to this project as a planning source.</p>
 
-      <% if current_user.demo_account? %>
-        <p class="mt-5 border-2 border-stone-950 bg-white p-4 text-sm font-bold text-stone-600">Uploads are disabled in the demo.</p>
-      <% else %>
-        <%= form_with url: project_jira_import_path(@project), multipart: true, class: "mt-5 grid gap-4", data: { controller: "file-picker", file_picker_submit_label_value: "Upload Jira CSV" } do |form| %>
+      <%= form_with url: project_jira_import_path(@project), multipart: true, class: "mt-5 grid gap-4", data: { controller: "file-picker", file_picker_submit_label_value: "Upload Jira CSV" } do |form| %>
           <%= form.file_field :jira_csv, accept: ".csv,text/csv,application/csv", required: true, class: "sr-only", data: { file_picker_target: "input", action: "change->file-picker#update" } %>
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
             <%= form.label :jira_csv, "Select Jira CSV", class: "internal-secondary-action shrink-0 cursor-pointer border-2 border-stone-950 bg-white px-5 py-3 text-center text-sm font-black" %>
             <span class="min-w-0 truncate text-sm text-stone-500" data-file-picker-target="filename" aria-live="polite">No file selected</span>
           </div>
           <%= form.submit "Upload Jira CSV", disabled: true, class: "internal-primary-action w-fit cursor-pointer px-6 py-3 font-black text-white disabled:cursor-not-allowed disabled:opacity-40", data: { file_picker_target: "submit" } %>
-        <% end %>
       <% end %>
     </section>
 

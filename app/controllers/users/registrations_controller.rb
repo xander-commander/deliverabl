@@ -14,7 +14,6 @@ module Users
       only: :create
 
     before_action :reject_honeypot, only: :create
-    before_action :protect_demo_account, only: [ :edit, :update, :destroy ]
 
     def new
       session[:after_sign_up_path] = requests_path if params[:return_to] == requests_path
@@ -41,12 +40,6 @@ module Users
     end
 
     private
-
-    def protect_demo_account
-      return unless current_user&.demo_account?
-
-      redirect_to dashboard_path, alert: "Profile changes are disabled in the demo."
-    end
 
     def reject_honeypot
       head :unprocessable_content if params[:company_website].present?

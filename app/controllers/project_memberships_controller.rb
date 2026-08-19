@@ -4,11 +4,6 @@ class ProjectMembershipsController < ApplicationController
   before_action :set_membership, only: [ :update, :destroy ]
 
   def create
-    if current_user.demo_account?
-      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "Invitations are disabled in the demo."
-      return
-    end
-
     membership = @project.project_memberships.new(email: membership_email, role: membership_role)
     if membership.save
       @project.record_activity(current_user, "invited", membership.role, membership.email)

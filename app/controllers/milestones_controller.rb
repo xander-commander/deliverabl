@@ -5,10 +5,6 @@ class MilestonesController < ApplicationController
   before_action :set_milestone, only: [ :update, :destroy, :move ]
 
   def create
-    if current_user.demo_account? && params.dig(:milestone, :screenshots).present?
-      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "Uploads are disabled in the demo."
-      return
-    end
     @milestone = @project.milestones.new(milestone_params)
     @milestone.position = @project.milestones.maximum(:position).to_i + 1
     if @milestone.save
@@ -20,10 +16,6 @@ class MilestonesController < ApplicationController
   end
 
   def update
-    if current_user.demo_account? && params.dig(:milestone, :screenshots).present?
-      redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "Uploads are disabled in the demo."
-      return
-    end
     was_complete = @project.complete?
     was_current = @milestone.current?
     updated = Milestone.transaction do

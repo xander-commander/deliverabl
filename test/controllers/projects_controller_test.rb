@@ -211,11 +211,10 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='used-milestone-source']", count: 0
   end
 
-  test "demo project only marks the sources included in the applied milestone generation" do
+  test "project only marks the sources included in the applied milestone generation" do
     user = users(:one)
-    user.update!(demo_account: true)
-    project = user.projects.create!(name: "SignalNest", project_kind: :personal_project)
-    project.resources.attach(io: StringIO.new("Generated requirements"), filename: "signalnest-requirements.md", content_type: "text/markdown")
+    project = user.projects.create!(name: "Source selection", project_kind: :personal_project)
+    project.resources.attach(io: StringIO.new("Generated requirements"), filename: "requirements.md", content_type: "text/markdown")
     requirements = project.resources.attachments.last
     requirements.update!(resource_type: "requirements")
     project.resources.attach(io: StringIO.new("Task\nUnrelated work"), filename: "other-work.csv", content_type: "text/csv")
@@ -234,7 +233,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     get project_url(project)
 
     assert_response :success
-    assert_select "label", text: /signalnest-requirements\.md.*Already used to generate milestones/m, count: 1
+    assert_select "label", text: /requirements\.md.*Already used to generate milestones/m, count: 1
     assert_select "label", text: /other-work\.csv.*Already used to generate milestones/m, count: 0
     assert_select "#proposal_document_#{other_resource.id}", count: 1
   end

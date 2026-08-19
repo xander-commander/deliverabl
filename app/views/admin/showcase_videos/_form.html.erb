@@ -1,0 +1,13 @@
+<%= form_with model: [:admin, showcase_video], class: "mt-8 grid gap-5" do |form| %>
+  <% if showcase_video.errors.any? %>
+    <div class="border-2 border-red-800 bg-red-50 p-4 text-sm font-bold text-red-900" role="alert"><%= showcase_video.errors.full_messages.to_sentence %></div>
+  <% end %>
+  <div><%= form.label :title, class: "text-sm font-black" %><%= form.text_field :title, required: true, maxlength: 120, class: "mt-2 w-full rounded-xl border border-stone-300 px-4 py-3" %></div>
+  <div><%= form.label :description, "Short description", class: "text-sm font-black" %><%= form.text_area :description, required: true, maxlength: 500, rows: 5, class: "mt-2 w-full rounded-xl border border-stone-300 px-4 py-3" %></div>
+  <div><%= form.label :youtube_url, "YouTube URL", class: "text-sm font-black" %><%= form.url_field :youtube_url, required: true, placeholder: "https://www.youtube.com/watch?v=…", class: "mt-2 w-full rounded-xl border border-stone-300 px-4 py-3" %><p class="mt-2 text-xs text-stone-500">Paste a normal YouTube watch, Shorts, or youtu.be link. Raw embed code is not accepted.</p></div>
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div><%= form.label :position, "Display order", class: "text-sm font-black" %><%= form.number_field :position, min: 0, required: true, class: "mt-2 w-full rounded-xl border border-stone-300 px-4 py-3" %></div>
+    <label class="flex items-center gap-3 self-end border-2 border-stone-950 bg-stone-50 px-4 py-3 font-black"><%= form.checkbox :published, class: "size-5" %> Published publicly</label>
+  </div>
+  <div class="flex flex-wrap gap-3"><%= form.submit class: "internal-primary-action cursor-pointer px-6 py-3 font-black text-white" %><%= link_to "Cancel", admin_showcase_videos_path, class: "internal-secondary-action border-2 border-stone-950 bg-white px-6 py-3 font-black" %></div>
+<% end %>

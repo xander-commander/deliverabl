@@ -7,11 +7,6 @@ class JiraImportsController < ApplicationController
   end
 
   def create
-    if current_user.demo_account?
-      redirect_to project_jira_import_path(@project), alert: "Uploads are disabled in the demo."
-      return
-    end
-
     upload = params[:jira_csv]
     if upload.blank?
       redirect_to project_jira_import_path(@project), alert: "Choose a Jira CSV to upload."

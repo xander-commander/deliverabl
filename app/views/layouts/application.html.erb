@@ -14,13 +14,10 @@
     <%= csp_meta_tag %>
 
     <% if user_signed_in? %>
-      <% theme_storage_key = current_user.demo_account? ? "demo-workspace-theme" : "workspace-theme" %>
+      <% theme_storage_key = "workspace-theme" %>
       <script>
         try {
           const themeStorageKey = "<%= theme_storage_key %>"
-          <% if @reset_demo_theme %>
-            localStorage.setItem(themeStorageKey, "light")
-          <% end %>
           const savedTheme = localStorage.getItem(themeStorageKey)
           document.documentElement.dataset.theme = savedTheme === "dark" || savedTheme === "light"
             ? savedTheme

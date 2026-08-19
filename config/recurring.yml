@@ -9,17 +9,7 @@
 #     priority: 2
 #     schedule: at 5am every day
 
-development:
-  cleanup_expired_demo_accounts:
-    class: CleanupExpiredDemoAccountsJob
-    queue: background
-    schedule: every minute
-
 production:
-  cleanup_expired_demo_accounts:
-    class: CleanupExpiredDemoAccountsJob
-    queue: background
-    schedule: every minute
   daily_project_activity_recap:
     class: DailyProjectActivityRecapJob
     queue: background

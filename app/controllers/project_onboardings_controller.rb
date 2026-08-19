@@ -27,11 +27,6 @@ class ProjectOnboardingsController < ApplicationController
   end
 
   def upload
-    if current_user.demo_account?
-      redirect_to project_onboarding_path(@project, step: "upload"), alert: "Uploads are disabled in the demo."
-      return
-    end
-
     uploads = Array(params.dig(:project, :resources)).compact_blank
     if uploads.empty?
       redirect_to project_onboarding_path(@project, step: "upload"), alert: "Choose at least one project resource to upload."

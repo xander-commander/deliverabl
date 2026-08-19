@@ -1,6 +1,6 @@
 class User < ApplicationRecord
   CURRENT_TERMS_VERSION = "2026-08-18"
-  RESERVED_USERNAMES = %w[admin dashboard demo feedbacks github requests pages projects users p up hire privacy].freeze
+  RESERVED_USERNAMES = %w[admin dashboard feedbacks github requests pages projects users p up hire privacy showcase].freeze
 
   attr_accessor :terms_accepted
 
@@ -85,7 +85,7 @@ class User < ApplicationRecord
   end
 
   def promote_first_user
-    self.role = :admin unless demo_account? || User.where(demo_account: false).exists?
+    self.role = :admin unless User.exists?
   end
 
   def move_private_project_access
