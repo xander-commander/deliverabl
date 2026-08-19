@@ -372,18 +372,54 @@
     <div class="mx-auto max-w-7xl">
       <div class="mx-auto max-w-3xl text-center">
         <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Simple pricing</p>
-        <h2 id="pricing-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">One price.<br><span class="text-stone-400">No pricing games.</span></h2>
-        <p class="mx-auto mt-6 max-w-2xl text-lg leading-8 text-stone-600">One straightforward project fee—no subscription, confusing tiers, or surprise charges.</p>
+        <h2 id="pricing-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">One project fee.<br><span class="text-stone-400">Clear add-ons.</span></h2>
+        <p class="mx-auto mt-6 max-w-2xl text-lg leading-8 text-stone-600">Pay once for your project, then only for the fixes and setup help you need.</p>
       </div>
 
-      <div class="mx-auto mt-12 max-w-xl">
+      <div class="mx-auto mt-12 max-w-3xl">
         <article class="studio-price-card flex flex-col rounded-[2rem] border border-orange-200 bg-orange-100 p-7 sm:p-9">
-          <p class="text-xs font-black uppercase tracking-[0.16em] text-orange-800">One simple plan</p>
-          <h3 class="mt-5 text-2xl font-black">Everything included</h3>
-          <p class="mt-6 text-6xl font-black tracking-[-0.06em]">$100</p>
+          <p class="text-xs font-black uppercase tracking-[0.16em] text-orange-800">Project price</p>
+          <h3 class="mt-5 text-2xl font-black">Your complete project</h3>
+          <p class="mt-6 text-6xl font-black tracking-[-0.06em]">$1,000</p>
           <p class="mt-2 text-lg font-bold text-orange-950">per project, once</p>
           <p class="mt-1 text-xs text-orange-900/60">Price subject to change in the future.</p>
           <p class="mt-7 leading-7 text-stone-700">Create one private project tracker, add milestones and evidence, and share the right updates from idea to done.</p>
+
+          <div class="mt-8 border-t border-orange-200 pt-8">
+            <h4 class="text-lg font-black">Fixes &amp; setup</h4>
+            <dl class="mt-4 grid gap-3 text-stone-700 sm:grid-cols-2">
+              <div class="flex items-center justify-between gap-4 rounded-2xl bg-white/60 px-4 py-3">
+                <dt class="font-bold">Minor changes</dt>
+                <dd class="whitespace-nowrap font-black text-stone-950">$20 / fix</dd>
+              </div>
+              <div class="flex items-center justify-between gap-4 rounded-2xl bg-white/60 px-4 py-3">
+                <dt class="font-bold">Major changes</dt>
+                <dd class="whitespace-nowrap font-black text-stone-950">$100 / fix</dd>
+              </div>
+              <div class="flex items-center justify-between gap-4 rounded-2xl bg-white/60 px-4 py-3">
+                <dt class="font-bold">Stripe setup</dt>
+                <dd class="font-black text-stone-950">$120</dd>
+              </div>
+              <div class="flex items-center justify-between gap-4 rounded-2xl bg-white/60 px-4 py-3">
+                <dt class="font-bold">Email setup</dt>
+                <dd class="font-black text-stone-950">$120</dd>
+              </div>
+              <div class="flex items-center justify-between gap-4 rounded-2xl bg-white/60 px-4 py-3 sm:col-span-2">
+                <dt class="font-bold">Deployment setup</dt>
+                <dd class="font-black text-stone-950">$120</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="mt-6 rounded-2xl bg-stone-950 p-5 text-white sm:flex sm:items-center sm:justify-between sm:gap-6">
+            <div>
+              <p class="text-xs font-black uppercase tracking-[0.16em] text-orange-300">Setup package</p>
+              <p class="mt-2 font-bold">Stripe, email, and deployment setup</p>
+              <p class="mt-1 text-sm text-stone-400">Save $60 when you bundle all three.</p>
+            </div>
+            <p class="mt-4 text-4xl font-black tracking-[-0.04em] sm:mt-0">$300</p>
+          </div>
+
           <%= link_to "Start your project", new_user_registration_path, class: "mt-8 inline-flex justify-center rounded-full bg-orange-600 px-6 py-3.5 font-bold text-white transition hover:bg-orange-700" %>
         </article>
       </div>
@@ -497,6 +533,9 @@
 
   <footer class="studio-footer mx-auto flex w-full max-w-7xl flex-col gap-4 px-5 py-8 text-sm text-stone-500 sm:flex-row sm:items-center sm:justify-between sm:px-8">
     <p><%= render "shared/wordmark" %></p>
-    <div class="flex flex-wrap items-center gap-x-5 gap-y-2"><%= link_to "Privacy Policy", privacy_path, class: "font-bold text-stone-700 underline decoration-stone-300 underline-offset-4 hover:text-orange-700" %><p>© <%= Time.current.year %> deliverabl. Build simply. Share progress clearly.</p></div>
+    <div class="max-w-2xl text-left sm:text-right">
+      <p class="font-bold text-stone-700">Projects created by or with Deliverabl are prototypes intended for handoff to an experienced, qualified engineer or engineering team before real-user use.</p>
+      <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 sm:justify-end"><%= link_to "Terms", terms_path, class: "font-bold text-stone-700 underline decoration-stone-300 underline-offset-4 hover:text-orange-700" %><%= link_to "Privacy Policy", privacy_path, class: "font-bold text-stone-700 underline decoration-stone-300 underline-offset-4 hover:text-orange-700" %><p>© <%= Time.current.year %> deliverabl.</p></div>
+    </div>
   </footer>
 </main>

@@ -3,6 +3,14 @@ class PagesController < ApplicationController
     @project = landing_preview_project
   end
 
+  def builder_preview
+    @project = landing_preview_project
+    @project.name = "your app"
+    @project.milestones[0].name = "Plan"
+    @project.milestones[1].name = "Build"
+    @project.milestones[2].name = "Delivery"
+  end
+
   def hire
     @featured_projects = Project.where(featured_on_hire: true, creator: User.admin)
       .includes(:creator, milestones: :milestone_items).order(updated_at: :desc).limit(4)
@@ -15,6 +23,9 @@ class PagesController < ApplicationController
   end
 
   def privacy
+  end
+
+  def terms
   end
 
   def portfolio

@@ -22,6 +22,17 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  FakeGithubReadmeClient = Struct.new(:created_files) do
+    def repository_file(*)
+      raise Github::Client::NotFound, "not found"
+    end
+
+    def create_file(_installation, _owner, _name, path, content:, message:)
+      self.created_files = Array(created_files) << { path: path, content: content, message: message }
+      { "content" => { "path" => path } }
+    end
+  end
+
   test "dedicated upload explicitly marks requirements and hides the generator card" do
     sign_in users(:one)
     project = users(:one).projects.create!(name: "Upload requirements path", project_kind: :personal_project)
@@ -138,6 +149,53 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='requirements-generator-card']", count: 0
     assert_select "[data-testid='requirements-resource-badge']", text: "Requirements"
     assert_select "input[name='document_ids[]'][value='#{attachment.id}'][form='milestone-proposal-form']"
+  end
+
+  test "repository-first ordering initializes README when generated requirements are saved" do
+    user = users(:one)
+    sign_in user
+    project = user.projects.create!(name: "Repository First", project_kind: :personal_project)
+    installation = user.github_installations.create!(
+      installation_id: 9_001,
+      account_id: 9_002,
+      account_login: "alex-gh",
+      account_type: "User",
+      repository_selection: "all",
+      permissions: { "contents" => "write" }
+    )
+    repository = project.create_github_repository!(
+      github_installation: installation,
+      repository_id: 9_003,
+      owner: "alex-gh",
+      name: "repository-first",
+      html_url: "https://github.com/alex-gh/repository-first",
+      private: true
+    )
+    generation = project.ai_generations.create!(
+      user: user,
+      feature: :requirements_generation,
+      status: :succeeded,
+      generated_at: Time.current,
+      completed_at: Time.current
+    )
+    document = <<~MARKDOWN
+      ## Project overview
+
+      Repository First helps teams turn finalized plans into durable project documentation.
+
+      ## Core requirements
+
+      - Teams review and publish project plans
+    MARKDOWN
+    github_client = FakeGithubReadmeClient.new
+
+    with_github_client(github_client) do
+      post save_project_project_requirements_url(project), params: { generation_id: generation.id, document: document, answers: answers }
+    end
+
+    assert_predicate repository.reload, :readme_status_initialized?
+    assert_equal 1, github_client.created_files.size
+    assert_includes github_client.created_files.sole.fetch(:content), "Repository First helps teams"
   end
 
   test "failed requirements generation returns to an enabled recoverable form" do
@@ -314,6 +372,14 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def with_github_client(fake)
+    original_new = Github::Client.method(:new)
+    Github::Client.define_singleton_method(:new) { |*| fake }
+    yield
+  ensure
+    Github::Client.define_singleton_method(:new, original_new)
+  end
 
   def answers
     {

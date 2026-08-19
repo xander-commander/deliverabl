@@ -59,6 +59,7 @@ Rails.application.routes.draw do
     resources :project_resources, only: [ :show, :update, :destroy ]
     resource :github_repository, only: [ :show, :create, :destroy ] do
       post :select
+      post :initialize_readme
     end
   end
   get "github/callback", to: "github_callbacks#show", as: :github_app_callback
@@ -84,6 +85,8 @@ Rails.application.routes.draw do
   end
   get "/hire", to: "pages#hire", as: :hire
   get "/privacy", to: "pages#privacy", as: :privacy
+  get "/terms", to: "pages#terms", as: :terms
+  get "/builder-preview", to: "pages#builder_preview", as: :builder_preview
   resources :hire_inquiries, only: :create
   get "/hire/projects/:id", to: "pages#hire_project", as: :hire_project
   get "/:username/:project_slug", to: "projects#friendly", as: :friendly_project

@@ -17,6 +17,7 @@ class GithubRepositoriesController < ApplicationController
       return
     end
 
+    association = nil
     @project.with_lock do
       if @project.github_repository.present?
         redirect_to project_github_repository_path(@project), notice: "This project already has a code repository."
@@ -28,6 +29,7 @@ class GithubRepositoriesController < ApplicationController
       association = @project.create_github_repository!(GithubRepository.attributes_from_api(repository, source: :created).merge(github_installation: installation))
       @project.record_activity(current_user, "connected", "GitHub repository", "#{association.owner}/#{association.name}")
     end
+    initialize_readme_for(association)
     redirect_to project_github_repository_path(@project), notice: "Private repository created. Your code stays in your GitHub account."
   rescue Github::Client::RepositoryNameTaken => error
     load_setup
@@ -63,6 +65,17 @@ class GithubRepositoriesController < ApplicationController
     association&.destroy!
     @project.record_activity(current_user, "disconnected", "GitHub repository", association && "#{association.owner}/#{association.name}")
     redirect_to project_github_repository_path(@project), notice: "Repository disconnected from this project. The repository and its code remain in your GitHub account."
+  end
+
+  def initialize_readme
+    repository = @project.github_repository
+    raise ActiveRecord::RecordNotFound unless repository&.created?
+
+    result = Github::InitializeReadme.new(repository: repository, client: github_client).call
+    message = result == :awaiting_requirements ? "README setup is waiting for finalized project requirements." : "Project README is ready on GitHub."
+    redirect_to project_github_repository_path(@project), notice: message
+  rescue Github::Client::Error => error
+    redirect_to project_github_repository_path(@project), alert: readme_failure_message(error)
   end
 
   private
@@ -117,5 +130,15 @@ class GithubRepositoriesController < ApplicationController
 
   def recoverable_message(error)
     error.is_a?(Github::Client::Error) ? error.message : "The repository could not be connected. Please try again."
+  end
+
+  def initialize_readme_for(repository)
+    Github::InitializeReadme.new(repository: repository, client: github_client).call
+  rescue Github::Client::Error => error
+    flash[:alert] = readme_failure_message(error)
+  end
+
+  def readme_failure_message(_error)
+    "The repository is connected, but Deliverabl could not initialize its README. Your repository is safe, and you can retry."
   end
 end

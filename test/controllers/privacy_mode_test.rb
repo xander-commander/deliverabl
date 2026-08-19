@@ -74,7 +74,7 @@ class PrivacyModeTest < ActionDispatch::IntegrationTest
 
   test "signup hire and privacy are completely blank" do
     with_privacy_mode do
-      [ new_user_registration_url, hire_url, privacy_url ].each do |url|
+      [ new_user_registration_url, hire_url, privacy_url, terms_url ].each do |url|
         get url
 
         assert_response :success
@@ -111,6 +111,9 @@ class PrivacyModeTest < ActionDispatch::IntegrationTest
 
       get privacy_url
       assert_select "h1", text: "Privacy Policy"
+
+      get terms_url
+      assert_select "h1", text: "Terms of Use"
     end
   end
 

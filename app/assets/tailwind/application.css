@@ -145,6 +145,10 @@ textarea,
   letter-spacing: 0.16em;
 }
 
+.builder-preview .studio-nav::after {
+  content: "BRIEF / BUILD / DELIVERY";
+}
+
 .studio-hero {
   isolation: isolate;
   max-width: none;

@@ -75,6 +75,7 @@ class ProjectRequirementsController < ApplicationController
     })
     generation.update!(applied_at: Time.current)
     @project.record_activity(current_user, "created", "requirements", attachment.filename.to_s)
+    initialize_github_readme
     if project_onboarding_state(@project)["active_action"] == "requirements"
       update_project_onboarding_state(@project, step: "jira", active_action: nil, context_kind: "requirements")
       redirect_to project_onboarding_path(@project)
@@ -172,6 +173,16 @@ class ProjectRequirementsController < ApplicationController
     attachment = @project.resources.attachments.order(:created_at, :id).last
     attachment.update!(resource_type: "requirements")
     attachment
+  end
+
+  def initialize_github_readme
+    repository = @project.github_repository
+    return unless repository&.created?
+
+    Github::InitializeReadme.new(repository: repository).call
+  rescue Github::Client::Error => error
+    Rails.logger.info("GitHub README initialization failed project_id=#{@project.id} error=#{error.class.name}")
+    flash[:alert] = "Requirements were saved, but Deliverabl could not initialize the repository README. Your repository is safe, and you can retry from Code."
   end
 
   def project_location

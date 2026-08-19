@@ -1,7 +1,7 @@
 require "test_helper"
 
 class GithubRepositoriesControllerTest < ActionDispatch::IntegrationTest
-  FakeGithubClient = Struct.new(:repositories_result, :created_result, :installation_result, :user_installations_result, :error, :create_calls, :revoke_calls, keyword_init: true) do
+  FakeGithubClient = Struct.new(:repositories_result, :created_result, :installation_result, :user_installations_result, :error, :create_calls, :revoke_calls, :file_result, :file_error, :file_calls, :created_files, keyword_init: true) do
     def configured? = true
     def installation_url(state:) = "https://github.com/apps/deliverabl-test/installations/new?state=#{state}"
     def authorization_url(state:) = "https://github.com/login/oauth/authorize?client_id=test-client&state=#{state}&prompt=select_account"
@@ -27,6 +27,19 @@ class GithubRepositoriesControllerTest < ActionDispatch::IntegrationTest
       return user_installations_result unless user_installations_result.nil?
 
       [ installation(123) ]
+    end
+    def repository_file(*)
+      self.file_calls = file_calls.to_i + 1
+      raise file_error if file_error
+      raise Github::Client::NotFound, "not found" unless file_result
+
+      file_result
+    end
+    def create_file(_installation, owner, name, path, content:, message:)
+      raise file_error if file_error
+      self.file_calls = file_calls.to_i + 1
+      self.created_files = Array(created_files) << { owner: owner, name: name, path: path, content: content, message: message }
+      { "content" => { "path" => path } }
     end
 
     private
@@ -149,6 +162,75 @@ class GithubRepositoriesControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, fake.create_calls
   end
 
+  test "requirements-first creation initializes a project-specific README without another AI call" do
+    installation = create_installation
+    attach_generated_requirements(@project, <<~MARKDOWN)
+      ## Project overview
+
+      Website Refresh helps local retailers launch accessible storefronts.
+
+      ## Target users
+
+      - Local retail teams
+
+      ## Core requirements
+
+      - Teams manage products and publish a storefront
+
+      ## Constraints and considerations
+
+      - Use Ruby on Rails and PostgreSQL
+      - Deploy on Render
+
+      ## Deferred / later
+
+      - Native mobile applications
+    MARKDOWN
+    fake = FakeGithubClient.new
+
+    with_github_client(fake) do
+      assert_no_difference("AiGeneration.count") do
+        post project_github_repository_url(@project), params: { github_installation_id: reference(installation), repository_name: "website-refresh" }
+      end
+    end
+
+    repository = @project.reload.github_repository
+    assert_predicate repository, :readme_ready?
+    assert_equal 1, fake.created_files.size
+    readme = fake.created_files.sole
+    assert_equal "README.md", readme.fetch(:path)
+    assert_equal "Initialize project README", readme.fetch(:message)
+    assert_includes readme.fetch(:content), "# Website Refresh"
+    assert_includes readme.fetch(:content), "accessible storefronts"
+    assert_includes readme.fetch(:content), "Ruby on Rails and PostgreSQL"
+    assert_includes readme.fetch(:content), "Render"
+    assert_not_includes readme.fetch(:content), "Native mobile applications"
+  end
+
+  test "README failure preserves the association and can be retried safely" do
+    installation = create_installation
+    attach_generated_requirements(@project, "## Project overview\n\nA useful storefront application.")
+    failure = Github::Client::Error.new("GitHub is unavailable right now. Please try again.")
+    failed_client = FakeGithubClient.new(file_error: failure)
+
+    with_github_client(failed_client) do
+      assert_difference("GithubRepository.count", 1) do
+        post project_github_repository_url(@project), params: { github_installation_id: reference(installation), repository_name: "website-refresh" }
+      end
+    end
+
+    repository = @project.reload.github_repository
+    assert_predicate repository, :readme_status_initialization_failed?
+    assert_match(/repository is connected.*retry/i, flash[:alert])
+
+    retry_client = FakeGithubClient.new
+    with_github_client(retry_client) do
+      post initialize_readme_project_github_repository_url(@project)
+    end
+    assert_predicate repository.reload, :readme_status_initialized?
+    assert_equal 1, retry_client.created_files.size
+  end
+
   test "double submission returns existing association without creating twice" do
     installation = create_installation
     fake = FakeGithubClient.new
@@ -191,6 +273,9 @@ class GithubRepositoriesControllerTest < ActionDispatch::IntegrationTest
     sign_out @user
     sign_in users(:two)
     get project_github_repository_url(@project)
+    assert_response :not_found
+
+    post initialize_readme_project_github_repository_url(@project)
     assert_response :not_found
   end
 
@@ -240,12 +325,12 @@ class GithubRepositoriesControllerTest < ActionDispatch::IntegrationTest
     get project_github_repository_url(@project)
     assert_response :success
     assert_select "[data-testid='github-repository-connected']", text: /Connected to GitHub.*GitHub account:.*alex-gh.*website-refresh/m
-    assert_select "a[href='https://github.com/alex-gh/website-refresh'][target='_blank']", text: "View repository ↗"
+    assert_select "a[href='https://github.com/alex-gh/website-refresh'][target='_blank']", text: "View on GitHub ↗"
 
     get project_url(@project)
     assert_response :success
-    assert_select "[data-testid='builder-setup-card']", text: /Connected to GitHub.*GitHub account:.*alex-gh.*website-refresh/m
-    assert_select "[data-testid='builder-setup-card'] a[href='https://github.com/alex-gh/website-refresh'][target='_blank']", text: "website-refresh"
+    assert_select "[data-testid='builder-setup-card']", text: /GitHub connected.*GitHub account:.*alex-gh.*website-refresh.*Your code stays in your GitHub account/m
+    assert_select "[data-testid='builder-setup-card'] a[href='https://github.com/alex-gh/website-refresh'][target='_blank']", text: "View on GitHub ↗"
   end
 
   test "profile owns GitHub connection status and project links there when disconnected" do
@@ -258,6 +343,7 @@ class GithubRepositoriesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid='builder-setup-card']", text: /GitHub not connected.*Connect GitHub in profile/m
     assert_select "[data-testid='builder-setup-card'] a[href='#{edit_user_registration_path(anchor: "github-connection")}']"
+    assert_select "[data-testid='view-on-github']", count: 0
   end
 
   test "profile and project confirm reusable account connection before repository setup" do
@@ -342,6 +428,11 @@ class GithubRepositoriesControllerTest < ActionDispatch::IntegrationTest
 
   def reference(installation)
     installation.signed_id(purpose: :github_setup)
+  end
+
+  def attach_generated_requirements(project, document)
+    project.resources.attach(io: StringIO.new(document), filename: "#{project.slug}-requirements.md", content_type: "text/markdown")
+    project.resources.attachments.order(:created_at, :id).last.update!(resource_type: "requirements")
   end
 
   def with_github_client(fake)

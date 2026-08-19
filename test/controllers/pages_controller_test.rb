@@ -1,6 +1,61 @@
 require "test_helper"
 
 class PagesControllerTest < ActionDispatch::IntegrationTest
+  test "builder preview presents deliverabl as a no-code app builder without replacing home" do
+    get builder_preview_url
+
+    assert_response :success
+    assert_select "title", text: "deliverabl — The no-prompt no-code app builder"
+    assert_select "main.builder-preview"
+    assert_select "main.builder-preview > section", minimum: 16
+    assert_select "h1", text: /From idea to done.*Nothing in the way/m
+    assert_select "body", text: /A no-code, no-prompt app builder/i
+    assert_select ".studio-kicker em.underline", text: "app builder."
+    assert_select "main.builder-preview", text: /No code\..*No prompts\..*Describe what you want, and Deliverabl builds it\..*The premier prototyping software on the web\./m
+    assert_select ".studio-hero span.-rotate-1.bg-\\[\\#3157E7\\]", text: "No prompts."
+    assert_select ".studio-hero span.text-4xl.sm\\:text-6xl", text: "No code."
+    assert_select "[data-testid='tracker-build-callout']", text: /Sit back and track the project while it’s being built\./
+    assert_select "[data-testid='tracker-build-callout'].grid"
+    assert_select "[data-testid='tracker-build-callout'] p.text-xl.sm\\:text-2xl.lg\\:text-3xl"
+    assert_select "[data-testid='tracker-build-callout'].mt-16.sm\\:mt-20"
+    assert_select "[data-testid='tracker-build-callout'] svg.h-40.w-full.sm\\:h-52.lg\\:h-64"
+    assert_select "[data-testid='tracker-build-callout'] svg path", count: 3
+    assert_select "section[aria-labelledby='builder-process-heading']", text: /Complete the app brief once.*No prompting.*Sit back and watch it happen/m
+    assert_select "section[aria-labelledby='not-chat-heading']", text: /No-code was step one.*No-prompt is next.*Fill it out.*Then sit back.*No repeated prompts/m
+    assert_select "section[aria-labelledby='builder-for-heading']", text: /Startup founders.*SaaS builders.*Operators.*Agencies.*studios/m
+    assert_select "section[aria-labelledby='build-types-heading']", text: /Working prototypes.*Ready to prove the idea.*More than a throwaway mockup/m
+    assert_select "section[aria-labelledby='build-types-heading']", text: /Prototypes.*MVPs.*SaaS products.*AI applications.*Websites.*web apps.*Customer portals.*Marketplaces.*Internal tools.*Membership products/m
+    assert_select "section[aria-labelledby='build-types-heading'] article", count: 8
+    assert_select "section[aria-labelledby='starting-point-heading']", text: /rough idea.*Screenshots.*spreadsheet.*old app/mi
+    assert_select "section[aria-labelledby='design-heading']", text: /No generic chat window.*No samey dashboard kit/m
+    assert_select "section[aria-labelledby='design-heading'] span", text: "Start the main workflow →"
+    assert_select "section[aria-labelledby='design-heading'] div.h-12", count: 0
+    assert_select "section[aria-labelledby='connections-heading']", text: /Payments.*Email.*Data.*Hosting/m
+    assert_select "section[aria-label='Milestone progress tracker']", text: /Deliverabl is moving your project forward/m
+    assert_select "section[aria-labelledby='status-heading']", text: /window into the automated build.*not a client portal/m
+    assert_select "section[aria-labelledby='ownership-heading']", text: /You own the code.*You choose what happens next.*keep coding.*freelancer.*engineering team.*continue building with Deliverabl.*repository.*accounts.*data/mi
+    assert_select "section[aria-labelledby='ownership-heading'] li", count: 3
+    assert_select "section[aria-labelledby='builder-comparison-heading']", text: /Bubble.*Glide.*Softr.*Lovable.*Replit.*Bolt\.new.*Base44.*FlutterFlow.*Deliverabl/m
+    assert_select "section[aria-labelledby='builder-comparison-heading'] table caption", text: "Comparison of Bubble, Glide, Softr, Lovable, Replit, Bolt, Base44, FlutterFlow, and Deliverabl"
+    assert_select "section[aria-labelledby='builder-comparison-heading'] table tbody tr", count: 9
+    assert_select "section[aria-labelledby='builder-comparison-heading']", text: /After the first build.*Request a minor change for \$20 or a major change for \$100/m
+    assert_select "section[aria-labelledby='builder-comparison-heading']", text: /Completed does not mean frozen.*keep changing after delivery.*no editor and no prompting/m
+    assert_select "section[aria-labelledby='builder-comparison-heading']", text: /No tool to master.*No prompting.*No build status to guess/m
+    assert_select "section[aria-labelledby='prototype-disclosure-heading']", text: /Important disclosure.*help put it live.*engineering handoff.*Render.*production-grade database.*Stripe.*email providers.*qualified engineer.*engineering team.*real users.*traffic.*payments.*security issues.*code.*dependencies.*outside attacks/mi
+    assert_select "section[aria-labelledby='prototype-disclosure-heading'] article", count: 3
+    assert_select "section[aria-labelledby='prototype-disclosure-heading'] a[href='#{terms_path}']", text: "Read the full Terms →"
+    assert_operator response.body.index("prototype-disclosure-heading"), :<, response.body.index("builder-pricing-heading")
+    assert_select "section[aria-labelledby='builder-pricing-heading']", text: /\$1,000.*per project, once/m
+    assert_select "main.builder-preview", text: /generate implementation prompt/i, count: 0
+    assert_select "a[href='#{root_path}']", text: "Back to current site"
+    assert_select "footer", text: /prototypes intended for handoff.*qualified engineer.*engineering team.*real-user use/i
+    assert_select "footer a[href='#{terms_path}']", text: "Terms"
+
+    get root_url
+    assert_response :success
+    assert_select "h1", text: /From idea to done/
+  end
+
   test "should get home" do
     get root_url
     assert_response :success
@@ -54,7 +109,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='comparison-heading']", text: /Choose Notion.*Choose Jira.*Choose Deliverabl/m
     assert_operator response.body.index("smart-help-heading"), :<, response.body.index("comparison-heading")
     assert_operator response.body.index("comparison-heading"), :<, response.body.index("pricing-heading")
-    assert_select "section[aria-labelledby='pricing-heading']", text: /One price.*No pricing games/m
+    assert_select "section[aria-labelledby='pricing-heading']", text: /One project fee.*Clear add-ons/m
     assert_select "section[aria-labelledby='tracking-not-management-heading']", text: /Project tracking.*not project management.*Milestones.*Update once/m
     assert_select "section[aria-labelledby='tracking-not-management-heading'] article", match: :first do
       assert_select "h3.text-stone-950", text: "Manage the organization around the work."
@@ -62,12 +117,17 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "section[aria-labelledby='built-to-finish-heading']", count: 0
     assert_select "section[aria-labelledby='pricing-heading'] article", count: 1
-    assert_select "section[aria-labelledby='pricing-heading']", text: /\$100.*per project, once/m
+    assert_select "section[aria-labelledby='pricing-heading']", text: /\$1,000.*per project, once/m
+    assert_select "section[aria-labelledby='pricing-heading']", text: /Minor changes.*\$20 \/ fix/m
+    assert_select "section[aria-labelledby='pricing-heading']", text: /Major changes.*\$100 \/ fix/m
+    assert_select "section[aria-labelledby='pricing-heading']", text: /Stripe setup.*\$120/m
+    assert_select "section[aria-labelledby='pricing-heading']", text: /Email setup.*\$120/m
+    assert_select "section[aria-labelledby='pricing-heading']", text: /Deployment setup.*\$120/m
+    assert_select "section[aria-labelledby='pricing-heading']", text: /Setup package.*Save \$60.*\$300/m
     assert_select "section[aria-labelledby='pricing-heading']", text: /per month/, count: 0
-    assert_select "section[aria-labelledby='pricing-heading']", text: /\$30/, count: 0
     assert_select "section[aria-labelledby='pricing-heading']", text: /project fee/i
     assert_select "section[aria-labelledby='pricing-heading']", text: /free/i, count: 0
-    assert_select "body", text: /\$100/
+    assert_select "body", text: /\$1,000/
     assert_select "body", text: /client status page.*commenting when you want it/m
     assert_select "body", text: /Subscribe by email/
     assert_select "body", text: /invite collaborators or clients.*applicant pool/m
@@ -107,6 +167,21 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /Need software built, too\?.*deliverabl builds focused prototypes and MVPs for founders and teams\./m
     assert_select "body", text: /Rather have someone build your project/, count: 0
     assert_select "footer a[href='#{privacy_path}']", text: "Privacy Policy"
+    assert_select "footer a[href='#{terms_path}']", text: "Terms"
+    assert_select "footer", text: /prototypes intended for handoff.*qualified engineer.*engineering team.*real-user use/i
+  end
+
+  test "terms describe the prototype-only limitation" do
+    get terms_url
+
+    assert_response :success
+    assert_select "title", text: "Terms of Use | deliverabl"
+    assert_select "h1", text: "Terms of Use"
+    assert_select "body", text: /Effective August 18, 2026/
+    assert_select "section[aria-labelledby='terms-prototype-summary']", text: /Live does not mean production-ready.*All projects created by Deliverabl.*prototypes only.*hosting company.*production-grade database.*Stripe.*email providers.*qualified engineer.*engineering team/m
+    assert_select "section[aria-labelledby='terms-prototype']", text: /does not provide production-ready software.*help publish.*Render.*production-grade database.*Stripe.*email providers.*does not claim.*real users.*real traffic.*real payments.*security issues.*code.*dependencies.*outside attacks.*sensitive data.*eventual handoff.*qualified engineer.*engineering team/m
+    assert_select "section[aria-labelledby='terms-content']", text: /you own the original project code.*assigns those rights to you.*modify the code.*freelancer.*engineering team.*Deliverabl to continue building/mi
+    assert_select "a[href='#{privacy_path}']", text: "Privacy Policy"
   end
 
   test "privacy policy describes current data and cookie practices" do

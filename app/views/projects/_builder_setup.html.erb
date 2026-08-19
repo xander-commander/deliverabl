@@ -3,9 +3,11 @@
     <p class="text-xs font-bold uppercase tracking-[0.15em] text-violet-800">Builder setup</p>
     <h2 id="builder-setup-heading" class="mt-1 text-lg font-black">Code repository</h2>
     <% if project.github_repository&.github_installation&.active? %>
-      <p class="mt-2 font-black text-green-800">Connected to GitHub ✓</p>
+      <p class="mt-2 font-black text-green-800">GitHub connected ✓</p>
       <p class="mt-1 text-sm text-stone-600">GitHub account: <strong><%= project.github_repository.owner %></strong></p>
-      <%= link_to project.github_repository.name, project.github_repository.html_url, target: "_blank", rel: "noopener noreferrer", class: "mt-2 inline-flex break-all text-sm font-black text-violet-800 hover:underline" %>
+      <p class="mt-1 break-all text-sm text-stone-600"><%= project.github_repository.name %></p>
+      <%= link_to "View on GitHub ↗", project.github_repository.html_url, target: "_blank", rel: "noopener noreferrer", class: "mt-3 inline-flex text-sm font-black text-violet-800 hover:underline", data: { testid: "view-on-github" } %>
+      <p class="mt-2 text-xs leading-5 text-stone-600">Your code stays in your GitHub account.</p>
       <%= link_to "Manage repository →", project_github_repository_path(project), class: "mt-3 block text-sm font-black text-violet-800 hover:underline", data: { turbo_frame: "_top" } %>
     <% elsif project.github_repository %>
       <p class="mt-2 font-black text-red-800">GitHub disconnected</p>

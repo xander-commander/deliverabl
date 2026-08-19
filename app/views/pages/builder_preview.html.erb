@@ -1,0 +1,490 @@
+<% content_for :title, "deliverabl — The no-prompt no-code app builder" %>
+
+<main class="studio-landing builder-preview min-h-screen overflow-hidden bg-[#F2F0E8] text-stone-950">
+  <nav class="studio-nav relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-6 sm:px-8">
+    <%= link_to builder_preview_path,
+      class: "flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime-300",
+      aria: { label: "deliverabl builder preview home" } do %>
+      <%= render "shared/wordmark" %>
+    <% end %>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <span class="hidden border-2 border-stone-950 bg-[#D9FF57] px-3 py-2 font-mono text-[0.65rem] font-black uppercase tracking-[0.14em] sm:inline-flex">Concept preview</span>
+      <%= link_to "Sign in", new_user_session_path, class: "rounded-full px-4 py-2.5 text-sm font-bold text-stone-700 transition hover:bg-white hover:text-stone-950 sm:px-5" %>
+      <%= link_to "Start an app", new_user_registration_path, class: "rounded-full bg-stone-950 px-4 py-2.5 text-sm font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#3157E7] sm:px-5" %>
+    </div>
+  </nav>
+
+  <section class="studio-hero relative mx-auto grid w-full max-w-7xl gap-12 px-5 pb-20 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[0.84fr_1.16fr] lg:items-start lg:gap-16 lg:pb-28 lg:pt-24">
+    <div class="relative z-10">
+      <p class="studio-kicker inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-blue-700">
+        <span class="size-2 bg-lime-400"></span>
+        A no-code, no-prompt <em class="font-black not-italic underline decoration-2 underline-offset-4">app builder.</em>
+      </p>
+      <h1 class="studio-hero-title mt-7 max-w-2xl text-[clamp(3.25rem,7vw,6.5rem)] font-black leading-[0.92] tracking-[-0.065em] text-stone-950">
+        From idea to done.<br><span>Nothing in the way.</span>
+      </h1>
+      <p class="mt-7 max-w-xl text-stone-950">
+        <span class="block text-4xl font-black uppercase leading-none tracking-[-0.045em] text-stone-950 sm:text-6xl">No code.</span>
+        <span class="mt-2 inline-block -rotate-1 border-2 border-stone-950 bg-[#3157E7] px-4 py-2 text-4xl font-black uppercase leading-none tracking-[-0.045em] text-white shadow-[7px_7px_0_#1c1917] sm:text-6xl">No prompts.</span>
+        <span class="mt-6 block text-xl font-black leading-8 sm:text-2xl">Describe what you want, and Deliverabl builds it.</span>
+        <span class="mt-2 block text-lg font-black leading-7 text-[#3157E7]">The premier prototyping software on the web.</span>
+      </p>
+      <p class="mt-4 max-w-xl text-lg leading-8 text-stone-700">From a prototype or SaaS idea to an AI application, internal tool, website, or custom web app: fill out one guided brief and Deliverabl starts automatically.</p>
+      <div class="studio-hero-actions mt-8 flex flex-col gap-3 sm:flex-row">
+        <%= link_to "Start your app", new_user_registration_path, class: "px-7 py-4 text-center font-black text-white transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300" %>
+        <div class="demo-cta-motion relative isolate">
+          <%= link_to "#how-builder-works", class: "group relative flex items-center justify-center gap-2.5 px-7 py-4 text-center font-black text-stone-950 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime-300" do %>
+            <span>See how it works</span><span class="text-lg transition group-hover:translate-x-1" aria-hidden="true">→</span>
+          <% end %>
+        </div>
+      </div>
+      <p class="mt-5 text-sm font-black text-stone-600">One guided brief. No prompting. Then the build runs automatically.</p>
+    </div>
+
+    <div class="relative">
+      <div class="absolute -right-24 -top-24 size-72 bg-blue-200/60 blur-3xl" aria-hidden="true"></div>
+      <div class="absolute -bottom-20 -left-16 size-56 bg-lime-200/70 blur-3xl" aria-hidden="true"></div>
+      <div class="studio-product-frame relative rotate-1 shadow-2xl shadow-stone-900/15 transition duration-500 hover:rotate-0">
+        <%= render "projects/tracker",
+          top_margin: "mt-0",
+          enhanced_milestones: false,
+          tracker_kicker: "Live app build",
+          tracker_headline: "Deliverabl is moving your project forward.",
+          tracker_description: "Sit back and follow your prototype from plan to build to delivery. The tracker updates as Deliverabl completes the work." %>
+      </div>
+      <div class="relative z-10 mt-16 grid -rotate-1 grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] items-center gap-6 sm:mt-20 sm:gap-10" data-testid="tracker-build-callout">
+        <p class="font-mono text-xl font-black uppercase leading-8 tracking-[0.06em] text-stone-950 sm:text-2xl sm:leading-10 lg:text-3xl lg:leading-[1.35]">Sit back and track the project while it’s being built.</p>
+        <svg class="h-40 w-full text-[#3157E7] sm:h-52 lg:h-64" viewBox="0 0 640 260" fill="none" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M16 232C187 244 356 234 455 198C519 175 548 124 558 64" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+          <path d="M520 108C533 89 546 74 558 64C571 77 582 93 590 113" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M18 246C191 256 361 246 463 207C529 181 557 130 566 70" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section id="how-builder-works" class="studio-section studio-modes border-y border-stone-950 px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="builder-process-heading">
+    <div class="mx-auto max-w-7xl">
+      <div class="max-w-4xl">
+        <p class="text-xs font-black uppercase tracking-[0.18em] text-blue-800">From brief to working product</p>
+        <h2 id="builder-process-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">You bring the goal.<br><span class="text-blue-700">Deliverabl handles the build.</span></h2>
+      </div>
+
+      <div class="mt-12 grid border-2 border-stone-950 bg-white shadow-[12px_12px_0_#3157E7] md:grid-cols-3">
+        <article class="min-h-72 border-b-2 border-stone-950 p-7 md:border-b-0 md:border-r-2 sm:p-9">
+          <p class="font-mono text-sm font-black text-blue-700">01 / FILL IT OUT</p>
+          <h3 class="mt-6 text-3xl font-black">Complete the app brief once.</h3>
+          <p class="mt-4 text-lg leading-8 text-stone-700">Answer guided questions about the idea, users, must-have features, references, and anything you already have.</p>
+        </article>
+        <article class="min-h-72 border-b-2 border-stone-950 bg-[#3157E7] p-7 text-white md:border-b-0 md:border-r-2 sm:p-9">
+          <p class="font-mono text-sm font-black text-lime-300">02 / AUTOMATE</p>
+          <h3 class="mt-6 text-3xl font-black">The build starts for you.</h3>
+          <p class="mt-4 text-lg leading-8 text-blue-100">Once the brief is submitted, Deliverabl plans the product and moves through the work automatically. No prompting. No extra commands. No driving each step.</p>
+        </article>
+        <article class="min-h-72 bg-[#D9FF57] p-7 sm:p-9">
+          <p class="font-mono text-sm font-black text-blue-800">03 / WATCH</p>
+          <h3 class="mt-6 text-3xl font-black">Sit back and watch it happen.</h3>
+          <p class="mt-4 text-lg leading-8 text-stone-800">Your tracker updates with the current milestone, completed work, upcoming steps, and evidence as the prototype moves toward delivery.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-section bg-white px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="builder-for-heading">
+    <div class="mx-auto max-w-7xl">
+      <div class="max-w-4xl">
+        <p class="text-xs font-black uppercase tracking-[0.18em] text-blue-800">Built for people turning ideas into products</p>
+        <h2 id="builder-for-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">You know the problem.<br><span class="text-stone-400">We build the solution.</span></h2>
+        <p class="mt-6 max-w-3xl text-lg leading-8 text-stone-700">Deliverabl is for founders, startups, operators, and studios with a product to prove or a workflow to improve—but no desire to spend months learning a builder, managing freelancers, or translating the idea into technical tasks.</p>
+      </div>
+      <div class="mt-12 grid border-2 border-stone-950 bg-white shadow-[12px_12px_0_#D9FF57] md:grid-cols-2 xl:grid-cols-4">
+        <% [
+          ["Startup founders", "Turn the idea into a focused MVP that is concrete enough to test, show, and evaluate."],
+          ["SaaS builders", "Get the accounts, workflows, subscriptions, and product experience behind a real SaaS idea."],
+          ["Operators", "Replace a spreadsheet, inbox, or scattered process with one useful internal application."],
+          ["Agencies & studios", "Ship websites and web apps for clients without expanding your permanent technical team."]
+        ].each_with_index do |(title, copy), index| %>
+          <% border_classes = ["border-b-2 border-stone-950 md:border-r-2 xl:border-b-0", "border-b-2 border-stone-950 xl:border-r-2 xl:border-b-0", "border-b-2 border-stone-950 md:border-b-0 md:border-r-2", ""][index] %>
+          <article class="min-h-72 p-7 sm:p-9 <%= border_classes %>">
+            <p class="font-mono text-xs font-black text-blue-700">0<%= index + 1 %></p>
+            <h3 class="mt-7 text-2xl font-black"><%= title %></h3>
+            <p class="mt-4 leading-7 text-stone-700"><%= copy %></p>
+          </article>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-section bg-[#3157E7] px-5 py-20 text-white sm:px-8 sm:py-28" aria-labelledby="build-types-heading">
+    <div class="mx-auto max-w-7xl">
+      <div>
+        <div class="max-w-4xl">
+          <p class="text-xs font-black uppercase tracking-[0.18em] text-lime-300">What we build</p>
+          <h2 id="build-types-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Working prototypes.<br><span class="text-blue-100">Ready to prove the idea.</span></h2>
+          <p class="mt-6 max-w-3xl text-lg leading-8 text-blue-100">More than a throwaway mockup. Focused prototypes and MVPs with the screens, workflows, sample data, and integrations needed to test the concept.</p>
+        </div>
+        <div class="mt-12 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <% [
+            ["Prototypes & MVPs", "Test the central idea with a working experience stakeholders can evaluate."],
+            ["SaaS products", "Accounts, onboarding, dashboards, subscriptions, and the workflow users return for."],
+            ["AI applications", "Useful AI features wrapped in a clear product instead of a generic chat screen."],
+            ["Websites & web apps", "Marketing sites, interactive tools, and other focused web experiences."],
+            ["Customer portals", "Accounts, dashboards, requests, files, and status in one branded place."],
+            ["Marketplaces", "Prototype profiles, listings, discovery, simulated transactions, and both sides of the workflow."],
+            ["Internal tools", "Purpose-built operations software without another heavyweight platform rollout."],
+            ["Membership products", "Protected content, subscriptions, onboarding, and a reason for users to return."]
+          ].each_with_index do |(title, copy), index| %>
+            <article class="border-2 border-stone-950 <%= [0, 3, 6].include?(index) ? "bg-[#D9FF57] text-stone-950" : "bg-white text-stone-950" %> p-6 shadow-[6px_6px_0_#1c1917]">
+              <h3 class="text-2xl font-black"><%= title %></h3><p class="mt-3 leading-7 text-stone-700"><%= copy %></p>
+            </article>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-section bg-[#F2F0E8] px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="starting-point-heading">
+    <div class="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-16">
+      <div class="grid grid-cols-2 gap-3 sm:gap-4">
+        <% [["A rough idea", "Enough to begin"], ["Screenshots", "Show the feeling"], ["A spreadsheet", "Reveal the workflow"], ["An old app", "Keep what works"]].each_with_index do |(title, note), index| %>
+          <article class="border-2 border-stone-950 p-5 sm:p-7 <%= index == 1 ? "translate-y-5 bg-[#D9FF57]" : index == 2 ? "-translate-y-2 bg-[#3157E7] text-white" : "bg-white" %>">
+            <p class="font-mono text-xs font-black <%= index == 2 ? "text-lime-300" : "text-blue-700" %>">INPUT / 0<%= index + 1 %></p>
+            <h3 class="mt-5 text-xl font-black sm:text-2xl"><%= title %></h3>
+            <p class="mt-2 text-sm font-bold <%= index == 2 ? "text-blue-100" : "text-stone-600" %>"><%= note %></p>
+          </article>
+        <% end %>
+      </div>
+      <div>
+        <p class="text-xs font-black uppercase tracking-[0.18em] text-blue-800">Start wherever you are</p>
+        <h2 id="starting-point-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Bring the messy version.<br><span class="text-[#3157E7]">We find the product inside it.</span></h2>
+        <p class="mt-6 text-lg leading-8 text-stone-700">You do not need a technical specification or perfectly organized brief. Bring notes, screenshots, references, spreadsheets, an existing workflow—or just explain the problem in plain language.</p>
+        <p class="mt-5 border-l-4 border-lime-400 pl-5 text-lg font-black">Deliverabl turns what you know into a buildable plan before touching the app.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-manifesto px-5 py-20 text-white sm:px-8 sm:py-28" aria-labelledby="not-chat-heading">
+    <div class="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
+      <div>
+        <p class="text-xs font-black uppercase tracking-[0.2em] text-lime-300">No-code was step one. No-prompt is next.</p>
+        <h2 id="not-chat-heading" class="mt-5 max-w-4xl text-5xl font-black leading-[0.94] tracking-[-0.055em] sm:text-7xl lg:text-8xl">Fill it out.<br>Then sit back.</h2>
+      </div>
+      <div class="border-t-2 border-white/50 pt-7 lg:border-l-2 lg:border-t-0 lg:pl-9 lg:pt-0">
+        <p class="text-2xl font-black leading-tight sm:text-3xl">You should not have to become an expert in no-code tools to get your app built.</p>
+        <p class="mt-5 text-lg font-semibold leading-8 text-blue-100">Submit the information once. Deliverabl turns it into decisions, screens, workflows, integrations, and a working prototype. No chat loop. No repeated prompts. You simply follow the tracker.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-section bg-[#F2F0E8] px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="included-heading">
+    <div class="mx-auto max-w-7xl">
+      <div class="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+        <div>
+          <p class="text-xs font-black uppercase tracking-[0.18em] text-blue-800">Built into the process</p>
+          <h2 id="included-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">The whole app.<br><span class="text-stone-400">Not just the screens.</span></h2>
+          <p class="mt-6 text-lg leading-8 text-stone-700">Every build is shaped around what the product needs—not a generic template or a pile of disconnected pages.</p>
+        </div>
+        <div class="grid border-2 border-stone-950 bg-white sm:grid-cols-2">
+          <% [
+            ["01", "Product direction", "A clear scope, user flow, and milestone plan before the build starts."],
+            ["02", "Interface design", "Responsive screens with a visual system that feels like your product."],
+            ["03", "Working workflows", "Data, accounts, permissions, automations, and the logic behind the UI."],
+            ["04", "Demo setup", "Test-mode payments, sample email flows, prototype hosting, and a clean handoff."]
+          ].each_with_index do |(number, title, copy), index| %>
+            <article class="p-7 sm:p-9 <%= "border-b-2 border-stone-950" if index < 2 %> <%= "sm:border-r-2 sm:border-stone-950" if index.even? %> <%= "border-b-2 border-stone-950 sm:border-b-0" if index == 2 %>">
+              <p class="font-mono text-sm font-black text-blue-700"><%= number %></p>
+              <h3 class="mt-5 text-2xl font-black"><%= title %></h3>
+              <p class="mt-3 leading-7 text-stone-700"><%= copy %></p>
+            </article>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-section bg-stone-950 px-5 py-20 text-white sm:px-8 sm:py-28" aria-labelledby="design-heading">
+    <div class="mx-auto max-w-7xl">
+      <div class="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-16">
+        <div>
+          <p class="text-xs font-black uppercase tracking-[0.18em] text-lime-300">Designed, not generated-looking</p>
+          <h2 id="design-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Your app should look like yours.</h2>
+          <p class="mt-6 text-lg font-medium leading-8 text-white">No generic chat window. No samey dashboard kit. The interface is shaped around the product, the audience, and the action users came to take.</p>
+        </div>
+        <div class="relative border-2 border-stone-950 bg-[#D9FF57] p-6 text-stone-950 shadow-[14px_14px_0_#3157E7] sm:p-9">
+          <div class="flex items-center justify-between border-b-2 border-stone-950 pb-5"><p class="font-mono text-xs font-black uppercase tracking-wider text-blue-800">Product system</p><span class="border-2 border-stone-950 bg-stone-950 px-3 py-1 text-xs font-black text-white">YOURS</span></div>
+          <div class="mt-7 grid gap-4 sm:grid-cols-[1fr_0.8fr]">
+              <div class="border-2 border-stone-950 bg-white p-6 text-stone-950"><p class="text-xs font-black text-blue-800">PRIMARY WORKFLOW</p><h3 class="mt-3 text-3xl font-black">Make the important action obvious.</h3><span class="mt-7 inline-flex border-2 border-stone-950 bg-[#3157E7] px-5 py-3 font-black text-white shadow-[4px_4px_0_#1c1917]">Start the main workflow →</span></div>
+            <div class="grid gap-4"><div class="border-2 border-stone-950 bg-stone-950 p-5 text-white"><p class="font-black">Clear states</p><p class="mt-2 text-sm font-medium text-stone-200">Empty, active, complete, and everything between.</p></div><div class="border-2 border-stone-950 bg-[#3157E7] p-5 text-white"><p class="font-black">Responsive by default</p><p class="mt-2 text-sm font-medium text-blue-100">Easy to evaluate across the screens used in your prototype review.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-section bg-white px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="connections-heading">
+    <div class="mx-auto max-w-7xl">
+      <div class="max-w-4xl">
+        <p class="text-xs font-black uppercase tracking-[0.18em] text-blue-800">The prototype plumbing</p>
+        <h2 id="connections-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">The parts users never see.<br><span class="text-stone-400">Handled.</span></h2>
+        <p class="mt-6 max-w-3xl text-lg leading-8 text-stone-700">A convincing prototype is more than a polished front end. Deliverabl connects test services that demonstrate payments, messages, data, and hosting without claiming production readiness.</p>
+      </div>
+      <div class="mt-12 grid gap-0 border-2 border-stone-950 sm:grid-cols-2 lg:grid-cols-4">
+        <% [["$", "Payments", "Test-mode Stripe flows and the right payment states."], ["@", "Email", "Sample transactional messages for evaluating the workflow."], ["DB", "Data", "A sensible prototype structure for accounts, content, and activity."], ["↑", "Hosting", "A reviewable prototype environment for demonstration and testing."]].each_with_index do |(mark, title, copy), index| %>
+          <% border_classes = ["border-b-2 border-stone-950 sm:border-r-2 lg:border-b-0", "border-b-2 border-stone-950 lg:border-b-0 lg:border-r-2", "border-b-2 border-stone-950 sm:border-b-0 sm:border-r-2", ""][index] %>
+          <article class="p-7 <%= border_classes %>">
+            <span class="grid size-14 place-items-center border-2 border-stone-950 bg-[#D9FF57] text-xl font-black"><%= mark %></span>
+            <h3 class="mt-6 text-2xl font-black"><%= title %></h3><p class="mt-3 leading-7 text-stone-700"><%= copy %></p>
+          </article>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-section bg-white px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="status-heading">
+    <div class="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.72fr_1.28fr] lg:items-center lg:gap-16">
+      <div>
+        <p class="text-xs font-black uppercase tracking-[0.18em] text-blue-800">Your build, in plain sight</p>
+        <h2 id="status-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Know what is happening.<br><span class="text-[#3157E7]">Without chasing updates.</span></h2>
+        <p class="mt-6 text-lg leading-8 text-stone-700">The tracker is your window into the automated build. It is not a client portal or a project-management workspace—it updates while Deliverabl turns your idea into a working prototype.</p>
+        <ul class="mt-8 grid gap-3 font-bold">
+          <li class="border-t-2 border-stone-950 pt-3">See the current build milestone</li>
+          <li class="border-t-2 border-stone-950 pt-3">Review completed deliverables and evidence</li>
+          <li class="border-t-2 border-stone-950 pt-3">Know exactly what comes next</li>
+        </ul>
+      </div>
+      <div class="border-2 border-stone-950 bg-stone-950 p-6 text-white shadow-[14px_14px_0_#D9FF57] sm:p-9">
+        <p class="font-mono text-xs font-black uppercase tracking-[0.16em] text-lime-300">Live build status</p>
+        <h3 class="mt-4 text-3xl font-black">Deliverabl is moving your project forward.</h3>
+        <div class="mt-8 flex items-end justify-between gap-4"><div><p class="text-sm font-bold text-blue-300">CURRENT MILESTONE</p><p class="mt-2 text-2xl font-black">Core product build</p></div><p class="text-3xl font-black">60%</p></div>
+        <div class="mt-4 h-4 border-2 border-slate-500 bg-slate-900"><div class="h-full w-3/5 bg-blue-400"></div></div>
+        <div class="mt-6 grid gap-3 sm:grid-cols-3"><div class="bg-emerald-400 p-4 text-emerald-950"><p class="text-xs font-black">DONE</p><p class="mt-2 font-black">Plan</p></div><div class="border-2 border-blue-200 bg-blue-500 p-4"><p class="text-xs font-black">NOW</p><p class="mt-2 font-black">Build</p></div><div class="border-2 border-slate-600 bg-slate-800 p-4 text-slate-200"><p class="text-xs font-black">NEXT</p><p class="mt-2 font-black">Delivery</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-section studio-email bg-[#F2F0E8] px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="builder-updates-heading">
+    <div class="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.88fr_1.12fr] lg:items-center lg:gap-16">
+      <div>
+        <p class="text-xs font-black uppercase tracking-[0.18em] text-blue-800">Updates with something to show</p>
+        <h2 id="builder-updates-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Progress you can see.<br><span class="text-stone-400">Not promises you have to chase.</span></h2>
+        <p class="mt-6 text-lg leading-8 text-stone-700">As the automated build moves through a milestone, you see what changed, what was completed, and what Deliverabl is doing next. The tracker stays current while you sit back—no “just checking in” message required.</p>
+      </div>
+      <article class="studio-email-card border-2 border-stone-950 bg-white p-6 shadow-[14px_14px_0_#3157E7] sm:p-9">
+        <div class="flex items-center justify-between border-b-2 border-stone-950 pb-5"><div><p class="font-mono text-xs font-black text-blue-700">BUILD UPDATE / 04</p><h3 class="mt-2 text-2xl font-black">The core workflow is ready.</h3></div><span class="hidden bg-[#D9FF57] px-3 py-2 text-xs font-black sm:block">MILESTONE MOVED</span></div>
+        <div class="mt-6 grid gap-4 sm:grid-cols-2"><div class="border-l-4 border-emerald-500 bg-emerald-50 p-5 text-stone-950"><p class="text-xs font-black text-emerald-800">COMPLETED</p><p class="mt-2 font-black">Account setup and onboarding flow</p></div><div class="border-l-4 border-blue-500 bg-blue-50 p-5 text-stone-950"><p class="text-xs font-black text-blue-800">UP NEXT</p><p class="mt-2 font-black">Test payments and demo settings</p></div></div>
+        <p class="mt-6 font-bold text-stone-600">Open the tracker for screenshots, decisions, and every deliverable behind this update.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="studio-section bg-[#D9FF57] px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="ownership-heading">
+    <div class="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
+      <div>
+        <p class="text-xs font-black uppercase tracking-[0.18em] text-blue-800">Your code, without the lock-in</p>
+        <h2 id="ownership-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">You own the code.<br><span class="text-blue-700">You choose what happens next.</span></h2>
+        <p class="mt-6 max-w-2xl text-lg leading-8 text-stone-800">Open it up and keep coding. Pass it to a freelancer or engineering team. Or continue building with Deliverabl. The prototype is yours, and you have options.</p>
+        <p class="mt-5 max-w-2xl border-l-4 border-stone-950 pl-5 font-black leading-7 text-stone-950">Your repository, product information, connected accounts, and data stay under your control.</p>
+      </div>
+      <div class="border-2 border-stone-950 bg-white p-7 shadow-[10px_10px_0_#1c1917] sm:p-9">
+        <p class="font-mono text-xs font-black uppercase tracking-wider text-blue-800">Three paths forward</p>
+        <h3 class="mt-3 text-2xl font-black">Take the prototype wherever you want.</h3>
+        <ul class="mt-6 grid gap-4">
+          <% [["01", "Keep coding", "Open the repository and continue the work yourself."], ["02", "Hand it off", "Give the code to a freelancer or qualified engineering team."], ["03", "Keep building here", "Request the next change from Deliverabl when you want it."]].each do |number, title, description| %>
+            <li class="grid grid-cols-[auto_1fr] gap-4 border-t-2 border-stone-950 pt-4"><span class="font-mono text-xs font-black text-blue-700"><%= number %></span><div><p class="font-black"><%= title %></p><p class="mt-1 text-sm leading-6 text-stone-600"><%= description %></p></div></li>
+          <% end %>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-section bg-white px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="builder-comparison-heading">
+    <div class="mx-auto max-w-7xl">
+      <div class="max-w-4xl">
+        <p class="text-xs font-black uppercase tracking-[0.18em] text-blue-800">Compared with leading no-code builders</p>
+        <h2 id="builder-comparison-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">They give you a builder.<br><span class="text-[#3157E7]">Deliverabl gives you the build.</span></h2>
+        <p class="mt-6 max-w-3xl text-lg leading-8 text-stone-700">Bubble, Glide, Softr, Lovable, Replit, Bolt, Base44, and FlutterFlow are capable platforms. They are strongest when you want to operate the tool yourself. Deliverabl is different: submit the brief once, follow the build through your tracker, and request straightforward changes after delivery without becoming the builder.</p>
+      </div>
+
+      <div class="mt-12 overflow-x-auto border-2 border-stone-950 shadow-[12px_12px_0_#D9FF57]">
+        <table class="w-full min-w-[78rem] border-collapse bg-white text-left">
+          <caption class="sr-only">Comparison of Bubble, Glide, Softr, Lovable, Replit, Bolt, Base44, FlutterFlow, and Deliverabl</caption>
+          <thead>
+            <tr class="border-b-2 border-stone-950">
+              <th class="w-36 bg-stone-950 p-5 font-mono text-xs font-black uppercase tracking-wider text-white">Builder</th>
+              <th class="border-l-2 border-stone-950 bg-[#F2F0E8] p-5 text-sm font-black">How you start</th>
+              <th class="border-l-2 border-stone-950 bg-[#F2F0E8] p-5 text-sm font-black">Your role after that</th>
+              <th class="border-l-2 border-stone-950 bg-[#F2F0E8] p-5 text-sm font-black">Strongest fit</th>
+              <th class="border-l-2 border-stone-950 bg-[#D9FF57] p-5 text-sm font-black">After the first build</th>
+              <th class="border-l-2 border-stone-950 bg-[#3157E7] p-5 text-sm font-black text-white">Why Deliverabl is different</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% [
+              ["Bubble", "Prompt or visual editor", "Refine with AI and visual logic tools", "Deep hands-on control for web and mobile apps", "Return to the editor or AI agent and make the changes", "No editor or app logic to learn"],
+              ["Glide", "Business data or Glide Agent", "Configure data, components, and workflows", "Data-first operational and internal apps", "Reconfigure the app, data, or workflows yourself", "No data-first builder to configure"],
+              ["Softr", "Prompt or connected data", "Manage blocks, permissions, and data sources", "Portals and internal business tools", "Return to the studio and update blocks, rules, or data", "The build and later changes are handled for you"],
+              ["Lovable", "Chat prompt", "Keep chatting to refine screens and logic", "Fast AI app co-creation", "Continue the conversation with more prompts", "No chat or prompting loop"],
+              ["Replit", "Prompt Replit Agent", "Test, request fixes, improve, and publish", "Flexible coded apps with an AI agent", "Prompt Agent again, test the result, and republish", "No prompt → test → improve loop"],
+              ["Bolt.new", "Prompt in chat", "Review, send follow-up prompts, edit, and deploy", "Fast JavaScript full-stack generation", "Send follow-up prompts or edit code, then redeploy", "No prompting or code editor to manage"],
+              ["Base44", "Prompt followed by AI questions", "Refine and manage the app in its builder", "All-in-one AI-built business apps", "Open the builder and request or make revisions", "One guided brief, then straightforward change requests"],
+              ["FlutterFlow", "Prompt or visual canvas", "Build visually and configure logic and data", "Custom mobile apps with visual control", "Edit visually, use an agent, or change exported code", "No visual development platform to master"],
+              ["Deliverabl", "One guided app brief", "Sit back and watch the tracker", "A working prototype without becoming the builder", "Request a minor change for $20 or a major change for $100", "Direction once. Automated execution. Changes remain available."]
+            ].each_with_index do |(builder, starting_point, user_role, strongest_fit, after_build, difference), index| %>
+              <tr class="border-b border-stone-300 last:border-b-0 <%= "bg-blue-50" if index == 8 %>">
+                <th class="p-5 text-base font-black <%= index == 8 ? "bg-[#3157E7] text-white" : "bg-stone-100" %>"><%= builder %></th>
+                <% [starting_point, user_role, strongest_fit].each do |value| %><td class="border-l-2 border-stone-950 p-5 align-top text-sm font-semibold leading-6 <%= index == 8 ? "text-blue-950" : "text-stone-700" %>"><%= value %></td><% end %>
+                <td class="border-l-2 border-stone-950 p-5 align-top text-sm font-bold leading-6 <%= index == 8 ? "bg-lime-100 text-stone-950" : "bg-lime-50 text-stone-700" %>"><%= after_build %></td>
+                <td class="border-l-2 border-stone-950 p-5 align-top text-sm font-black leading-6 text-blue-950"><span class="mr-2 text-blue-700">✓</span><%= difference %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="mt-8 border-2 border-stone-950 bg-[#D9FF57] p-7 shadow-[8px_8px_0_#1c1917] sm:grid sm:grid-cols-[1fr_auto] sm:items-center sm:gap-10 sm:p-9">
+        <div>
+          <p class="font-mono text-xs font-black uppercase tracking-[0.16em] text-blue-800">Completed does not mean frozen</p>
+          <h3 class="mt-3 text-3xl font-black">Your prototype can keep changing after delivery.</h3>
+          <p class="mt-3 max-w-2xl leading-7 text-stone-800">Tell Deliverabl what needs adjusting. We handle the change while you keep reviewing the prototype—still no editor and no prompting.</p>
+        </div>
+        <div class="mt-6 flex gap-3 sm:mt-0"><div class="border-2 border-stone-950 bg-white px-5 py-4"><p class="text-xs font-black text-stone-500">MINOR</p><p class="mt-1 text-3xl font-black">$20</p></div><div class="border-2 border-stone-950 bg-[#3157E7] px-5 py-4 text-white"><p class="text-xs font-black text-blue-100">MAJOR</p><p class="mt-1 text-3xl font-black">$100</p></div></div>
+      </div>
+
+      <div class="mt-12 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <% [
+          ["Bubble", "Best for builders who want deep visual control over product logic."],
+          ["Glide", "Best for teams building operational apps around business data."],
+          ["Softr", "Best for portals and internal tools connected to existing sources."],
+          ["Lovable", "Best for people who want to co-create an app through ongoing AI chat."],
+          ["Replit", "Best for flexible apps when you want an AI agent inside a full development workspace."],
+          ["Bolt.new", "Best for rapidly generating and iterating on JavaScript full-stack apps."],
+          ["Base44", "Best for creating an all-in-one app through an AI-guided builder."],
+          ["FlutterFlow", "Best for visual control over customized mobile and multi-platform apps."],
+          ["Deliverabl", "Best when you want the completed build and an easy path to request changes afterward."]
+        ].each_with_index do |(name, verdict), index| %>
+          <article class="border-2 border-stone-950 p-6 <%= index == 8 ? "bg-[#D9FF57] shadow-[6px_6px_0_#3157E7]" : "bg-white" %>">
+            <p class="font-mono text-xs font-black uppercase tracking-wider <%= index == 8 ? "text-blue-800" : "text-stone-500" %>"><%= name %></p>
+            <p class="mt-4 font-black leading-6"><%= verdict %></p>
+          </article>
+        <% end %>
+      </div>
+
+      <div class="mt-12 border-2 border-stone-950 bg-stone-950 p-7 text-white shadow-[10px_10px_0_#3157E7] sm:flex sm:items-center sm:justify-between sm:gap-10 sm:p-9">
+        <div><p class="font-mono text-xs font-black uppercase tracking-[0.16em] text-lime-300">The no-prompt no-code difference</p><h3 class="mt-3 text-3xl font-black">No tool to master. No prompting. No build status to guess.</h3></div>
+        <p class="mt-5 max-w-lg text-lg leading-8 text-stone-300 sm:mt-0">You provide the product direction. Deliverabl handles execution. The tracker gives you visibility without turning you into the developer.</p>
+      </div>
+      <p class="mt-6 text-xs leading-5 text-stone-500">Comparison reflects each company’s official product positioning as of August 2026. “Better” depends on whether you want a platform to operate or an app-building outcome handled for you.</p>
+    </div>
+  </section>
+
+  <section class="studio-section bg-stone-950 px-5 py-20 text-white sm:px-8 sm:py-28" aria-labelledby="iteration-heading">
+    <div class="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
+      <div>
+        <p class="text-xs font-black uppercase tracking-[0.18em] text-lime-300">After the first version</p>
+        <h2 id="iteration-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Delivery is a beginning.<br><span class="text-stone-400">Changes stay simple.</span></h2>
+        <p class="mt-6 text-lg leading-8 text-stone-300">Testing and stakeholder feedback will show what the product needs next. Small fixes stay small. Bigger changes are scoped clearly before work begins.</p>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <article class="border-2 border-white bg-white p-7 text-stone-950"><p class="font-mono text-xs font-black text-blue-700">MINOR CHANGE</p><p class="mt-5 text-5xl font-black">$20</p><p class="mt-2 font-bold">per fix</p><p class="mt-6 leading-7 text-stone-700">Copy adjustments, small visual corrections, and tightly contained refinements.</p></article>
+        <article class="border-2 border-lime-300 bg-[#3157E7] p-7 text-white"><p class="font-mono text-xs font-black text-lime-300">MAJOR CHANGE</p><p class="mt-5 text-5xl font-black">$100</p><p class="mt-2 font-bold">per fix</p><p class="mt-6 leading-7 text-blue-100">Meaningful workflow changes, larger interface updates, and deeper product revisions.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-section bg-[#F2F0E8] px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="focused-studio-heading">
+    <div class="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_0.8fr] lg:items-center lg:gap-16">
+      <div>
+        <p class="text-xs font-black uppercase tracking-[0.18em] text-blue-800">A focused independent builder</p>
+        <h2 id="focused-studio-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">Close to the idea.<br><span class="text-stone-400">Accountable for the result.</span></h2>
+        <p class="mt-6 max-w-3xl text-lg leading-8 text-stone-700">Deliverabl is deliberately small and direct. The people understanding the product are the people shaping the build, so your idea does not disappear into layers of sales calls, account management, and handoffs.</p>
+      </div>
+      <div class="border-2 border-stone-950 bg-[#D9FF57] p-7 shadow-[10px_10px_0_#3157E7] sm:p-9">
+        <p class="font-mono text-xs font-black text-blue-800">THE WORKING AGREEMENT</p>
+        <p class="mt-6 text-3xl font-black leading-tight">Clear scope. Visible progress. A working prototype at the end.</p>
+        <p class="mt-5 leading-7 text-stone-800">No inflated team chart. No mysterious build phase. No pretending a polished mockup is a production system.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-section border-y-2 border-stone-950 bg-stone-950 px-5 py-20 text-white sm:px-8 sm:py-28" aria-labelledby="prototype-disclosure-heading">
+    <div class="mx-auto max-w-7xl">
+      <div class="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-end lg:gap-16">
+        <div>
+          <p class="inline-flex border-2 border-lime-300 bg-[#D9FF57] px-3 py-2 font-mono text-xs font-black uppercase tracking-[0.18em] text-stone-950">Important disclosure</p>
+          <h2 id="prototype-disclosure-heading" class="mt-6 text-4xl font-black tracking-[-0.045em] sm:text-6xl">We can help put it live.<br><span class="text-lime-300">Built for an engineering handoff.</span></h2>
+        </div>
+        <p class="text-xl font-bold leading-9 text-stone-200">Deliverabl can help deploy your prototype to a hosting company such as Render, connect a production-grade database, and configure Stripe and email providers. Live infrastructure does not change the fact that the delivered application is a prototype.</p>
+      </div>
+
+      <div class="mt-12 grid border-2 border-white md:grid-cols-3">
+        <article class="border-b-2 border-white p-7 md:border-b-0 md:border-r-2 sm:p-8">
+          <p class="font-mono text-xs font-black uppercase tracking-wider text-lime-300">01 / Infrastructure</p>
+          <h3 class="mt-4 text-2xl font-black">The prototype can use serious infrastructure.</h3>
+          <p class="mt-4 leading-7 text-stone-300">Hosting, a managed database, domains, and provider accounts can be configured. Their production-grade labels do not certify the application itself.</p>
+        </article>
+        <article class="border-b-2 border-white p-7 md:border-b-0 md:border-r-2 sm:p-8">
+          <p class="font-mono text-xs font-black uppercase tracking-wider text-lime-300">02 / Connections</p>
+          <h3 class="mt-4 text-2xl font-black">We can connect Stripe and email.</h3>
+          <p class="mt-4 leading-7 text-stone-300">Connecting providers shows the intended workflow. It does not certify the entire application for real payments, messages, traffic, or users.</p>
+        </article>
+        <article class="p-7 sm:p-8">
+          <p class="font-mono text-xs font-black uppercase tracking-wider text-lime-300">03 / Handoff</p>
+          <h3 class="mt-4 text-2xl font-black">A qualified engineer takes it forward.</h3>
+          <p class="mt-4 leading-7 text-stone-300">The intended next step is review, security hardening, production planning, and ongoing ownership by an experienced engineer or engineering team.</p>
+        </article>
+      </div>
+
+      <div class="mt-10 flex flex-col gap-5 border-l-4 border-lime-300 bg-white/10 p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+        <p class="max-w-3xl font-bold leading-7 text-stone-100">Deliverabl does not claim the prototype is ready for real users, traffic, payments, or protected against security issues arising from code, dependencies, configuration, or outside attacks.</p>
+        <%= link_to "Read the full Terms →", terms_path, class: "inline-flex shrink-0 justify-center border-2 border-white bg-white px-6 py-3 font-black text-stone-950 hover:bg-lime-300" %>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-section studio-pricing bg-[#D9FF57] px-5 py-20 sm:px-8 sm:py-28" aria-labelledby="builder-pricing-heading">
+    <div class="mx-auto max-w-7xl">
+      <div class="max-w-3xl">
+        <p class="text-xs font-black uppercase tracking-[0.18em] text-blue-800">Simple pricing</p>
+        <h2 id="builder-pricing-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] sm:text-6xl">One project fee.<br><span class="text-blue-700">Clear add-ons.</span></h2>
+      </div>
+      <div class="mt-12 grid border-2 border-stone-950 bg-white shadow-[14px_14px_0_#3157E7] lg:grid-cols-[0.85fr_1.15fr]">
+        <div class="border-b-2 border-stone-950 p-7 lg:border-b-0 lg:border-r-2 sm:p-10">
+          <p class="font-mono text-xs font-black uppercase tracking-[0.16em] text-blue-700">Complete app build</p>
+          <p class="mt-6 text-6xl font-black tracking-[-0.06em]">$1,000</p>
+          <p class="mt-2 text-lg font-black">per project, once</p>
+          <p class="mt-6 leading-7 text-stone-700">A focused no-code prototype planned, designed, built, and prepared for evaluation.</p>
+          <%= link_to "Start your app", new_user_registration_path, class: "mt-8 inline-flex border-2 border-stone-950 bg-[#3157E7] px-7 py-4 font-black text-white shadow-[6px_6px_0_#1c1917]" %>
+        </div>
+        <div class="p-7 sm:p-10">
+          <h3 class="text-2xl font-black">Fixes &amp; prototype setup</h3>
+          <dl class="mt-6 grid gap-3 sm:grid-cols-2">
+            <% [["Minor changes", "$20 / fix"], ["Major changes", "$100 / fix"], ["Stripe setup", "$120"], ["Email setup", "$120"], ["Deployment setup", "$120"]].each do |label, price| %>
+              <div class="flex justify-between gap-4 border-t-2 border-stone-950 pt-3"><dt class="font-bold"><%= label %></dt><dd class="whitespace-nowrap font-black"><%= price %></dd></div>
+            <% end %>
+          </dl>
+          <div class="mt-7 bg-stone-950 p-5 text-white sm:flex sm:items-center sm:justify-between sm:gap-5">
+            <div><p class="font-mono text-xs font-black uppercase tracking-wider text-lime-300">Setup package</p><p class="mt-2 font-bold">Stripe + email + deployment</p><p class="mt-1 text-sm text-stone-400">Save $60 when you bundle all three.</p></div>
+            <p class="mt-4 text-4xl font-black sm:mt-0">$300</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="border-b-2 border-stone-950 bg-[#3157E7] px-5 py-20 text-white sm:px-8 sm:py-28">
+    <div class="mx-auto max-w-5xl text-center">
+      <p class="font-mono text-xs font-black uppercase tracking-[0.2em] text-lime-300">Your idea is enough to start</p>
+      <h2 class="mt-5 text-5xl font-black leading-[0.95] tracking-[-0.055em] sm:text-7xl">Stop assembling tools.<br>Start building the app.</h2>
+      <%= link_to "Build with Deliverabl →", new_user_registration_path, class: "mt-10 inline-flex border-2 border-stone-950 bg-[#D9FF57] px-8 py-4 text-lg font-black text-stone-950 shadow-[8px_8px_0_#1c1917]" %>
+    </div>
+  </section>
+
+  <footer class="bg-stone-950 px-5 py-10 text-white sm:px-8">
+    <div class="mx-auto flex max-w-7xl flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+      <%= render "shared/wordmark", tone: :light %>
+      <p class="max-w-xl text-sm font-bold leading-6 text-stone-300">Projects created by or with Deliverabl are prototypes intended for handoff to an experienced, qualified engineer or engineering team before real-user use.</p>
+      <div class="flex flex-wrap gap-5 text-sm font-bold"><%= link_to "Terms", terms_path, class: "hover:text-lime-300" %><%= link_to "Privacy", privacy_path, class: "hover:text-lime-300" %><%= link_to "Back to current site", root_path, class: "hover:text-lime-300" %></div>
+    </div>
+  </footer>
+</main>

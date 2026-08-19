@@ -1,0 +1,108 @@
+<% content_for :title, "Terms of Use | deliverabl" %>
+
+<main class="internal-shell min-h-screen bg-[#F8FAFC] text-stone-950">
+  <header class="border-b-2 border-stone-950 bg-white">
+    <div class="mx-auto flex max-w-5xl items-center justify-between gap-5 px-5 py-5 sm:px-8">
+      <%= link_to root_path, aria: { label: "deliverabl home" } do %><%= render "shared/wordmark" %><% end %>
+      <%= link_to(user_signed_in? ? "Dashboard" : "Home", user_signed_in? ? dashboard_path : root_path, class: "text-sm font-black text-orange-700") %>
+    </div>
+  </header>
+
+  <article class="mx-auto max-w-4xl px-5 py-12 sm:px-8 sm:py-16">
+    <p class="text-xs font-black uppercase tracking-[0.18em] text-orange-700">Legal / Terms</p>
+    <h1 class="mt-3 text-4xl font-black tracking-[-0.04em] sm:text-6xl">Terms of Use</h1>
+    <p class="mt-4 text-sm font-bold text-stone-500">Effective August 18, 2026</p>
+
+    <section class="mt-8 border-2 border-stone-950 bg-[#D9FF57] p-6 shadow-[8px_8px_0_#1c1917] sm:p-8" aria-labelledby="terms-prototype-summary">
+      <p class="font-mono text-xs font-black uppercase tracking-[0.16em] text-blue-900">Important / Prototype-only service</p>
+      <h2 id="terms-prototype-summary" class="mt-3 text-3xl font-black">Live does not mean production-ready.</h2>
+      <p class="mt-4 text-lg font-bold leading-8">All projects created by Deliverabl or created with the Deliverabl service are prototypes only. Deliverabl may help deploy a prototype with a hosting company, configure a production-grade database, and connect Stripe or email providers. Live infrastructure does not make the application itself production-ready; the intended next step is handoff to an experienced, qualified engineer or engineering team.</p>
+    </section>
+
+    <p class="mt-10 max-w-3xl text-lg leading-8 text-stone-700">These Terms of Use govern access to deliverabl.io, the Deliverabl application, project-building services, demos, project pages, and related features operated by deliverabl, llc. By creating an account, submitting a project, or using the service, you agree to these Terms and the <%= link_to "Privacy Policy", privacy_path, class: "font-black text-blue-700 underline underline-offset-2" %>.</p>
+
+    <div class="mt-10 grid gap-6 [&_a]:font-black [&_a]:text-blue-700 [&_a]:underline [&_a]:underline-offset-2 [&_h2]:text-2xl [&_h2]:font-black [&_li]:leading-7 [&_p]:leading-7 [&_p]:text-stone-700 [&_section]:border-2 [&_section]:border-stone-950 [&_section]:bg-white [&_section]:p-6 sm:[&_section]:p-8 [&_ul]:mt-4 [&_ul]:grid [&_ul]:gap-2 [&_ul]:pl-5 [&_ul]:text-stone-700 [&_ul]:list-disc">
+      <section aria-labelledby="terms-acceptance">
+        <h2 id="terms-acceptance">1. Eligibility and acceptance</h2>
+        <p class="mt-3">You must be able to enter a binding agreement where you live and provide accurate account information. If you use Deliverabl for a company or other organization, you represent that you have authority to accept these Terms for it. You are responsible for your account credentials and activity.</p>
+      </section>
+
+      <section aria-labelledby="terms-prototype">
+        <h2 id="terms-prototype">2. Prototype-only limitation</h2>
+        <p class="mt-3"><strong>Deliverabl does not provide production-ready software.</strong> Every project created by Deliverabl or with Deliverabl is a prototype, proof of concept, or MVP for evaluation purposes only.</p>
+        <ul>
+          <li>Deliverabl may help publish a prototype through a third-party hosting company, including a platform such as Render; configure a managed or production-grade database; and connect the application to Stripe, email providers, or other third-party services.</li>
+          <li>Publishing, hosting, deploying, or connecting a project does not mean that Deliverabl has reviewed, approved, certified, or warranted the application for production use.</li>
+          <li>Deliverabl does not claim that the application as a whole is ready for real users, real traffic, real payments, real transactions, consequential decisions, or business-critical operations.</li>
+          <li>Deliverabl does not claim that the application is secure or protected against vulnerabilities or other security issues arising from application code, generated code, dependencies, third-party services, configuration, infrastructure, or outside attacks.</li>
+          <li>Do not enter real personal, confidential, financial, health, authentication, regulated, or otherwise sensitive data into a Deliverabl project.</li>
+          <li>Hosting, payment, email, account, data, and other integration assistance is setup assistance only—not a security review, production-readiness assessment, compliance review, or guarantee of safe operation.</li>
+        </ul>
+        <p class="mt-4">Every delivered application is intended for eventual handoff to an experienced, qualified engineer or engineering team. That engineer or team should independently review the code and dependencies, assess the architecture and infrastructure, test the application, remediate security issues, complete accessibility and compliance work, plan monitoring and maintenance, and decide whether and how the application can be prepared for production. If you choose to expose a prototype to real users, traffic, payments, or data before that work, you do so at your own risk and remain solely responsible for that use. Deliverabl does not represent or warrant that a prototype will satisfy production requirements.</p>
+      </section>
+
+      <section aria-labelledby="terms-service">
+        <h2 id="terms-service">3. The service</h2>
+        <p class="mt-3">Deliverabl may use automated systems and third-party services to interpret a brief and help generate plans, interfaces, workflows, code, content, and other prototype materials. Automated output may be incomplete, inaccurate, insecure, unavailable, or unsuitable for your intended purpose. You are responsible for reviewing and testing all output.</p>
+        <p class="mt-4">Features, availability, supported integrations, timelines, and the service itself may change. Deliverabl may suspend work needed to address abuse, security, technical problems, unpaid amounts, or violations of these Terms.</p>
+      </section>
+
+      <section aria-labelledby="terms-responsibility">
+        <h2 id="terms-responsibility">4. Your responsibilities</h2>
+        <p class="mt-3">You are responsible for your project brief, uploaded material, instructions, account access, testing, backups, and decisions based on prototype output. You must obtain all rights and permissions needed for anything you submit and must not ask Deliverabl to create or facilitate unlawful, deceptive, harmful, infringing, or abusive material or activity.</p>
+      </section>
+
+      <section aria-labelledby="terms-content">
+        <h2 id="terms-content">5. Your content and project output</h2>
+        <p class="mt-3">You retain ownership of material you submit. You give Deliverabl a limited license to host, copy, process, modify, and display that material as needed to provide, secure, and improve the service. You represent that your content and instructions do not violate another person’s rights.</p>
+        <p class="mt-4">Subject to full payment of applicable fees, as between you and Deliverabl, you own the original project code and output created specifically for you. To the extent Deliverabl holds transferable rights in that original output, Deliverabl assigns those rights to you. You may open and modify the code, continue development yourself, give it to a freelancer or engineering team, or ask Deliverabl to continue building.</p>
+        <p class="mt-4">Output may contain open-source components, third-party services, common patterns, or material subject to separate licenses and rights; those materials remain governed by their applicable terms and are not transferred beyond what those terms allow. Deliverabl does not guarantee that generated output is unique or non-infringing.</p>
+      </section>
+
+      <section aria-labelledby="terms-fees">
+        <h2 id="terms-fees">6. Fees, changes, and payment</h2>
+        <p class="mt-3">Prices and included work are those shown when you order or agree to a project scope. Additional fixes, changes, integrations, setup, or services may require an additional fee. Unless required by law or expressly stated in writing, fees for work already performed are non-refundable. You authorize the applicable payment provider to process agreed charges.</p>
+      </section>
+
+      <section aria-labelledby="terms-third-parties">
+        <h2 id="terms-third-parties">7. Third-party services</h2>
+        <p class="mt-3">Projects may reference or connect to third-party tools, code, APIs, hosting, payment, email, or data services. Their terms, limits, fees, availability, and privacy practices apply separately. Deliverabl does not control and is not responsible for third-party services.</p>
+      </section>
+
+      <section aria-labelledby="terms-conduct">
+        <h2 id="terms-conduct">8. Acceptable use</h2>
+        <p class="mt-3">You may not misuse Deliverabl, interfere with its operation, bypass access controls, probe for vulnerabilities without written permission, upload malware, scrape the service, impersonate others, violate law, infringe rights, or use the service to create dangerous, fraudulent, discriminatory, or abusive systems.</p>
+      </section>
+
+      <section aria-labelledby="terms-disclaimer">
+        <h2 id="terms-disclaimer">9. Disclaimers</h2>
+        <p class="mt-3">To the fullest extent permitted by law, Deliverabl and all project output are provided “as is” and “as available.” Deliverabl disclaims implied warranties, including merchantability, fitness for a particular purpose, title, non-infringement, and warranties arising from course of dealing. Deliverabl does not warrant uninterrupted operation, error-free output, security, production readiness, legal compliance, accessibility compliance, performance, scalability, or suitability for real users.</p>
+      </section>
+
+      <section aria-labelledby="terms-liability">
+        <h2 id="terms-liability">10. Limitation of liability</h2>
+        <p class="mt-3">To the fullest extent permitted by law, deliverabl, llc and its owners, contractors, and service providers will not be liable for indirect, incidental, special, consequential, exemplary, or punitive damages; lost profits, revenue, data, goodwill, or opportunities; or damages arising from production use, real-user use, third-party services, or reliance on prototype output. Deliverabl’s total liability arising from a claim will not exceed the amount you paid Deliverabl for the project or service giving rise to that claim during the twelve months before the event. Some jurisdictions do not allow certain limitations, so portions of this section may not apply to you.</p>
+      </section>
+
+      <section aria-labelledby="terms-termination">
+        <h2 id="terms-termination">11. Suspension and termination</h2>
+        <p class="mt-3">You may stop using the service at any time. Deliverabl may restrict, suspend, or terminate access for a material or repeated violation of these Terms, nonpayment, risk to the service or others, or legal requirements. Terms that by their nature should survive termination—including ownership, payment obligations, disclaimers, and liability limits—will survive.</p>
+      </section>
+
+      <section aria-labelledby="terms-changes">
+        <h2 id="terms-changes">12. Changes to these Terms</h2>
+        <p class="mt-3">Deliverabl may update these Terms as the service changes. Material changes will be communicated through the service or another reasonable method. The effective date above identifies the current version. Continued use after updated Terms take effect constitutes acceptance where permitted by law.</p>
+      </section>
+
+      <section aria-labelledby="terms-general">
+        <h2 id="terms-general">13. General terms</h2>
+        <p class="mt-3">These Terms and the Privacy Policy are the agreement between you and deliverabl, llc concerning the service unless a separate written agreement applies. If part of these Terms is unenforceable, the remaining terms remain in effect. Failure to enforce a term is not a waiver. You may not transfer your agreement without Deliverabl’s consent; Deliverabl may transfer it as part of a reorganization, financing, merger, acquisition, or sale of the service.</p>
+      </section>
+
+      <section aria-labelledby="terms-contact">
+        <h2 id="terms-contact">14. Contact</h2>
+        <p class="mt-3">Questions about these Terms can be sent to <%= mail_to "team@deliverabl.io" %>. Signed-in users can also use <%= link_to "Request support", new_request_path(category: :support) %>.</p>
+      </section>
+    </div>
+  </article>
+</main>

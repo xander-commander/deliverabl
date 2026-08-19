@@ -14,6 +14,7 @@ module Github
     class Unauthorized < Error; end
     class RepositoryNameTaken < Error; end
     class PermissionDenied < Error; end
+    class NotFound < Error; end
 
     def initialize(config: Rails.application.config.x.github)
       @config = config
@@ -92,6 +93,25 @@ module Github
       request(:get, "/repos/#{escape_path(owner)}/#{escape_path(name)}", token: installation_token(installation))
     end
 
+    def repository_file(installation, owner, name, path)
+      request(:get, "/repos/#{escape_path(owner)}/#{escape_path(name)}/contents/#{escape_path(path)}", token: installation_token(installation))
+    rescue Unauthorized
+      installation.mark_revoked!
+      raise
+    end
+
+    def create_file(installation, owner, name, path, content:, message:)
+      request(
+        :put,
+        "/repos/#{escape_path(owner)}/#{escape_path(name)}/contents/#{escape_path(path)}",
+        token: installation_token(installation),
+        body: { message: message, content: Base64.strict_encode64(content) }
+      )
+    rescue Unauthorized
+      installation.mark_revoked!
+      raise
+    end
+
     private
 
     attr_reader :config
@@ -157,6 +177,7 @@ module Github
       when 200..299 then body
       when 401 then raise Unauthorized, "GitHub access has expired or was revoked. Reconnect and try again."
       when 403 then raise PermissionDenied, "GitHub did not allow that action. Check the app’s repository access and try again."
+      when 404 then raise NotFound, "The requested GitHub resource was not found."
       when 422
         duplicate = Array(body["errors"]).any? { |item| item.is_a?(Hash) && item["code"] == "already_exists" }
         raise RepositoryNameTaken, "That repository name is already in use. Try another name." if duplicate

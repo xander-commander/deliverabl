@@ -2,6 +2,9 @@
 <% top_margin = local_assigns.fetch(:top_margin, "mt-10") %>
 <% public_read_only = local_assigns.fetch(:public_read_only, false) %>
 <% enhanced_milestones = local_assigns.fetch(:enhanced_milestones, true) %>
+<% tracker_kicker = local_assigns.fetch(:tracker_kicker, @project.complete? ? "Completed project tracker" : "Live project tracker") %>
+<% tracker_headline = local_assigns.fetch(:tracker_headline, @project.complete? ? "#{@project.tracker_team_name} completed #{@project.name}." : "#{@project.tracker_team_name} #{@project.project_team.one? ? "is" : "are"} moving #{@project.name} forward.") %>
+<% tracker_description = local_assigns.fetch(:tracker_description, "Select a milestone to view its deliverables, evidence, progress, and next step#{@project.view_and_comment? && !public_read_only ? ", then join the conversation" : ""}.") %>
 <% many_milestones = enhanced_milestones && @project.milestones.length >= 5 %>
 <% requested_milestone_index = @project.milestones.index { |milestone| milestone.id == requested_milestone } if requested_milestone.positive? %>
 <% initial_milestone = requested_milestone_index || -1 %>
@@ -23,7 +26,7 @@
            data-controller="milestone-tracker"
            data-milestone-tracker-index-value="<%= initial_milestone %>">
     <header class="flex flex-col gap-4 border-b border-slate-700 bg-[#202B38] px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-      <div><p class="text-sm font-black uppercase tracking-[0.16em] text-orange-300"><%= @project.complete? ? "Completed project tracker" : "Live project tracker" %></p><h2 class="mt-2 text-2xl font-black leading-tight"><%= @project.complete? ? "#{@project.tracker_team_name} completed #{@project.name}." : "#{@project.tracker_team_name} #{@project.project_team.one? ? "is" : "are"} moving #{@project.name} forward." %></h2><p class="mt-3 text-base font-semibold leading-6 text-slate-300">Select a milestone to view its deliverables, evidence, progress, and next step<%= @project.view_and_comment? && !public_read_only ? ", then join the conversation" : "" %>.</p></div>
+      <div><p class="text-sm font-black uppercase tracking-[0.16em] text-orange-300"><%= tracker_kicker %></p><h2 class="mt-2 text-2xl font-black leading-tight"><%= tracker_headline %></h2><p class="mt-3 text-base font-semibold leading-6 text-slate-300"><%= tracker_description %></p></div>
       <div class="shrink-0 sm:text-right"><div class="rounded-xl border border-slate-600 bg-slate-950/30 px-4 py-3"><p class="text-sm font-black uppercase tracking-[0.12em] text-orange-300">Project target</p><p class="mt-1 text-lg font-black text-white"><%= @project.deadline&.to_fs(:long) || "To be confirmed" %></p><p class="mt-2 text-sm font-medium text-slate-300">Updated <%= time_ago_in_words(@project.updated_at) %> ago</p></div><% if @project.demo_url.present? %><%= link_to "View live demo ↗", @project.demo_url, target: "_blank", rel: "noopener noreferrer", class: "mt-3 inline-flex w-full justify-center rounded-xl bg-lime-300 px-4 py-3 text-sm font-black text-stone-950 hover:bg-lime-200" %><% end %></div>
     </header>
 

@@ -94,8 +94,10 @@
           <%= f.check_box :terms_accepted,
             required: true,
             class: "auth-checkbox mt-1 size-4 shrink-0 border-stone-950 text-blue-600 focus:ring-blue-300" %>
-          <span>I agree to deliverabl’s Terms and acknowledge the <%= link_to "Privacy Policy", privacy_path, class: "font-black underline underline-offset-2" %>.</span>
+          <span>I agree to deliverabl’s <%= link_to "Terms", terms_path, class: "font-black underline underline-offset-2" %>, including the prototype-only limitation, and acknowledge the <%= link_to "Privacy Policy", privacy_path, class: "font-black underline underline-offset-2" %>.</span>
         </label>
+
+        <p class="border-l-4 border-orange-500 bg-orange-50 px-4 py-3 text-xs font-bold leading-5 text-stone-700">Projects created by or with Deliverabl are prototypes intended for handoff to an experienced, qualified engineer or engineering team before real-user use.</p>
 
         <%= f.submit "Create account",
           class: "auth-submit mt-1 cursor-pointer px-7 py-3.5 font-black text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300" %>

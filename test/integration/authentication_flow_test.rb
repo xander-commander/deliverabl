@@ -38,6 +38,8 @@ class AuthenticationFlowTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /before paying anything/i, count: 0
     assert_select "input[name='user[username]'][required]"
     assert_select "select[name='user[time_zone]'][required]"
+    assert_select "a[href='#{terms_path}']", text: "Terms"
+    assert_select "body", text: /prototype-only limitation.*prototypes intended for handoff.*qualified engineer.*engineering team.*real-user use/m
 
     assert_difference("User.count", 1) do
       post user_registration_url, params: {

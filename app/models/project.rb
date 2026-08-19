@@ -145,6 +145,15 @@ class Project < ApplicationRecord
     persisted_resource_attachments.select { |attachment| self.class.requirements_resource?(attachment) }
   end
 
+  def finalized_generated_requirements
+    persisted_resource_attachments
+      .where(resource_type: "requirements")
+      .joins(:blob)
+      .where(active_storage_blobs: { content_type: GENERATED_REQUIREMENTS_TYPES })
+      .order(created_at: :desc, id: :desc)
+      .first
+  end
+
   def has_requirements?
     if resources.loaded?
       resources.attachments.any? { |attachment| self.class.requirements_resource?(attachment) }

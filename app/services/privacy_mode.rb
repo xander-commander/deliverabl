@@ -11,7 +11,7 @@ module PrivacyMode
       :landing
     when [ "devise/sessions", "new" ]
       :login
-    when [ "pages", "hire" ], [ "pages", "privacy" ],
+    when [ "pages", "hire" ], [ "pages", "privacy" ], [ "pages", "terms" ],
          [ "users/registrations", "new" ], [ "users/registrations", "create" ]
       :blank
     end

@@ -3,6 +3,13 @@ class GithubRepository < ApplicationRecord
   belongs_to :github_installation
 
   enum :source, { created: 0, selected: 1 }, default: :created
+  enum :readme_status, {
+    awaiting_requirements: 0,
+    initialized: 1,
+    readme_already_present: 2,
+    initialization_failed: 3,
+    not_applicable: 4
+  }, default: :awaiting_requirements, prefix: true
 
   validates :repository_id, :owner, :name, :html_url, presence: true
   validates :repository_id, uniqueness: true
@@ -13,6 +20,12 @@ class GithubRepository < ApplicationRecord
   validate :installation_belongs_to_project_creator
   validate :repository_belongs_to_installation_account
   validate :html_url_is_github
+
+  before_validation :skip_readme_initialization_for_selected_repository, on: :create
+
+  def readme_ready?
+    readme_status_initialized? || readme_status_readme_already_present?
+  end
 
   def self.attributes_from_api(repository, source:)
     {
@@ -27,6 +40,10 @@ class GithubRepository < ApplicationRecord
   end
 
   private
+
+  def skip_readme_initialization_for_selected_repository
+    self.readme_status = :not_applicable if selected?
+  end
 
   def installation_belongs_to_project_creator
     return if project.blank? || github_installation.blank? || github_installation.user_id == project.creator_id

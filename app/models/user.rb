@@ -1,5 +1,5 @@
 class User < ApplicationRecord
-  CURRENT_TERMS_VERSION = "2026-08-02"
+  CURRENT_TERMS_VERSION = "2026-08-18"
   RESERVED_USERNAMES = %w[admin dashboard demo feedbacks github requests pages projects users p up hire privacy].freeze
 
   attr_accessor :terms_accepted
