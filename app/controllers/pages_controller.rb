@@ -1,10 +1,6 @@
 class PagesController < ApplicationController
   def home
     @project = landing_preview_project
-  end
-
-  def builder_preview
-    @project = landing_preview_project
     @project.name = "your app"
     @project.milestones[0].name = "Plan"
     @project.milestones[1].name = "Build"

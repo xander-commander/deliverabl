@@ -86,7 +86,6 @@ Rails.application.routes.draw do
   get "/hire", to: "pages#hire", as: :hire
   get "/privacy", to: "pages#privacy", as: :privacy
   get "/terms", to: "pages#terms", as: :terms
-  get "/builder-preview", to: "pages#builder_preview", as: :builder_preview
   resources :hire_inquiries, only: :create
   get "/hire/projects/:id", to: "pages#hire_project", as: :hire_project
   get "/:username/:project_slug", to: "projects#friendly", as: :friendly_project
