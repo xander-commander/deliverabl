@@ -1,6 +1,6 @@
 <%= form_with model: project, url: (@ai_mode ? project_plan_generations_path : (project.persisted? ? project_path(project) : projects_path)), class: "grid gap-7", data: (@ai_mode ? { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } : {}) do |form| %>
   <% if project.persisted? %>
-    <div id="change-project-type" class="rounded-2xl <%= "border-2 border-orange-500 bg-orange-50 p-4 ring-4 ring-orange-100" if params[:highlight] == "project_type" %>"><%= form.label :project_kind, "Project type", class: "text-sm font-bold" %><%= form.select :project_kind, [["Individual", "personal_project"], ["Co-op", "coop_project"], ["Client", "client_project"], ["Take-home project", "take_home_project"]], {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %><p class="mt-1 text-xs text-stone-500">You can change this later. Take-home projects create a shareable applicant link.</p></div>
+    <div id="change-project-type" class="rounded-2xl <%= "border-2 border-orange-500 bg-orange-50 p-4 ring-4 ring-orange-100" if params[:highlight] == "project_type" %>"><%= form.label :project_kind, "Project type", class: "text-sm font-bold" %><%= form.select :project_kind, [["Individual", "personal_project"], ["Co-op", "coop_project"], ["Client", "client_project"]], {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %><p class="mt-1 text-xs text-stone-500">You can change this later.</p></div>
   <% else %>
     <%= form.hidden_field :project_kind %>
   <% end %>

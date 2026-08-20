@@ -1,0 +1,10 @@
+<div class="studio-burning-cash" aria-hidden="true">
+  <div class="studio-burning-cash__bill studio-burning-cash__bill--1"><span>$</span></div>
+  <div class="studio-burning-cash__bill studio-burning-cash__bill--2"><span>$</span></div>
+  <div class="studio-burning-cash__bill studio-burning-cash__bill--3"><span>$</span></div>
+  <div class="studio-burning-cash__flame">
+    <% 50.times do |p| %>
+      <div class="studio-burning-cash__particle" style="left: calc((100% - 5em) * <%= (p / 50.0).round(4) %>); animation-delay: <%= rand.round(3) %>s;"></div>
+    <% end %>
+  </div>
+</div>
