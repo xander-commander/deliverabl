@@ -55,6 +55,9 @@ Rails.application.routes.draw do
       post :select
       post :initialize_readme
     end
+    resource :autonomous_build, only: [ :create ] do
+      get :status
+    end
   end
   get "github/callback", to: "github_callbacks#show", as: :github_app_callback
   post "github/webhook", to: "github_webhooks#create", as: :github_webhook

@@ -36,14 +36,14 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     get root_url
 
     assert_response :success
-    assert_select "title", text: "deliverabl — The no-prompt no-code app builder"
+    assert_select "title", text: "deliverabl — The no-prompt no-code web app builder"
     assert_select "main.marketing-home"
     assert_select "main.marketing-home > section", minimum: 16
     assert_select "h1", text: /From idea to done.*Nothing in the way/m
     assert_select ".studio-hero h1 sup", text: "*"
     assert_select ".studio-hero", text: /“Done” here means a prototype has been built/
-    assert_select "body", text: /A no-code, no-prompt app builder/i
-    assert_select ".studio-kicker em", text: "app builder."
+    assert_select "body", text: /A no-code, no-prompt web app builder/i
+    assert_select ".studio-kicker em", text: "web app builder."
     assert_select "main.marketing-home", text: /No code\..*No prompts\..*Describe what you want, and Deliverabl builds it\..*The no-prompt way to turn an idea into a working prototype\./m
     assert_select ".studio-hero span.-rotate-1.bg-\\[\\#3157E7\\]", text: "No prompts."
     assert_select ".studio-hero span.text-4xl.sm\\:text-6xl", text: "No code."
@@ -69,7 +69,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='design-heading'] div.h-12", count: 0
     assert_select "section[aria-labelledby='connections-heading']", text: /Optional prototype setup.*can be added to your project.*Payments.*Email.*API integration.*Data.*hosting.*Custom domain connection/m
     assert_select "section.hidden[aria-labelledby='status-heading']"
-    assert_select "section[aria-labelledby='ownership-heading']", text: /You own the code.*Nobody owns your next move.*Continue with Deliverabl.*engineering team.*start coding.*repository.*accounts.*data/mi
+    assert_select "section[aria-labelledby='ownership-heading']", text: /You own the code.*Nobody owns your next move.*Continue with Deliverabl.*engineering team.*start coding.*project.*accounts.*data/mi
     assert_select "section[aria-labelledby='ownership-heading'] li", count: 3
     assert_select "section[aria-labelledby='ownership-heading'] li:nth-child(1)", text: /Keep building here/
     assert_select "section[aria-labelledby='ownership-heading'] li:nth-child(2)", text: /Hand it off/
@@ -82,7 +82,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='builder-comparison-heading']", text: /After the first build.*same guided process.*no prompting required.*same guided, no-prompt process handles the next change/m
     assert_select "section[aria-labelledby='builder-comparison-heading']", text: /Completed does not mean frozen.*keep changing after delivery.*no editor and no prompting/m
     assert_select "section[aria-labelledby='builder-comparison-heading']", text: /No tool to master.*No prompting.*No build status to guess/m
-    assert_select "section[aria-labelledby='prototype-disclosure-heading']", text: /Important disclosure.*help put it live.*still a prototype.*qualified engineer.*engineering team.*Render.*Stripe.*email providers.*API integrations.*custom domain.*real users.*traffic.*payments.*security issues.*code.*dependencies.*outside attacks/mi
+    assert_select "section[aria-labelledby='prototype-disclosure-heading']", text: /Important disclosure.*help put it live.*still a prototype.*qualified engineer.*engineering team.*Deployment.*payment processing.*email providers.*API integrations.*custom domain.*real users.*traffic.*payments.*security issues.*code.*dependencies.*outside attacks/mi
     assert_select "section[aria-labelledby='prototype-disclosure-heading'] article", count: 0
     assert_select "section[aria-labelledby='prototype-disclosure-heading'] a[href='#{terms_path}']", text: "Read the full Terms →"
     assert_operator response.body.index("prototype-disclosure-heading"), :<, response.body.index("builder-pricing-heading")

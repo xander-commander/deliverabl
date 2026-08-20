@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_19_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_20_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -74,6 +74,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_19_000001) do
     t.index ["project_id"], name: "index_ai_generations_on_one_pending_project_plan", unique: true, where: "((status = 0) AND (feature = 0))"
     t.index ["project_id"], name: "index_ai_generations_on_project_id"
     t.index ["user_id"], name: "index_ai_generations_on_user_id"
+  end
+
+  create_table "autonomous_builds", force: :cascade do |t|
+    t.text "blocked_details"
+    t.string "blocked_reason"
+    t.datetime "created_at", null: false
+    t.bigint "current_milestone_id"
+    t.integer "current_phase_attempt", default: 0, null: false
+    t.datetime "customer_notified_at"
+    t.string "deploy_url"
+    t.datetime "deployed_at"
+    t.datetime "deployment_health_checked_at"
+    t.string "error_code"
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "phase_started_at"
+    t.datetime "phase_updated_at"
+    t.bigint "project_id", null: false
+    t.bigint "project_plan_generation_id"
+    t.datetime "ready_at"
+    t.bigint "requirements_generation_id"
+    t.datetime "sample_account_created_at"
+    t.integer "state", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["current_milestone_id"], name: "index_autonomous_builds_on_current_milestone_id"
+    t.index ["project_id"], name: "index_autonomous_builds_on_project_id", unique: true
+    t.index ["state"], name: "index_autonomous_builds_on_state"
   end
 
   create_table "feedbacks", force: :cascade do |t|
@@ -248,6 +274,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_19_000001) do
     t.index ["user_id"], name: "index_project_notes_on_user_id"
   end
 
+  create_table "project_secrets", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "kind", null: false
+    t.bigint "project_id", null: false
+    t.datetime "rotated_at"
+    t.datetime "updated_at", null: false
+    t.text "value"
+    t.index ["project_id", "kind"], name: "index_project_secrets_on_project_id_and_kind", unique: true
+    t.index ["project_id"], name: "index_project_secrets_on_project_id"
+  end
+
   create_table "project_subscriptions", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "email", null: false
@@ -343,6 +380,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_19_000001) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "ai_generations", "projects"
   add_foreign_key "ai_generations", "users"
+  add_foreign_key "autonomous_builds", "ai_generations", column: "project_plan_generation_id"
+  add_foreign_key "autonomous_builds", "ai_generations", column: "requirements_generation_id"
+  add_foreign_key "autonomous_builds", "milestones", column: "current_milestone_id"
+  add_foreign_key "autonomous_builds", "projects"
   add_foreign_key "feedbacks", "users"
   add_foreign_key "github_installations", "users"
   add_foreign_key "github_repositories", "github_installations"
@@ -363,6 +404,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_19_000001) do
   add_foreign_key "project_memberships", "users"
   add_foreign_key "project_notes", "projects"
   add_foreign_key "project_notes", "users"
+  add_foreign_key "project_secrets", "projects"
   add_foreign_key "project_subscriptions", "projects"
   add_foreign_key "projects", "projects", column: "source_opportunity_id"
   add_foreign_key "projects", "users", column: "creator_id"

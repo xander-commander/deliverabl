@@ -666,12 +666,11 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: "Personal project"
     assert_select "h2", text: "Co-op project"
     assert_select "h2", text: "Client project"
-    assert_select "h2", text: "Take-home project"
+    assert_select "h2", text: "Take-home project", count: 0
     assert_select "h2", text: "Class project", count: 0
     assert_select "h2", text: "Job + project assessment", count: 0
     assert_operator response.body.index("Personal project"), :<, response.body.index("Co-op project")
     assert_operator response.body.index("Co-op project"), :<, response.body.index("Client project")
-    assert_operator response.body.index("Client project"), :<, response.body.index("Take-home project")
 
     get new_project_url(project_kind: "personal_project")
     assert_response :success

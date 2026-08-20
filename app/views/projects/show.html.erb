@@ -25,6 +25,17 @@
       <div class="mt-8"><%= render "project_plans/generation_status", project: @project, roadmap_generation: @roadmap_generation %></div>
     <% end %>
 
+    <% if @project.autonomous_build.present? %>
+      <div class="mt-8"><%= render "autonomous_builds/status", project: @project %></div>
+    <% elsif @project.github_repository.present? %>
+      <div class="mt-8 border-2 border-dashed border-blue-300 bg-blue-50 p-6" data-testid="autonomous-build-manual-trigger">
+        <p class="text-xs font-black uppercase tracking-[0.15em] text-blue-700">Internal / supervised rollout</p>
+        <h2 class="mt-2 text-xl font-black">Start the autonomous build</h2>
+        <p class="mt-2 text-sm text-stone-700">Manually kicks off the autonomous build pipeline for this project.</p>
+        <%= button_to "Start autonomous build", project_autonomous_build_path(@project), method: :post, class: "internal-primary-action mt-4 px-5 py-3 font-black text-white" %>
+      </div>
+    <% end %>
+
     <turbo-frame id="project-workspace" class="block" data-controller="workspace" data-project-id="<%= @project.id %>">
     <% if params[:celebrate] == "1" %>
       <div class="dollar-celebration pointer-events-none fixed inset-0 z-[100]" data-controller="celebration">

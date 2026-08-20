@@ -1,0 +1,111 @@
+class AutonomousBuild < ApplicationRecord
+  STALE_AFTER = 15.minutes
+
+  # Forward-progression order. blocked/failed are terminal error states reached from
+  # any of these via #block!/#fail!, not steps in this sequence.
+  LIFECYCLE = %w[
+    preparing researching_product_category generating_requirements planning
+    building verifying_step saving_step preparing_sample_experience
+    refreshing_product_presentation deploying final_verification ready
+  ].freeze
+
+  RETRY_LIMITS = {
+    "preparing" => 2,
+    "researching_product_category" => 2,
+    "generating_requirements" => 2,
+    "planning" => 2,
+    "building" => 3,
+    "verifying_step" => 3,
+    "saving_step" => 2,
+    "preparing_sample_experience" => 2,
+    "refreshing_product_presentation" => 2,
+    "deploying" => 2,
+    "final_verification" => 2
+  }.freeze
+
+  belongs_to :project
+  belongs_to :current_milestone, class_name: "Milestone", optional: true
+  belongs_to :requirements_generation, class_name: "AiGeneration", optional: true
+  belongs_to :project_plan_generation, class_name: "AiGeneration", optional: true
+
+  enum :state, {
+    preparing: 0,
+    researching_product_category: 1,
+    generating_requirements: 2,
+    planning: 3,
+    building: 4,
+    verifying_step: 5,
+    saving_step: 6,
+    preparing_sample_experience: 7,
+    refreshing_product_presentation: 8,
+    deploying: 9,
+    final_verification: 10,
+    ready: 11,
+    blocked: 12,
+    failed: 13
+  }
+
+  scope :active, -> { where.not(state: %w[ready blocked failed]) }
+  scope :stale, -> { active.where(phase_updated_at: ...STALE_AFTER.ago) }
+
+  def advance_to!(new_state, current_milestone: :unset)
+    attributes = {
+      state: new_state,
+      current_phase_attempt: 0,
+      phase_started_at: Time.current,
+      phase_updated_at: Time.current
+    }
+    attributes[:current_milestone] = current_milestone unless current_milestone == :unset
+    update!(attributes)
+  end
+
+  def record_attempt_failure!(reason)
+    increment!(:current_phase_attempt)
+    update!(phase_updated_at: Time.current, error_code: reason)
+  end
+
+  def exhausted_retries?
+    current_phase_attempt >= RETRY_LIMITS.fetch(state, 1)
+  end
+
+  def block!(reason:, details: nil)
+    update!(state: :blocked, blocked_reason: reason, blocked_details: details, phase_updated_at: Time.current)
+  end
+
+  def fail!(error_code:)
+    update!(state: :failed, error_code: error_code, phase_updated_at: Time.current)
+  end
+
+  def active?
+    !ready? && !blocked? && !failed?
+  end
+
+  def stale?
+    active? && phase_updated_at.present? && phase_updated_at < STALE_AFTER.ago
+  end
+
+  def touch_phase!
+    update!(phase_updated_at: Time.current)
+  end
+
+  STATUS_COPY = {
+    "preparing" => "Getting your project ready to build…",
+    "researching_product_category" => "Researching comparable products…",
+    "generating_requirements" => "Understanding your application…",
+    "planning" => "Planning the build…",
+    "building" => "Building your application…",
+    "verifying_step" => "Verifying the latest changes…",
+    "saving_step" => "Saving progress…",
+    "preparing_sample_experience" => "Preparing your sample experience…",
+    "refreshing_product_presentation" => "Polishing the presentation…",
+    "deploying" => "Deploying your application…",
+    "final_verification" => "Running final quality checks…",
+    "ready" => "Your application is ready.",
+    "blocked" => "Blocked — this build needs attention.",
+    "failed" => "This build couldn’t continue."
+  }.freeze
+
+  def status_headline
+    STATUS_COPY.fetch(state, "Working on your application…")
+  end
+end

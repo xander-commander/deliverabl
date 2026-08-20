@@ -1,0 +1,32 @@
+<% build = project.autonomous_build %>
+<turbo-frame id="autonomous-build-status" <% if build&.active? %>src="<%= status_project_autonomous_build_path(project) %>" data-controller="roadmap-status"<% end %>>
+  <% if build.present? %>
+    <% if build.active? %>
+      <section class="internal-panel border-2 border-blue-700 bg-blue-50 p-6 sm:p-7" data-testid="autonomous-build-active" role="status">
+        <p class="text-xs font-black uppercase tracking-[0.15em] text-blue-700">Building your application</p>
+        <h2 class="mt-2 text-2xl font-black"><%= build.status_headline %></h2>
+        <p class="mt-3 font-bold text-blue-900">You don’t need to stay on this page. We’ll email you when your application is ready.</p>
+      </section>
+    <% elsif build.ready? %>
+      <section class="internal-panel border-2 border-emerald-700 bg-emerald-50 p-6 sm:p-7" data-testid="autonomous-build-ready" role="status">
+        <p class="text-xs font-black uppercase tracking-[0.15em] text-emerald-700">Application ready</p>
+        <h2 class="mt-2 text-2xl font-black">Your application is ready.</h2>
+        <% if build.deploy_url.present? %>
+          <%= link_to "Open application", build.deploy_url, class: "internal-primary-action mt-5 inline-flex px-5 py-3 font-black text-white", target: "_blank", rel: "noopener" %>
+        <% end %>
+      </section>
+    <% elsif build.blocked? %>
+      <section class="internal-panel border-2 border-amber-700 bg-amber-50 p-6 sm:p-7" data-testid="autonomous-build-blocked" role="alert">
+        <p class="text-xs font-black uppercase tracking-[0.15em] text-amber-700">Needs attention</p>
+        <h2 class="mt-2 text-2xl font-black"><%= build.status_headline %></h2>
+        <p class="mt-3 leading-7 text-stone-700">Deliverabl has paused this build. Your completed work is safe — our team has been notified.</p>
+      </section>
+    <% elsif build.failed? %>
+      <section class="internal-panel border-2 border-red-800 bg-red-50 p-6 sm:p-7" data-testid="autonomous-build-failed" role="alert">
+        <p class="text-xs font-black uppercase tracking-[0.15em] text-red-700">Build stopped</p>
+        <h2 class="mt-2 text-2xl font-black"><%= build.status_headline %></h2>
+        <p class="mt-3 leading-7 text-stone-700">Your existing project is safe. Nothing was replaced or removed.</p>
+      </section>
+    <% end %>
+  <% end %>
+</turbo-frame>
