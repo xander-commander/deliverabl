@@ -57,7 +57,9 @@ Rails.application.routes.draw do
     end
     resource :autonomous_build, only: [ :create ] do
       get :status
+      post :continue
     end
+    resources :change_requests, only: [ :create ]
   end
   get "github/callback", to: "github_callbacks#show", as: :github_app_callback
   post "github/webhook", to: "github_webhooks#create", as: :github_webhook

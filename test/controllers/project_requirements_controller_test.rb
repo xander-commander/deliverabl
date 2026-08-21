@@ -33,12 +33,11 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "dedicated upload explicitly marks requirements and hides the generator card" do
+  test "dedicated upload explicitly marks requirements" do
     sign_in users(:one)
     project = users(:one).projects.create!(name: "Upload requirements path", project_kind: :personal_project)
 
     get friendly_project_url(project.creator.username, project.slug)
-    assert_select "[data-testid='requirements-generator-card']"
     assert_select "label[for='requirements_document']", text: "Upload requirements"
 
     upload = fixture_file_upload("project-requirements.pdf", "application/pdf", binary: true)
@@ -52,7 +51,6 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
 
     get friendly_project_url(project.creator.username, project.slug)
     assert_select "[data-testid='requirements-resource-badge']", text: "Requirements"
-    assert_select "[data-testid='requirements-generator-card']", count: 0
     assert_select "input[name='document_ids[]'][value='#{attachment.id}'][form='milestone-proposal-form']"
   end
 
@@ -76,7 +74,6 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     assert_includes context.text, "kind: context_document"
     assert_not_includes context.text, "kind: requirements_document"
     get friendly_project_url(project.creator.username, project.slug)
-    assert_select "[data-testid='requirements-generator-card']"
     assert_select "[data-testid='requirements-resource-badge']", count: 0
   end
 
@@ -146,7 +143,6 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     end
 
     get friendly_project_url(project.creator.username, project.slug)
-    assert_select "[data-testid='requirements-generator-card']", count: 0
     assert_select "[data-testid='requirements-resource-badge']", text: "Requirements"
     assert_select "input[name='document_ids[]'][value='#{attachment.id}'][form='milestone-proposal-form']"
   end

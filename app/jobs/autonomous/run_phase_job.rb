@@ -4,8 +4,13 @@ class Autonomous::RunPhaseJob < ApplicationJob
   # Maps AutonomousBuild#state => phase handler class. States without a real handler
   # yet fall back to Autonomous::Phases::NoOpPhase, which just advances immediately.
   PHASE_HANDLERS = Hash.new(Autonomous::Phases::NoOpPhase).merge(
-    "preparing" => Autonomous::Phases::Preparing
+    "preparing" => Autonomous::Phases::Preparing,
+    "researching_product_category" => Autonomous::Phases::ResearchProductCategory,
+    "generating_requirements" => Autonomous::Phases::GenerateRequirements,
+    "planning" => Autonomous::Phases::Planning
   )
+
+  WAIT_DELAY = 5.seconds
 
   def perform(autonomous_build_id)
     build = AutonomousBuild.find(autonomous_build_id)
@@ -18,6 +23,12 @@ class Autonomous::RunPhaseJob < ApplicationJob
       advance(build)
     when :retry
       retry_or_block(build)
+    when :wait
+      Autonomous::RunPhaseJob.set(wait: WAIT_DELAY).perform_later(build.id)
+    when :pause
+      # State already reflects reality; something external (a controller action, or
+      # the customer finishing an existing manual step) must resume the chain.
+      nil
     end
   rescue ActiveRecord::RecordNotFound
     nil

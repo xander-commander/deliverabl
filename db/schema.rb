@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_20_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_20_000010) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -100,6 +100,43 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_20_000002) do
     t.index ["current_milestone_id"], name: "index_autonomous_builds_on_current_milestone_id"
     t.index ["project_id"], name: "index_autonomous_builds_on_project_id", unique: true
     t.index ["state"], name: "index_autonomous_builds_on_state"
+  end
+
+  create_table "benchmark_briefs", force: :cascade do |t|
+    t.bigint "autonomous_build_id", null: false
+    t.jsonb "comparable_product_names", default: [], null: false
+    t.datetime "created_at", null: false
+    t.bigint "generation_id"
+    t.jsonb "research_payload", default: {}, null: false
+    t.text "summary_text"
+    t.datetime "updated_at", null: false
+    t.jsonb "user_provided_comparables", default: [], null: false
+    t.index ["autonomous_build_id"], name: "index_benchmark_briefs_on_autonomous_build_id", unique: true
+  end
+
+  create_table "change_request_notes", force: :cascade do |t|
+    t.bigint "change_request_id", null: false
+    t.datetime "created_at", null: false
+    t.bigint "project_note_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["change_request_id", "project_note_id"], name: "index_change_request_notes_uniqueness", unique: true
+    t.index ["change_request_id"], name: "index_change_request_notes_on_change_request_id"
+    t.index ["project_note_id"], name: "index_change_request_notes_on_project_note_id"
+  end
+
+  create_table "change_requests", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.text "description", null: false
+    t.text "desired_outcome"
+    t.text "inspiration_reference"
+    t.integer "kind", default: 0, null: false
+    t.text "preserve_notes"
+    t.bigint "project_id", null: false
+    t.integer "status", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["project_id"], name: "index_change_requests_on_project_id"
+    t.index ["user_id"], name: "index_change_requests_on_user_id"
   end
 
   create_table "feedbacks", force: :cascade do |t|
@@ -295,11 +332,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_20_000002) do
   end
 
   create_table "projects", force: :cascade do |t|
+    t.boolean "autonomous_build_enabled", default: false, null: false
     t.integer "client_access", default: 0, null: false
     t.string "client_email"
     t.datetime "client_last_viewed_at"
     t.string "client_name", null: false
     t.string "company_name"
+    t.jsonb "comparable_products", default: [], null: false
     t.datetime "created_at", null: false
     t.bigint "creator_id", null: false
     t.date "deadline"
@@ -384,6 +423,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_20_000002) do
   add_foreign_key "autonomous_builds", "ai_generations", column: "requirements_generation_id"
   add_foreign_key "autonomous_builds", "milestones", column: "current_milestone_id"
   add_foreign_key "autonomous_builds", "projects"
+  add_foreign_key "benchmark_briefs", "ai_generations", column: "generation_id"
+  add_foreign_key "benchmark_briefs", "autonomous_builds"
+  add_foreign_key "change_request_notes", "change_requests"
+  add_foreign_key "change_request_notes", "project_notes"
+  add_foreign_key "change_requests", "projects"
+  add_foreign_key "change_requests", "users"
   add_foreign_key "feedbacks", "users"
   add_foreign_key "github_installations", "users"
   add_foreign_key "github_repositories", "github_installations"

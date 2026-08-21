@@ -2,7 +2,10 @@ require "test_helper"
 
 class Autonomous::RunPhaseJobTest < ActiveJob::TestCase
   test "no-op phases advance one state at a time until ready" do
-    build = projects(:public_website).create_autonomous_build!(state: :preparing, phase_updated_at: Time.current)
+    # building onward has no real handler yet, so this exercises the still-generic
+    # no-op chain; earlier phases (preparing/research/requirements/planning) each
+    # have their own real-phase tests.
+    build = projects(:public_website).create_autonomous_build!(state: :building, phase_updated_at: Time.current)
 
     perform_enqueued_jobs do
       Autonomous::RunPhaseJob.perform_later(build.id)

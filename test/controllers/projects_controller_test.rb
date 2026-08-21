@@ -101,9 +101,9 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='project-activity-scroll'].overflow-y-auto"
     assert_select "[data-testid='jira-import-card'] a[href='#{project_jira_import_path(project)}']", text: "Import Jira CSV →"
     assert_select "[data-testid='notion-import-card'] a[href='#{project_notion_import_path(project)}']", text: "Import Notion PDF or CSV →"
+    assert_operator response.body.index("id=\"project-summary\""), :<, response.body.index("id=\"project-resources\"")
     assert_operator response.body.index("id=\"project-resources\""), :<, response.body.index("id=\"jira-import\"")
     assert_operator response.body.index("id=\"jira-import\""), :<, response.body.index("id=\"notion-import\"")
-    assert_operator response.body.index("id=\"notion-import\""), :<, response.body.index("id=\"project-summary\"")
   end
 
   test "creator does not see milestone generation callout before creating a milestone" do

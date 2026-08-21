@@ -25,6 +25,7 @@ class AutonomousBuild < ApplicationRecord
 
   belongs_to :project
   belongs_to :current_milestone, class_name: "Milestone", optional: true
+  has_one :benchmark_brief, dependent: :destroy
   belongs_to :requirements_generation, class_name: "AiGeneration", optional: true
   belongs_to :project_plan_generation, class_name: "AiGeneration", optional: true
 
@@ -88,6 +89,14 @@ class AutonomousBuild < ApplicationRecord
     update!(phase_updated_at: Time.current)
   end
 
+  def awaiting_requirements?
+    generating_requirements? && !project.has_requirements?
+  end
+
+  def awaiting_continue_to_build?
+    planning? && metadata["planning_applied"].present?
+  end
+
   STATUS_COPY = {
     "preparing" => "Getting your project ready to build…",
     "researching_product_category" => "Researching comparable products…",
@@ -106,6 +115,9 @@ class AutonomousBuild < ApplicationRecord
   }.freeze
 
   def status_headline
+    return "Waiting on your project requirements…" if awaiting_requirements?
+    return "Your roadmap is ready to review." if awaiting_continue_to_build?
+
     STATUS_COPY.fetch(state, "Working on your application…")
   end
 end

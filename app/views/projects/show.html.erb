@@ -98,7 +98,71 @@
       <% end %>
     </details>
 
-    <% if planning_source_count.positive? && (@project.creator == current_user || @project.collaborator?(current_user)) %>
+    <% if @project.autonomous? %>
+      <section class="internal-panel border-2 border-stone-950 bg-white p-6 sm:p-7" data-testid="change-request-panel">
+        <p class="text-xs font-black uppercase tracking-[0.15em] text-stone-500">Want something changed or added?</p>
+        <h2 class="mt-2 text-2xl font-black">Request a fix, feature, or design change.</h2>
+        <p class="mt-2 max-w-2xl text-stone-600">Describe what you'd like updated. Deliverabl gathers everything it already knows about the project and handles the rest — see progress on the tracker above.</p>
+        <%= form_with model: [@project, ChangeRequest.new], class: "mt-5 grid gap-5" do |form| %>
+          <div class="flex flex-wrap gap-3">
+            <% ChangeRequest.kinds.each_key do |kind| %>
+              <label class="flex cursor-pointer items-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-bold has-[:checked]:border-stone-950 has-[:checked]:bg-stone-950 has-[:checked]:text-white">
+                <%= form.radio_button :kind, kind, checked: false, class: "sr-only", onchange: "var kind = this.value; document.getElementById('change-request-rest').hidden = false; document.querySelectorAll('[data-kind-fields]').forEach(function(el) { var active = el.dataset.kindFields === kind; el.hidden = !active; el.querySelectorAll('textarea').forEach(function(t) { t.disabled = !active }) })" %>
+                <%= kind.humanize %>
+              </label>
+            <% end %>
+          </div>
+          <% ChangeRequest::QUESTIONS_BY_KIND.each do |kind, questions| %>
+            <div data-kind-fields="<%= kind %>" hidden class="grid gap-4">
+              <% questions.each do |field, question_text| %>
+                <label class="text-sm font-bold text-stone-700"><%= question_text %><% if field != :description %> <span class="font-normal text-stone-400">(optional)</span><% end %>
+                  <%= form.text_area field, rows: field == :description ? 3 : 2, maxlength: ChangeRequest::MAX_FIELD_LENGTH, required: field == :description, disabled: true, id: "change_request_#{field}_#{kind}", class: "mt-1 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm font-normal" %>
+                </label>
+              <% end %>
+            </div>
+          <% end %>
+          <div id="change-request-rest" hidden class="grid gap-5">
+            <label class="text-sm font-bold text-stone-700"><%= ChangeRequest::SHARED_QUESTION[:preserve_notes] %> <span class="font-normal text-stone-400">(optional)</span>
+              <%= form.text_area :preserve_notes, rows: 2, maxlength: ChangeRequest::MAX_FIELD_LENGTH, placeholder: "Anything Deliverabl should be careful not to break…", class: "mt-1 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm font-normal" %>
+            </label>
+            <% if @project.project_notes.any? %>
+              <div>
+                <p class="text-sm font-bold text-stone-700">Relevant project notes <span class="font-normal text-stone-400">(optional)</span></p>
+                <p class="mt-1 text-xs text-stone-500">Check any notes Deliverabl should consider. To reread one, open <%= link_to "Working notes", project_path(@project, open_notes: 1, anchor: "project-notes-heading"), class: "font-bold text-orange-700 hover:underline" %> above.</p>
+                <div class="mt-2 grid gap-2">
+                  <% @project.project_notes.each do |note| %>
+                    <label class="flex cursor-pointer items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 p-3 text-sm">
+                      <%= check_box_tag "change_request[note_ids][]", note.id, false, class: "mt-0.5 size-4 shrink-0", id: "change_request_note_#{note.id}" %>
+                      <span class="line-clamp-2 whitespace-pre-wrap text-stone-700"><%= note.body %></span>
+                    </label>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+            <label class="text-xs font-bold text-stone-500">Attach screenshots or documents (optional)<%= form.file_field :resources, multiple: true, class: "mt-1 block w-full text-xs" %></label>
+            <%= form.submit "Submit request", class: "w-fit cursor-pointer rounded-full bg-stone-950 px-6 py-3 text-sm font-bold text-white" %>
+          </div>
+        <% end %>
+        <div class="mt-5 flex flex-wrap items-center gap-4 border-t border-stone-200 pt-5">
+          <p class="text-xs font-bold text-stone-500">Have a longer list already? Import it instead:</p>
+          <%= link_to "Import Jira CSV →", project_jira_import_path(@project), class: "text-sm font-black text-blue-700 hover:underline", data: { turbo_frame: "_top" } %>
+          <%= link_to "Import Notion PDF or CSV →", project_notion_import_path(@project), class: "text-sm font-black text-blue-700 hover:underline", data: { turbo_frame: "_top" } %>
+        </div>
+        <% if @project.change_requests.any? %>
+          <div class="mt-6 grid gap-3 border-t border-stone-200 pt-6" data-testid="change-request-history">
+            <p class="text-sm font-black">Previous requests</p>
+            <% @project.change_requests.each do |change_request| %>
+              <article class="rounded-xl border border-stone-200 bg-stone-50 p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2"><span class="rounded-full bg-stone-950 px-2.5 py-1 text-[0.65rem] font-black uppercase text-white"><%= change_request.kind.humanize %></span><span class="text-xs font-bold text-stone-500"><%= change_request.status.humanize %> · <%= change_request.created_at.in_time_zone.strftime("%B %-d, %Y") %></span></div>
+                <p class="mt-2 whitespace-pre-wrap text-sm leading-6 text-stone-700"><%= change_request.description %></p>
+              </article>
+            <% end %>
+          </div>
+        <% end %>
+      </section>
+    <% end %>
+
+    <% if planning_source_count.positive? && (@project.creator == current_user || @project.collaborator?(current_user)) && !@project.autonomous? %>
       <details class="internal-panel group border-2 border-blue-500 bg-blue-50 p-6" aria-labelledby="milestone-planning-heading" data-controller="note-selection" data-testid="milestone-planning-disclosure">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-5 outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
           <h2 id="milestone-planning-heading" class="min-w-0"><span class="block text-xs font-black uppercase tracking-[0.15em] text-blue-700">Deliverabl milestone planning</span><span class="mt-1 block font-sans text-lg font-normal">Create milestones from sources</span></h2>
@@ -153,6 +217,7 @@
       </details>
     <% end %>
 
+        <% unless @project.autonomous? %>
         <% @project.milestones.each_with_index do |milestone, index| %>
           <% status_classes = { "completed" => "border-stone-950 bg-white", "current" => "border-blue-600 bg-blue-100", "upcoming" => "border-stone-200 bg-white" } %>
           <div class="relative min-w-0 pl-12" data-testid="milestone-order-wrapper">
@@ -248,11 +313,19 @@
             <%= form.submit "+ Add milestone", class: "cursor-pointer rounded-full bg-stone-950 px-5 py-3 font-bold text-white sm:w-fit" %>
           <% end %>
         </section>
+        <% end %>
 
         <%= render "shared/hire_cta", subtle: true unless @project.opportunity? || @project.source_application.present? %>
       </div>
 
       <aside class="min-w-0 space-y-5">
+        <section id="project-summary" class="internal-side-panel border-2 border-stone-950 bg-white p-5">
+          <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Project summary</p>
+          <dl class="mt-4 grid gap-4 text-sm">
+            <div><dt class="text-stone-500">Deadline</dt><dd class="mt-1 font-bold" data-testid="project-deadline"><%= @project.deadline&.to_fs(:long) || "Not set" %><% if @project.deadline.present? %><span class="mt-1 block text-xs font-bold text-blue-700"><%= deadline_distance_label(@project.deadline) %></span><% end %></dd></div>
+          </dl>
+        </section>
+
         <% if @project.opportunity? %>
           <section class="internal-side-panel border-2 border-orange-600 bg-orange-50 p-5" aria-labelledby="participants-heading"><p class="text-xs font-black uppercase tracking-wider text-orange-700"><%= @project.job_posting? ? "Applicants" : "Participants" %></p><h2 id="participants-heading" class="mt-1 text-lg font-black"><%= pluralize(@project.project_applications.size, @project.job_posting? ? "applicant" : "participant") %></h2><%= link_to "Open participant link ↗", client_project_path(@project.share_token), target: "_blank", rel: "noopener", class: "mt-3 block break-all text-sm font-black text-orange-700 hover:underline" %><p class="mt-2 text-xs text-stone-500">Share this link on LinkedIn, X, an LMS, or a job board.</p><% if @project.project_applications.any? %><div class="mt-4 grid gap-3"><% @project.project_applications.includes(:user, :participant_project).each do |application| %><article class="border border-orange-200 bg-white p-3"><div class="flex items-start justify-between gap-2"><div><p class="font-black"><%= application.user.full_name %></p><p class="text-xs text-stone-500"><%= application.user.email %></p></div><span class="rounded-full <%= application.completed? ? "bg-emerald-100 text-emerald-800" : "bg-stone-100 text-stone-600" %> px-2 py-1 text-[0.65rem] font-black uppercase"><%= application.status.humanize %></span></div><p class="mt-3 text-sm font-bold"><%= application.participant_project.progress_percentage %>% complete</p><div class="mt-1 h-1.5 overflow-hidden rounded-full bg-stone-100"><div class="h-full bg-orange-600" style="width: <%= application.participant_project.progress_percentage %>%"></div></div><div class="mt-3 flex gap-3"><%= link_to "View project", friendly_project_path(application.user.username, application.participant_project.slug), class: "text-xs font-black text-orange-700 hover:underline" %><% if application.resume.attached? %><%= link_to "Resume ↗", rails_blob_path(application.resume, disposition: "attachment"), class: "text-xs font-black text-stone-600 hover:underline" %><% end %></div></article><% end %></div><% end %></section>
         <% end %>
@@ -319,39 +392,25 @@
           <p class="mt-2 text-center text-xs leading-5 text-stone-500"><strong>Supported:</strong> JPEG, PNG, WebP, PDF, and CSV. Up to 5 images and <%= Project::MATERIAL_MAX_DOCUMENTS %> documents, 10 MB each.</p>
         </section>
 
-        <% if @project.creator == current_user && !@project.has_requirements? %>
-          <section class="internal-side-panel border-2 border-orange-500 bg-orange-50 p-5" aria-labelledby="requirements-generator-heading" data-testid="requirements-generator-card">
-            <p class="text-xs font-bold uppercase tracking-[0.15em] text-orange-700">Starting from an idea?</p>
-            <h2 id="requirements-generator-heading" class="mt-1 text-lg font-black">Generate project requirements</h2>
-            <p class="mt-2 text-base leading-6 text-stone-600">Don’t have a requirements doc? Answer a few questions about what you’re building and Deliverabl will create one for you.</p>
-            <%= link_to "Generate requirements →", new_project_project_requirements_path(@project), class: "mt-4 inline-flex text-sm font-black text-orange-700 hover:underline", data: { turbo_frame: "_top" } %>
-          </section>
-        <% end %>
-
         <% if @project.creator == current_user %>
           <%= render "builder_setup", project: @project %>
 
-          <section id="jira-import" class="internal-side-panel border-2 border-blue-600 bg-blue-50 p-5" aria-labelledby="jira-import-heading" data-testid="jira-import-card">
-            <p class="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Bring in existing work</p>
-            <h2 id="jira-import-heading" class="mt-1 text-lg font-black">Import from Jira</h2>
-            <p class="mt-2 text-base leading-6 text-stone-600">Export your Jira work items as a CSV, then bring them into this project to help Deliverabl understand your existing work and progress.</p>
-            <%= link_to "Import Jira CSV →", project_jira_import_path(@project), class: "mt-4 inline-flex text-sm font-black text-blue-700 hover:underline", data: { turbo_frame: "_top" } %>
-          </section>
+          <% unless @project.autonomous? %>
+            <section id="jira-import" class="internal-side-panel border-2 border-blue-600 bg-blue-50 p-5" aria-labelledby="jira-import-heading" data-testid="jira-import-card">
+              <p class="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Bring in existing work</p>
+              <h2 id="jira-import-heading" class="mt-1 text-lg font-black">Import from Jira</h2>
+              <p class="mt-2 text-base leading-6 text-stone-600">Export your Jira work items as a CSV, then bring them into this project to help Deliverabl understand your existing work and progress.</p>
+              <%= link_to "Import Jira CSV →", project_jira_import_path(@project), class: "mt-4 inline-flex text-sm font-black text-blue-700 hover:underline", data: { turbo_frame: "_top" } %>
+            </section>
 
-          <section id="notion-import" class="internal-side-panel border-2 border-blue-600 bg-blue-50 p-5" aria-labelledby="notion-import-heading" data-testid="notion-import-card">
-            <p class="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Bring in existing work</p>
-            <h2 id="notion-import-heading" class="mt-1 text-lg font-black">Import from Notion</h2>
-            <p class="mt-2 text-base leading-6 text-stone-600">Export your Notion work items as a PDF or CSV, then bring them into this project to help Deliverabl understand your existing work and progress.</p>
-            <%= link_to "Import Notion PDF or CSV →", project_notion_import_path(@project), class: "mt-4 inline-flex text-sm font-black text-blue-700 hover:underline", data: { turbo_frame: "_top" } %>
-          </section>
+            <section id="notion-import" class="internal-side-panel border-2 border-blue-600 bg-blue-50 p-5" aria-labelledby="notion-import-heading" data-testid="notion-import-card">
+              <p class="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Bring in existing work</p>
+              <h2 id="notion-import-heading" class="mt-1 text-lg font-black">Import from Notion</h2>
+              <p class="mt-2 text-base leading-6 text-stone-600">Export your Notion work items as a PDF or CSV, then bring them into this project to help Deliverabl understand your existing work and progress.</p>
+              <%= link_to "Import Notion PDF or CSV →", project_notion_import_path(@project), class: "mt-4 inline-flex text-sm font-black text-blue-700 hover:underline", data: { turbo_frame: "_top" } %>
+            </section>
+          <% end %>
         <% end %>
-
-        <section id="project-summary" class="internal-side-panel border-2 border-stone-950 bg-white p-5">
-          <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Project summary</p>
-          <dl class="mt-4 grid gap-4 text-sm">
-            <div><dt class="text-stone-500">Deadline</dt><dd class="mt-1 font-bold" data-testid="project-deadline"><%= @project.deadline&.to_fs(:long) || "Not set" %><% if @project.deadline.present? %><span class="mt-1 block text-xs font-bold text-blue-700"><%= deadline_distance_label(@project.deadline) %></span><% end %></dd></div>
-          </dl>
-        </section>
 
         <% if @project.shareable? && !@project.opportunity? %>
         <section class="internal-side-panel border-2 border-stone-950 bg-white p-5" aria-labelledby="invite-project-heading">

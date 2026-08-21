@@ -66,11 +66,18 @@
         <h1 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Ready to build your roadmap?</h1>
         <p class="mt-4 max-w-2xl leading-7 text-stone-600">Deliverabl can use everything you’ve added to create an ordered plan for completing the project.</p>
         <p class="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">Your project context is saved to <%= @project.name %>. Deliverabl will use all relevant project resources and notes together.</p>
-        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-          <%= form_with url: generate_milestones_project_onboarding_path(@project), data: { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } do |form| %>
+        <%= form_with url: generate_milestones_project_onboarding_path(@project), data: { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } do |form| %>
+          <div class="mt-6">
+            <%= form.label :comparable_products_text, "If something similar already exists, which product is closest to what you’re imagining?", class: "text-sm font-bold text-stone-800" %>
+            <p class="mt-1 text-xs text-stone-500">Optional — for example, “similar to Linear,” “like Mailchimp’s email builder,” or “I’m not sure.”</p>
+            <%= form.text_field :comparable_products_text, value: @project.comparable_products.join(", "), placeholder: "e.g. Linear, Height", class: "mt-2 w-full rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" %>
+          </div>
+          <div class="mt-6 flex flex-col gap-3 sm:flex-row">
             <%= form.submit "Generate milestones", class: "internal-primary-action w-full cursor-pointer px-6 py-3 font-black text-white disabled:cursor-wait disabled:opacity-70", data: { generation_form_target: "button" } %>
             <%= render "shared/generation_loading", title: "Starting your roadmap", message: "Deliverabl is safely starting the background generation. You’ll be able to leave as soon as it is queued." %>
-          <% end %>
+          </div>
+        <% end %>
+        <div class="mt-3">
           <%= button_to "Go to project", finish_project_onboarding_path(@project), class: "internal-secondary-action w-full border-2 border-stone-950 bg-white px-6 py-3 text-center font-black sm:w-auto" %>
         </div>
       <% end %>

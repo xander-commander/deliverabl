@@ -69,6 +69,7 @@ class ProjectOnboardingsController < ApplicationController
   end
 
   def generate_milestones
+    save_comparable_products
     load_milestone_context
     Ai::StartProjectPlanGeneration.new(
       project: @project,
@@ -102,6 +103,11 @@ class ProjectOnboardingsController < ApplicationController
 
   def note_params
     params.require(:project_note).permit(:body)
+  end
+
+  def save_comparable_products
+    products = params[:comparable_products_text].to_s.split(",").filter_map { |value| value.strip.presence }.first(5)
+    @project.update!(comparable_products: products) if products != @project.comparable_products
   end
 
   def load_milestone_context

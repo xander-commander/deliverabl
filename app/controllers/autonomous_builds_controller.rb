@@ -11,6 +11,11 @@ class AutonomousBuildsController < ApplicationController
     render partial: "autonomous_builds/status", locals: { project: @project }
   end
 
+  def continue
+    Autonomous::RunPhaseJob.perform_later(@project.autonomous_build.id) if @project.autonomous_build.present?
+    redirect_to project_path(@project), notice: "Continuing the build."
+  end
+
   private
 
   def set_project

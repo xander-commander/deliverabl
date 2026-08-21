@@ -116,7 +116,7 @@
           <h3 class="mt-4 text-2xl font-semibold leading-tight sm:text-3xl"><%= milestone.name %></h3>
           <%= render "projects/activity_attribution", project: @project, trackable: milestone %>
           <% if milestone.milestone_items.any? %>
-            <% can_manage_items = current_user.present? && (@project.creator == current_user || @project.collaborator?(current_user)) %>
+            <% can_manage_items = current_user.present? && (@project.creator == current_user || @project.collaborator?(current_user)) && !@project.autonomous? %>
             <section class="mt-9" aria-labelledby="milestone-<%= milestone.id %>-deliverables">
               <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
                 <div>

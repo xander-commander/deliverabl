@@ -21,6 +21,7 @@ class Project < ApplicationRecord
   has_one :github_repository, dependent: :destroy
   has_one :autonomous_build, dependent: :destroy
   has_many :project_secrets, dependent: :destroy
+  has_many :change_requests, -> { order(created_at: :desc) }, dependent: :destroy
   has_many :project_applications, foreign_key: :opportunity_id, dependent: :destroy, inverse_of: :opportunity
   has_one :source_application, class_name: "ProjectApplication", foreign_key: :participant_project_id, dependent: :destroy, inverse_of: :participant_project
   belongs_to :source_opportunity, class_name: "Project", optional: true
@@ -162,6 +163,14 @@ class Project < ApplicationRecord
     else
       persisted_resource_attachments.where(resource_type: "requirements").exists?
     end
+  end
+
+  # Durable switch for "this project is on the autonomous pipeline" — deliberately
+  # NOT derived from autonomous_build.present?, because resetting/retrying a stuck
+  # build (an admin action that destroys and recreates the AutonomousBuild row)
+  # must never silently re-expose manual milestone editing to the customer.
+  def autonomous?
+    autonomous_build_enabled?
   end
 
   def client_authorized?(user)

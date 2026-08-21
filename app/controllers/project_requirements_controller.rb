@@ -76,6 +76,7 @@ class ProjectRequirementsController < ApplicationController
     generation.update!(applied_at: Time.current)
     @project.record_activity(current_user, "created", "requirements", attachment.filename.to_s)
     initialize_github_readme
+    resume_autonomous_build_if_waiting
     if project_onboarding_state(@project)["active_action"] == "requirements"
       update_project_onboarding_state(@project, step: "jira", active_action: nil, context_kind: "requirements")
       redirect_to project_onboarding_path(@project)
@@ -168,6 +169,11 @@ class ProjectRequirementsController < ApplicationController
     attachment = @project.resources.attachments.order(:created_at, :id).last
     attachment.update!(resource_type: "requirements")
     attachment
+  end
+
+  def resume_autonomous_build_if_waiting
+    build = @project.autonomous_build
+    Autonomous::RunPhaseJob.perform_later(build.id) if build&.generating_requirements?
   end
 
   def initialize_github_readme

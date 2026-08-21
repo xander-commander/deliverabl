@@ -8,6 +8,16 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal "signalnest-client-portal", project.suggested_repository_name
   end
 
+  test "autonomous? stays true even after the AutonomousBuild record is destroyed and reset" do
+    project = projects(:public_website)
+    Autonomous::BuildOrchestrator.start!(project)
+    assert project.autonomous?
+
+    project.autonomous_build.destroy!
+
+    assert project.reload.autonomous?
+  end
+
   test "only completed projects can be published to a portfolio" do
     project = projects(:public_website)
 
