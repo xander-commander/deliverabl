@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_21_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_21_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -151,6 +151,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_21_000000) do
     t.bigint "user_id", null: false
     t.index ["project_id"], name: "index_change_requests_on_project_id"
     t.index ["user_id"], name: "index_change_requests_on_user_id"
+  end
+
+  create_table "coding_agent_runs", force: :cascade do |t|
+    t.bigint "ai_generation_id", null: false
+    t.integer "attempt_number", default: 1, null: false
+    t.string "base_sha"
+    t.bigint "build_environment_id", null: false
+    t.string "commit_sha"
+    t.datetime "created_at", null: false
+    t.jsonb "files_changed", default: [], null: false
+    t.bigint "milestone_id", null: false
+    t.integer "status", default: 0, null: false
+    t.jsonb "transcript", default: [], null: false
+    t.datetime "updated_at", null: false
+    t.index ["ai_generation_id"], name: "index_coding_agent_runs_on_ai_generation_id"
+    t.index ["build_environment_id"], name: "index_coding_agent_runs_on_build_environment_id"
+    t.index ["milestone_id"], name: "index_coding_agent_runs_on_milestone_id"
   end
 
   create_table "feedbacks", force: :cascade do |t|
@@ -444,6 +461,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_21_000000) do
   add_foreign_key "change_request_notes", "project_notes"
   add_foreign_key "change_requests", "projects"
   add_foreign_key "change_requests", "users"
+  add_foreign_key "coding_agent_runs", "ai_generations"
+  add_foreign_key "coding_agent_runs", "build_environments"
+  add_foreign_key "coding_agent_runs", "milestones"
   add_foreign_key "feedbacks", "users"
   add_foreign_key "github_installations", "users"
   add_foreign_key "github_repositories", "github_installations"

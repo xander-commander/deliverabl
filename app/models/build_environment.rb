@@ -2,6 +2,7 @@ class BuildEnvironment < ApplicationRecord
   STALE_AFTER = 30.minutes
 
   belongs_to :autonomous_build
+  has_many :coding_agent_runs, dependent: :destroy
 
   enum :provider, { codespace: 0 }
   enum :status, { provisioning: 0, ready: 1, suspended: 2, terminated: 3, failed: 4 }

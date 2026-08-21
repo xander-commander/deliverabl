@@ -7,7 +7,8 @@ class Autonomous::RunPhaseJob < ApplicationJob
     "preparing" => Autonomous::Phases::Preparing,
     "researching_product_category" => Autonomous::Phases::ResearchProductCategory,
     "generating_requirements" => Autonomous::Phases::GenerateRequirements,
-    "planning" => Autonomous::Phases::Planning
+    "planning" => Autonomous::Phases::Planning,
+    "building" => Autonomous::Phases::Building
   )
 
   WAIT_DELAY = 5.seconds

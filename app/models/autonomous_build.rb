@@ -98,6 +98,18 @@ class AutonomousBuild < ApplicationRecord
     planning? && metadata["planning_applied"].present?
   end
 
+  # Phase-4 supervised gate: a milestone was built and pushed to a review branch,
+  # not the repo's default branch — nothing lands on the customer's default branch
+  # without a human reviewing/merging it. Not yet wired to auto-continue to the
+  # next milestone (that's later-phase multi-milestone automation).
+  def awaiting_review?
+    building? && metadata["review_branch"].present?
+  end
+
+  def review_branch
+    metadata["review_branch"]
+  end
+
   STATUS_COPY = {
     "preparing" => "Getting your project ready to build…",
     "researching_product_category" => "Researching comparable products…",
@@ -118,6 +130,7 @@ class AutonomousBuild < ApplicationRecord
   def status_headline
     return "Waiting on your project requirements…" if awaiting_requirements?
     return "Your roadmap is ready to review." if awaiting_continue_to_build?
+    return "A change is ready for review." if awaiting_review?
 
     STATUS_COPY.fetch(state, "Working on your application…")
   end
