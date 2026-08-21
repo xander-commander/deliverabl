@@ -23,13 +23,13 @@ class Autonomous::Phases::DeployingTest < ActiveSupport::TestCase
       { external_service_id: "srv-1", external_database_id: "dpg-1", url: url_value, metadata: {} }
     end
 
-    def status(_id)
+    def status(_id, metadata: {})
       self.calls ||= []
       calls << [ :status ]
       status_value
     end
 
-    def url(_id) = url_value
+    def url(_id, metadata: {}) = url_value
   end
 
   def build_with_repo_and_environment
@@ -117,6 +117,23 @@ class Autonomous::Phases::DeployingTest < ActiveSupport::TestCase
     assert build.deployment.reload.live?
   ensure
     Net::HTTP.define_singleton_method(:start, original_start)
+  end
+
+  test "retries, without an explicit provider, when the project creator has no connected Railway account" do
+    build = build_with_repo_and_environment
+    registry_config = Rails.application.config.x.container_registry
+    original = [ registry_config.host, registry_config.namespace, registry_config.username, registry_config.token ]
+    registry_config.host, registry_config.namespace, registry_config.username, registry_config.token = "ghcr.io", "deliverabl", "bot", "ghp_secret"
+    stub_class = Class.new
+    stub_class.define_singleton_method(:new) { |**_kwargs| FakeEnvironment.new }
+    handler = Autonomous::Phases::Deploying.new(build, environment_class: stub_class, github_client: Object.new)
+
+    result = handler.call
+
+    assert_equal :retry, result
+    assert_nil build.reload.deployment
+  ensure
+    registry_config.host, registry_config.namespace, registry_config.username, registry_config.token = original
   end
 
   test "retries when live but the health check fails" do

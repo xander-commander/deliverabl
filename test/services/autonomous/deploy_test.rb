@@ -45,4 +45,39 @@ class Autonomous::DeployTest < ActiveSupport::TestCase
     assert deployment.provisioning?
     assert_equal "dep-2", deployment.metadata["last_deploy_id"]
   end
+
+  test "redeploy passes the deployment's stored metadata through to the provider" do
+    build = projects(:public_website).create_autonomous_build!(state: :deploying)
+    build.create_deployment!(provider: :railway, external_service_id: "srv-1", status: :live, metadata: { "railway_project_id" => "proj-1", "railway_environment_id" => "env-1" })
+    provider = FakeProvider.new(deploy_result: { deploy_id: "dep-2", metadata: {} })
+
+    Autonomous::Deploy.new(build: build, image_ref: "ghcr.io/x:def", provider: provider).call
+
+    _, args = provider.calls.sole
+    assert_equal({ "railway_project_id" => "proj-1", "railway_environment_id" => "env-1" }, args[:metadata])
+  end
+
+  test "without an explicit provider, raises NoConnectedAccountError when the creator has no active Railway connection" do
+    build = projects(:public_website).create_autonomous_build!(state: :deploying)
+
+    assert_raises(Autonomous::Deploy::NoConnectedAccountError) do
+      Autonomous::Deploy.new(build: build, image_ref: "ghcr.io/x:abc")
+    end
+  end
+
+  test "without an explicit provider, resolves a Hosting::Providers::Railway built from the creator's active connection" do
+    build = projects(:public_website).create_autonomous_build!(state: :deploying)
+    build.project.creator.railway_connections.create!(external_account_id: "acct_1", access_token: "tok")
+
+    provider = Autonomous::Deploy.default_provider_for(build)
+
+    assert_instance_of Hosting::Providers::Railway, provider
+  end
+
+  test "ignores a revoked Railway connection when resolving the default provider" do
+    build = projects(:public_website).create_autonomous_build!(state: :deploying)
+    build.project.creator.railway_connections.create!(external_account_id: "acct_1", access_token: "tok", revoked_at: Time.current)
+
+    assert_raises(Autonomous::Deploy::NoConnectedAccountError) { Autonomous::Deploy.default_provider_for(build) }
+  end
 end

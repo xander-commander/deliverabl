@@ -3,18 +3,18 @@ module Autonomous
     # GitHub remains the source of truth and Codespaces remains the isolated
     # build/test environment — this phase does not touch app code. It only: builds
     # a Docker image from the already-verified, already-pushed working tree
-    # (Autonomous::PublishDockerImage), hands that image to whatever
-    # Hosting::Provider is configured (Autonomous::Deploy — provider-agnostic;
-    # today that's Render, on a supervised-rollout test plan, but nothing here
-    # knows that), polls until the provider reports the service live, then confirms
-    # the deployed URL actually responds before advancing. A live-but-unhealthy
-    # deploy, or a status the provider itself reports as failed, never advances —
-    # final QA (Phase 9) still runs against the real deployed URL from here, not a
-    # locally-run copy.
+    # (Autonomous::PublishDockerImage), hands that image to the project creator's
+    # own connected Railway account (Autonomous::Deploy — provider-agnostic in
+    # principle, but Railway is the only provider built so far, and it always runs
+    # under the CUSTOMER's account/plan, never Deliverabl's), polls until the
+    # provider reports the service live, then confirms the deployed URL actually
+    # responds before advancing. A live-but-unhealthy deploy, or a status the
+    # provider itself reports as failed, never advances — final QA (Phase 9) still
+    # runs against the real deployed URL from here, not a locally-run copy.
     class Deploying
       include ConnectsEnvironment
 
-      def initialize(build, environment_class: Coding::Environments::Codespace, github_client: Github::Client.new, provider: Rails.application.config.x.render.provider_factory.call)
+      def initialize(build, environment_class: Coding::Environments::Codespace, github_client: Github::Client.new, provider: nil)
         @build = build
         @environment_class = environment_class
         @github_client = github_client
@@ -35,7 +35,7 @@ module Autonomous
         image_ref = Autonomous::PublishDockerImage.new(project: @build.project, workspace: workspace).call
         Autonomous::Deploy.new(build: @build, image_ref: image_ref, provider: @provider).call
         :wait
-      rescue Coding::Error, Hosting::Error => error
+      rescue Coding::Error, Hosting::Error, Autonomous::Deploy::NoConnectedAccountError => error
         Rails.logger.warn(event: "autonomous_build_deploying_failed", autonomous_build_id: @build.id, error_class: error.class.name)
         :retry
       end
@@ -43,9 +43,10 @@ module Autonomous
       private
 
       def poll_status(deployment)
-        case @provider.status(deployment.external_service_id)
+        provider = @provider || Autonomous::Deploy.default_provider_for(@build)
+        case provider.status(deployment.external_service_id, metadata: deployment.metadata)
         when :live
-          deployment.update!(status: :live, url: @provider.url(deployment.external_service_id) || deployment.url)
+          deployment.update!(status: :live, url: provider.url(deployment.external_service_id, metadata: deployment.metadata) || deployment.url)
           check_health(deployment)
         when :failed
           deployment.update!(status: :failed)
@@ -53,7 +54,7 @@ module Autonomous
         else
           :wait
         end
-      rescue Hosting::Error => error
+      rescue Hosting::Error, Autonomous::Deploy::NoConnectedAccountError => error
         Rails.logger.warn(event: "autonomous_build_deploying_status_failed", autonomous_build_id: @build.id, error_class: error.class.name)
         :wait
       end

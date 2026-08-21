@@ -30,33 +30,33 @@ module Hosting
         raise Hosting::ProvisioningError, error.message
       end
 
-      def deploy!(external_service_id, image_ref:)
+      def deploy!(external_service_id, image_ref:, metadata: {})
         deploy = @client.create_deploy(external_service_id, image_url: image_ref)
         { deploy_id: deploy.fetch("id"), metadata: { "last_deploy_status" => deploy["status"] } }
       rescue ::Render::Client::Error => error
         raise Hosting::ProvisioningError, error.message
       end
 
-      def configure!(external_service_id, env_vars:)
+      def configure!(external_service_id, env_vars:, metadata: {})
         @client.update_env_vars(external_service_id, env_vars: env_vars)
       rescue ::Render::Client::Error => error
         raise Hosting::ProvisioningError, error.message
       end
 
-      def status(external_service_id)
+      def status(external_service_id, metadata: {})
         service = @client.service(external_service_id)
         map_status(service.dig("serviceDetails", "deployStatus") || service["status"])
       rescue ::Render::Client::Error => error
         raise Hosting::ProvisioningError, error.message
       end
 
-      def url(external_service_id)
+      def url(external_service_id, metadata: {})
         @client.service(external_service_id).dig("serviceDetails", "url")
       rescue ::Render::Client::Error => error
         raise Hosting::ProvisioningError, error.message
       end
 
-      def destroy!(external_service_id, external_database_id: nil)
+      def destroy!(external_service_id, external_database_id: nil, metadata: {})
         @client.delete_service(external_service_id) if external_service_id.present?
         @client.delete_postgres(external_database_id) if external_database_id.present?
       rescue ::Render::Client::NotFound

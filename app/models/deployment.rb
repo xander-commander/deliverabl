@@ -5,7 +5,7 @@ class Deployment < ApplicationRecord
   # hosting economics/provider choice change later without touching the pipeline.
   belongs_to :autonomous_build
 
-  enum :provider, { render: 0 }
+  enum :provider, { render: 0, railway: 1 }
   enum :status, { provisioning: 0, live: 1, failed: 2, torn_down: 3 }
 
   def healthy?
