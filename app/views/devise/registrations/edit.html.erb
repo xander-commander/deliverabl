@@ -42,6 +42,40 @@
       <% end %>
     </section>
 
+    <% railway_connections = resource.railway_connections.where(revoked_at: nil).order(:account_name) %>
+    <section id="railway-connection" class="account-settings-card mt-8 p-6 sm:p-8" data-testid="profile-railway-connection">
+      <p class="text-xs font-black uppercase tracking-[0.16em] text-violet-800">Builder integration</p>
+      <h2 class="mt-1 text-xl font-black">Railway connection</h2>
+      <% if railway_connections.any? %>
+        <p class="mt-3 font-black text-green-800">Connected to Railway ✓</p>
+        <p class="mt-2 text-sm text-stone-500">Deliverabl can deploy your projects to your own Railway account.</p>
+        <div class="mt-5 grid gap-3">
+          <% railway_connections.each do |connection| %>
+            <div class="flex flex-col gap-3 rounded-xl border-2 border-stone-950 bg-stone-50 p-4 sm:flex-row sm:items-center sm:justify-between" data-controller="dialog">
+              <p class="text-sm text-stone-600">Connected as <strong><%= connection.account_name.presence || connection.external_account_id %></strong></p>
+              <button type="button" class="cursor-pointer rounded-full border-2 border-red-800 bg-white px-4 py-2 text-sm font-black text-red-800" data-action="dialog#open" aria-haspopup="dialog">Unlink Railway</button>
+              <dialog class="m-auto w-[min(30rem,calc(100%-2rem))] border-2 border-stone-950 bg-white p-0 text-stone-950 shadow-[10px_10px_0_#1c1917] backdrop:bg-stone-950/60" data-dialog-target="dialog" data-action="click->dialog#closeOnBackdrop" aria-labelledby="unlink-railway-<%= connection.id %>-heading">
+                <div class="p-6 sm:p-8">
+                  <p class="text-xs font-black uppercase tracking-[0.16em] text-red-700">Railway connection</p>
+                  <h3 id="unlink-railway-<%= connection.id %>-heading" class="mt-2 text-2xl font-black">Unlink this Railway account?</h3>
+                  <p class="mt-3 text-base leading-6 text-stone-600">Deliverabl will stop accessing this Railway account. Your existing projects and hosting remain on Railway.</p>
+                  <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <button type="button" class="border-2 border-stone-950 bg-white px-5 py-2.5 text-sm font-black" data-action="dialog#close">Keep connected</button>
+                    <%= button_to "Confirm unlink", railway_connection_path, method: :delete, params: { railway_connection_id: connection.id }, class: "border-2 border-red-950 bg-red-700 px-5 py-2.5 text-sm font-black text-white hover:bg-red-800" %>
+                  </div>
+                </div>
+              </dialog>
+            </div>
+          <% end %>
+        </div>
+        <%= button_to "Link another Railway account", railway_connection_path, class: "auth-submit mt-5 cursor-pointer px-5 py-3 text-sm font-black text-white", data: { turbo: false } %>
+      <% else %>
+        <p class="mt-3 font-black text-red-800">Railway not connected</p>
+        <p class="mt-1 text-sm leading-6 text-stone-600">Connect your own Railway account before deploying a project.</p>
+        <%= button_to "Connect Railway", railway_connection_path, class: "auth-submit mt-5 cursor-pointer px-5 py-3 text-sm font-black text-white", data: { turbo: false } %>
+      <% end %>
+    </section>
+
     <%= form_for(resource, as: resource_name, url: registration_path(resource_name), html: { method: :put, class: "mt-8 grid gap-6" }) do |form| %>
       <%= render "devise/shared/error_messages", resource: resource %>
 

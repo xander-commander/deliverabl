@@ -2,6 +2,7 @@ Rails.application.routes.draw do
   get "dashboard", to: "dashboard#index", as: :dashboard
   devise_for :users, controllers: { registrations: "users/registrations" }
   resource :github_connection, only: [ :create, :destroy ]
+  resource :railway_connection, only: [ :create, :destroy ]
   resources :projects do
     member do
       post :send_to_client
@@ -63,6 +64,7 @@ Rails.application.routes.draw do
   end
   get "github/callback", to: "github_callbacks#show", as: :github_app_callback
   post "github/webhook", to: "github_webhooks#create", as: :github_webhook
+  get "railway/callback", to: "railway_callbacks#show", as: :railway_oauth_callback
   resources :project_plan_generations, only: :create
   get "p/:share_token", to: "projects#client_view", as: :client_project
   post "p/:share_token/join", to: "projects#client_signup", as: :client_project_signup

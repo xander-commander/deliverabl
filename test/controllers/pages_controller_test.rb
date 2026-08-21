@@ -82,7 +82,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='builder-comparison-heading']", text: /After the first build.*same guided process.*no prompting required.*same guided, no-prompt process handles the next change/m
     assert_select "section[aria-labelledby='builder-comparison-heading']", text: /Completed does not mean frozen.*keep changing after delivery.*no editor and no prompting/m
     assert_select "section[aria-labelledby='builder-comparison-heading']", text: /No tool to master.*No prompting.*No build status to guess/m
-    assert_select "section[aria-labelledby='prototype-disclosure-heading']", text: /Important disclosure.*help put it live.*still a prototype.*qualified engineer.*engineering team.*Deployment.*payment processing.*custom domain.*real users.*traffic.*payments.*security issues.*code.*dependencies.*outside attacks/mi
+    assert_select "section[aria-labelledby='prototype-disclosure-heading']", text: /Important disclosure.*help put it live.*still a prototype.*qualified engineer.*engineering team.*Built in, not bundled.*GitHub and Railway.*real users.*traffic.*payments.*security issues.*code.*dependencies.*outside attacks/mi
     assert_select "section[aria-labelledby='prototype-disclosure-heading'] article", count: 0
     assert_select "section[aria-labelledby='prototype-disclosure-heading'] a[href='#{terms_path}']", text: "Read the full Terms →"
     assert_operator response.body.index("prototype-disclosure-heading"), :<, response.body.index("builder-pricing-heading")
@@ -105,7 +105,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Terms of Use"
     assert_select "body", text: /Effective August 18, 2026/
     assert_select "section[aria-labelledby='terms-prototype-summary']", text: /Live does not mean production-ready.*All projects created by Deliverabl.*prototypes only.*hosting company.*production-grade database.*Stripe.*email providers.*qualified engineer.*engineering team/m
-    assert_select "section[aria-labelledby='terms-prototype']", text: /does not provide production-ready software.*help publish.*Render.*production-grade database.*Stripe.*email providers.*does not claim.*real users.*real traffic.*real payments.*security issues.*code.*dependencies.*outside attacks.*sensitive data.*eventual handoff.*qualified engineer.*engineering team/m
+    assert_select "section[aria-labelledby='terms-prototype']", text: /does not provide production-ready software.*help publish.*Railway.*production-grade database.*Stripe.*email providers.*does not claim.*real users.*real traffic.*real payments.*security issues.*code.*dependencies.*outside attacks.*sensitive data.*eventual handoff.*qualified engineer.*engineering team/m
     assert_select "section[aria-labelledby='terms-content']", text: /you own the original project code.*assigns those rights to you.*modify the code.*freelancer.*engineering team.*Deliverabl to continue building/mi
     assert_select "section[aria-labelledby='terms-fees']", text: /project fees.*fixes.*add-ons.*setup charges.*final and non-refundable/mi
     assert_select "a[href='#{privacy_path}']", text: "Privacy Policy"

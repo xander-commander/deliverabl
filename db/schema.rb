@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_21_021836) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_21_201551) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -437,6 +437,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_21_021836) do
     t.index ["milestone_id"], name: "index_qa_reports_on_milestone_id"
   end
 
+  create_table "railway_connections", force: :cascade do |t|
+    t.text "access_token"
+    t.datetime "access_token_expires_at"
+    t.string "account_name"
+    t.datetime "created_at", null: false
+    t.string "external_account_id", null: false
+    t.text "refresh_token"
+    t.datetime "revoked_at"
+    t.string "scope"
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["user_id", "external_account_id"], name: "index_railway_connections_on_user_and_account", unique: true
+    t.index ["user_id"], name: "index_railway_connections_on_user_id"
+  end
+
   create_table "showcase_videos", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "description", null: false
@@ -523,4 +538,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_21_021836) do
   add_foreign_key "qa_reports", "ai_generations", column: "generation_id"
   add_foreign_key "qa_reports", "autonomous_builds"
   add_foreign_key "qa_reports", "milestones"
+  add_foreign_key "railway_connections", "users"
 end
