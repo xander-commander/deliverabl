@@ -26,6 +26,7 @@ class AutonomousBuild < ApplicationRecord
   belongs_to :project
   belongs_to :current_milestone, class_name: "Milestone", optional: true
   has_one :benchmark_brief, dependent: :destroy
+  has_one :build_environment, dependent: :destroy
   belongs_to :requirements_generation, class_name: "AiGeneration", optional: true
   belongs_to :project_plan_generation, class_name: "AiGeneration", optional: true
 

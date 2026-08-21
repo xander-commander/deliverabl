@@ -112,6 +112,49 @@ module Github
       raise
     end
 
+    # A fresh, short-lived, repo-scoped token for one build session. This is the
+    # only mechanism that hands credentials to an isolated build environment —
+    # never a durable/unrestricted GitHub credential.
+    def scoped_installation_token(installation)
+      installation_token(installation)
+    rescue Unauthorized
+      installation.mark_revoked!
+      raise
+    end
+
+    def create_codespace(installation, owner, name, branch:)
+      request(
+        :post,
+        "/repos/#{escape_path(owner)}/#{escape_path(name)}/codespaces",
+        token: installation_token(installation),
+        body: { ref: branch }
+      )
+    rescue Unauthorized
+      installation.mark_revoked!
+      raise
+    end
+
+    def codespace(installation, codespace_name)
+      request(:get, "/user/codespaces/#{escape_path(codespace_name)}", token: installation_token(installation))
+    rescue Unauthorized
+      installation.mark_revoked!
+      raise
+    end
+
+    def stop_codespace(installation, codespace_name)
+      request(:post, "/user/codespaces/#{escape_path(codespace_name)}/stop", token: installation_token(installation))
+    rescue Unauthorized
+      installation.mark_revoked!
+      raise
+    end
+
+    def delete_codespace(installation, codespace_name)
+      request(:delete, "/user/codespaces/#{escape_path(codespace_name)}", token: installation_token(installation))
+    rescue Unauthorized
+      installation.mark_revoked!
+      raise
+    end
+
     private
 
     attr_reader :config

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_20_000010) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_21_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -112,6 +112,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_20_000010) do
     t.datetime "updated_at", null: false
     t.jsonb "user_provided_comparables", default: [], null: false
     t.index ["autonomous_build_id"], name: "index_benchmark_briefs_on_autonomous_build_id", unique: true
+  end
+
+  create_table "build_environments", force: :cascade do |t|
+    t.bigint "autonomous_build_id", null: false
+    t.string "branch", null: false
+    t.datetime "created_at", null: false
+    t.string "external_id"
+    t.datetime "last_used_at"
+    t.jsonb "metadata", default: {}, null: false
+    t.integer "provider", default: 0, null: false
+    t.string "repo_full_name", null: false
+    t.integer "status", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["autonomous_build_id"], name: "index_build_environments_on_autonomous_build_id", unique: true
   end
 
   create_table "change_request_notes", force: :cascade do |t|
@@ -425,6 +439,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_20_000010) do
   add_foreign_key "autonomous_builds", "projects"
   add_foreign_key "benchmark_briefs", "ai_generations", column: "generation_id"
   add_foreign_key "benchmark_briefs", "autonomous_builds"
+  add_foreign_key "build_environments", "autonomous_builds"
   add_foreign_key "change_request_notes", "change_requests"
   add_foreign_key "change_request_notes", "project_notes"
   add_foreign_key "change_requests", "projects"
