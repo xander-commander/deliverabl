@@ -150,7 +150,7 @@
           <span class="inline-flex border-2 border-white bg-[#C8241B] px-3 py-1 font-mono text-xs font-black uppercase tracking-wider text-white">Toy app</span>
           <p class="mt-7 font-mono text-xs font-black uppercase tracking-wider text-red-400">A polished shell</p>
           <h3 class="mt-4 text-3xl font-black">Built for the demo, not the product.</h3>
-          <p class="mt-4 leading-7 text-stone-300">One happy path works. Real workflows, unusual inputs, permissions, errors, and the decisions needed for a serious handoff stay conveniently out of view.</p>
+          <p class="mt-4 leading-7 text-stone-300">It looks finished because only the happy path runs. Unusual input, permissions, errors, and the decisions a real handoff needs are missing — just out of frame.</p>
         </article>
 
         <article class="relative overflow-hidden bg-stone-950 p-7 text-white sm:p-9">
@@ -488,7 +488,7 @@
         <div>
           <p class="font-mono text-xs font-black uppercase tracking-[0.16em] text-lime-300">Same caliber of AI. Different job for you.</p>
           <h3 class="mt-3 text-3xl font-black">Deliverabl operates the tools so you do not have to.</h3>
-          <p class="mt-3 max-w-3xl text-lg leading-8 text-stone-300">Give the direction once. Deliverabl handles the prompting, the iteration, and the assembly—so what reaches you is a working product, not a chat transcript to manage.</p>
+          <p class="mt-3 max-w-3xl text-lg leading-8 text-stone-300">Give the direction once. Deliverabl takes it the rest of the way—so what reaches you is a working product, not a process you have to manage.</p>
         </div>
       </div>
     </div>
@@ -757,7 +757,7 @@
         </div>
         <div class="border-2 border-white bg-white/10 p-6 shadow-[8px_8px_0_#D9FF57] sm:p-8">
           <p class="font-mono text-xs font-black uppercase tracking-wider text-lime-300">Optional prototype setup</p>
-          <p class="mt-4 text-xl font-black">Deployment · production-grade database · payment processing · email providers · API integrations · custom domain</p>
+          <p class="mt-4 text-xl font-black">Deployment · production-grade database · payment processing · custom domain</p>
           <p class="mt-5 leading-7 text-stone-300">These connections demonstrate the intended workflow. They do not certify the prototype for real users, traffic, payments, or protect it from security issues involving code, dependencies, configuration, or outside attacks.</p>
           <%= link_to "Read the full Terms →", terms_path, class: "mt-6 inline-flex border-2 border-white bg-white px-5 py-3 font-black text-stone-950 hover:bg-lime-300" %>
         </div>
@@ -781,8 +781,8 @@
       </div>
       <div class="mt-12 grid border-2 border-stone-950 bg-white shadow-[14px_14px_0_#3157E7] md:grid-cols-[0.78fr_1.22fr]">
         <div class="relative border-b-2 border-stone-950 bg-[#3157E7] p-7 text-white md:border-b-0 md:border-r-2 sm:p-10">
-          <span class="inline-flex rotate-[-2deg] border-2 border-stone-950 bg-[#D9FF57] px-3 py-2 font-mono text-xs font-black uppercase tracking-[0.16em] text-stone-950 shadow-[4px_4px_0_#1c1917]">Complete app build</span>
-          <p class="mt-8 text-7xl font-black tracking-[-0.07em] sm:text-8xl">$1,000</p>
+          <span class="inline-flex rotate-[-2deg] border-2 border-stone-950 bg-[#D9FF57] px-3 py-2 font-mono text-xs font-black uppercase tracking-[0.16em] text-stone-950 shadow-[4px_4px_0_#1c1917]">App</span>
+          <p class="mt-8 text-7xl font-black tracking-[-0.07em] sm:text-8xl">$299</p>
           <p class="mt-2 text-xl font-black text-lime-300">per project, once</p>
           <div class="my-7 border-t-2 border-white/70"></div>
           <p class="text-lg font-bold leading-8 text-blue-50">A focused no-code prototype planned, designed, built, and prepared for evaluation.</p>
@@ -791,25 +791,31 @@
         </div>
         <div class="p-7 sm:p-10">
           <div class="flex flex-wrap items-end justify-between gap-4"><div><p class="font-mono text-xs font-black uppercase tracking-[0.16em] text-blue-700">Shape the build around your idea</p><h3 class="mt-2 text-3xl font-black">Fixes &amp; prototype setup</h3></div><span class="border-2 border-stone-950 bg-stone-100 px-3 py-2 text-xs font-black uppercase">Choose what you need</span></div>
-          <dl class="mt-6 grid gap-4 sm:grid-cols-2">
+          <div class="relative mt-6 rotate-[-1deg] border-2 border-stone-950 bg-stone-950 p-5 text-white shadow-[7px_7px_0_#D9FF57] sm:flex sm:items-center sm:justify-between sm:gap-6">
+            <div>
+              <p class="font-mono text-xs font-black uppercase tracking-[0.16em] text-lime-300">One flat rate</p>
+              <p class="mt-1 text-2xl font-black">Any change</p>
+              <p class="mt-2 max-w-sm text-sm leading-6 text-stone-300">Copy, visuals, or a deeper workflow revision — same price either way.</p>
+            </div>
+            <p class="mt-4 shrink-0 text-6xl font-black text-lime-300 sm:mt-0">$10</p>
+          </div>
+          <div class="mt-6 grid gap-3 sm:grid-cols-2">
             <% [
-              ["Minor changes", "$20 / fix", "Copy updates, visual corrections, and contained refinements."],
-              ["Major changes", "$100 / fix", "Workflow changes, larger interface updates, and deeper revisions."],
-              ["Payment processing setup", "$125", "Add test-mode payment flows and the states needed to demonstrate them."],
-              ["Email setup", "$125", "Add sample transactional messages for evaluating the workflow."],
-              ["1 API integration", "$125", "Connect one service needed to demonstrate the prototype."],
-              ["Deployment & custom domain", "$125", "Create a reviewable environment and connect a domain you own."]
-            ].each do |label, price, description| %>
-              <div class="border-2 border-stone-950 p-4 <%= label.in?(["Payment processing setup", "1 API integration"]) ? "bg-blue-50" : "bg-white" %>"><div class="flex justify-between gap-4"><dt class="font-bold"><%= label %></dt><dd class="whitespace-nowrap bg-[#D9FF57] px-2 py-1 font-black"><%= price %></dd></div><p class="mt-3 text-sm leading-6 text-stone-600"><%= description %></p></div>
+              ["🔧", "Fix", "Something isn't working correctly.", "border-red-700 bg-red-50"],
+              ["🔍", "Test", "Make sure something works correctly.", "border-blue-700 bg-blue-50"],
+              ["🎨", "Design", "Change how something looks or feels.", "border-orange-600 bg-orange-50"],
+              ["✨", "Feature", "Add or expand functionality.", "border-emerald-700 bg-emerald-50"]
+            ].each do |icon, label, description, accent| %>
+              <div class="flex gap-3 border-2 <%= accent %> p-4">
+                <span class="text-2xl" aria-hidden="true"><%= icon %></span>
+                <div><p class="font-black text-stone-950"><%= label %></p><p class="mt-1 text-sm leading-6 text-stone-700"><%= description %></p></div>
+              </div>
             <% end %>
-          </dl>
-          <div class="mt-7 border-2 border-stone-950 bg-stone-950 p-5 text-white shadow-[7px_7px_0_#D9FF57] sm:flex sm:items-center sm:justify-between sm:gap-5">
-            <div><p class="font-mono text-xs font-black uppercase tracking-wider text-lime-300">Best-value setup package</p><p class="mt-2 font-bold">Payment processing + email + deployment &amp; domain + 1 API integration</p><p class="mt-1 text-sm text-stone-300">All four together. Save $100.</p></div>
-            <div class="mt-4 sm:mt-0 sm:text-right"><p class="text-5xl font-black">$400</p><p class="text-xs font-black uppercase text-lime-300">Bundle price</p></div>
           </div>
         </div>
       </div>
-      <div class="mt-8 flex flex-col gap-2 text-sm leading-6 text-stone-700 sm:flex-row sm:items-center sm:justify-between">
+      <div class="mt-6 max-w-3xl text-sm leading-6 text-stone-700">Publishing your app live requires your own free GitHub account and a Railway hosting account (Hobby plan or higher, billed directly by Railway) — we walk you through connecting both.</div>
+      <div class="mt-4 flex flex-col gap-2 text-sm leading-6 text-stone-700 sm:flex-row sm:items-center sm:justify-between">
         <p class="font-bold">Prices are subject to change.</p>
         <p>Please note: project fees and add-ons are non-refundable, except where required by law.</p>
       </div>

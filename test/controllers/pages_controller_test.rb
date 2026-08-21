@@ -82,11 +82,11 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='builder-comparison-heading']", text: /After the first build.*same guided process.*no prompting required.*same guided, no-prompt process handles the next change/m
     assert_select "section[aria-labelledby='builder-comparison-heading']", text: /Completed does not mean frozen.*keep changing after delivery.*no editor and no prompting/m
     assert_select "section[aria-labelledby='builder-comparison-heading']", text: /No tool to master.*No prompting.*No build status to guess/m
-    assert_select "section[aria-labelledby='prototype-disclosure-heading']", text: /Important disclosure.*help put it live.*still a prototype.*qualified engineer.*engineering team.*Deployment.*payment processing.*email providers.*API integrations.*custom domain.*real users.*traffic.*payments.*security issues.*code.*dependencies.*outside attacks/mi
+    assert_select "section[aria-labelledby='prototype-disclosure-heading']", text: /Important disclosure.*help put it live.*still a prototype.*qualified engineer.*engineering team.*Deployment.*payment processing.*custom domain.*real users.*traffic.*payments.*security issues.*code.*dependencies.*outside attacks/mi
     assert_select "section[aria-labelledby='prototype-disclosure-heading'] article", count: 0
     assert_select "section[aria-labelledby='prototype-disclosure-heading'] a[href='#{terms_path}']", text: "Read the full Terms →"
     assert_operator response.body.index("prototype-disclosure-heading"), :<, response.body.index("builder-pricing-heading")
-    assert_select "section[aria-labelledby='builder-pricing-heading']", text: /\$1,000.*per project, once.*Prices are subject to change.*project fees and add-ons are non-refundable/mi
+    assert_select "section[aria-labelledby='builder-pricing-heading']", text: /\$299.*per project, once.*Prices are subject to change.*project fees and add-ons are non-refundable/mi
     assert_select "main.marketing-home", text: /generate implementation prompt/i, count: 0
     assert_select "a[href='#{root_path}'][aria-label='deliverabl home']"
     assert_select "footer", text: /prototypes intended for handoff.*qualified engineer.*engineering team.*real-user use/i
