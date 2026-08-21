@@ -52,19 +52,31 @@ class Autonomous::Phases::SavingStepTest < ActiveSupport::TestCase
     assert_equal :retry, result
   end
 
-  test "pushes to a deliverabl build branch, marks items complete, records the review branch, and pauses" do
+  test "pushes to a deliverabl build branch, marks items complete, records the review branch, and advances once no milestones remain" do
     build = build_with_repo_and_milestone
     environment = FakeEnvironment.new
 
     result = handler_for(build, environment).call
 
-    assert_equal :pause, result
+    assert_equal :advance, result
     assert_equal 1, environment.push_calls.size
     assert_equal "deliverabl/build-#{build.id}", environment.push_calls.first[:branch]
     assert_equal "scoped-token", environment.push_calls.first[:installation_token]
     assert build.reload.current_milestone.milestone_items.all?(&:completed?)
+    assert build.reload.current_milestone.completed?
     assert_equal "deliverabl/build-#{build.id}", build.metadata["review_branch"]
-    assert build.awaiting_review?
+  end
+
+  test "loops back to building instead of advancing when another milestone is still incomplete" do
+    build = build_with_repo_and_milestone
+    build.project.milestones.create!(name: "Dashboard", position: 2, status: :upcoming)
+    environment = FakeEnvironment.new
+
+    result = handler_for(build, environment).call
+
+    assert_equal :loop_milestone, result
+    assert build.reload.current_milestone.completed?
+    assert_equal "deliverabl/build-#{build.id}", build.metadata["review_branch"]
   end
 
   test "retries on a Coding::Error without marking items complete" do

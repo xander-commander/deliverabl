@@ -37,4 +37,22 @@ class Autonomous::RunPhaseJobTest < ActiveJob::TestCase
   test "a missing build is a no-op rather than an error" do
     assert_nothing_raised { Autonomous::RunPhaseJob.perform_now(-1) }
   end
+
+  test "a phase that returns :loop_milestone jumps back to building and clears current_milestone, without pausing" do
+    milestone = milestones(:authentication)
+    build = projects(:public_website).create_autonomous_build!(state: :saving_step, current_milestone: milestone, current_phase_attempt: 1)
+    looping_handler = Class.new { def initialize(_build) = nil; def call = :loop_milestone }
+    Autonomous::RunPhaseJob::PHASE_HANDLERS["saving_step"] = looping_handler
+
+    assert_enqueued_with(job: Autonomous::RunPhaseJob, args: [ build.id ]) do
+      Autonomous::RunPhaseJob.perform_now(build.id)
+    end
+
+    build.reload
+    assert build.building?
+    assert_nil build.current_milestone_id
+    assert_equal 0, build.current_phase_attempt
+  ensure
+    Autonomous::RunPhaseJob::PHASE_HANDLERS.delete("saving_step")
+  end
 end

@@ -24,6 +24,8 @@ class Autonomous::RunPhaseJob < ApplicationJob
     case result
     when :advance
       advance(build)
+    when :loop_milestone
+      loop_milestone(build)
     when :retry
       retry_or_block(build)
     when :wait
@@ -43,6 +45,16 @@ class Autonomous::RunPhaseJob < ApplicationJob
     next_state = AutonomousBuild::LIFECYCLE[AutonomousBuild::LIFECYCLE.index(build.state) + 1]
     build.advance_to!(next_state)
     Autonomous::RunPhaseJob.perform_later(build.id) unless build.ready?
+  end
+
+  # A milestone was saved and pushed, and at least one incomplete milestone remains —
+  # jump straight back to "building" instead of advancing forward through LIFECYCLE,
+  # so the full multi-milestone roadmap runs without a human clicking "continue"
+  # between milestones. current_milestone resets to :unset so Building's own
+  # target_milestone lookup picks the next incomplete one.
+  def loop_milestone(build)
+    build.advance_to!("building", current_milestone: nil)
+    Autonomous::RunPhaseJob.perform_later(build.id)
   end
 
   def retry_or_block(build)
