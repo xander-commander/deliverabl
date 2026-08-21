@@ -3,6 +3,8 @@ Rails.application.routes.draw do
   devise_for :users, controllers: { registrations: "users/registrations" }
   resource :github_connection, only: [ :create, :destroy ]
   resource :railway_connection, only: [ :create, :destroy ]
+  resources :terms_acceptances, only: [ :create ]
+  resource :terms_review, only: [ :show ]
   resources :projects do
     member do
       post :send_to_client

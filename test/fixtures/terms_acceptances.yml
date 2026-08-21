@@ -1,0 +1,29 @@
+one_terms:
+  user: one
+  kind: terms_and_privacy
+  accepted_at: <%= 1.year.ago %>
+
+one_use_policy:
+  user: one
+  kind: acceptable_use_policy
+  accepted_at: <%= 1.year.ago %>
+
+two_terms:
+  user: two
+  kind: terms_and_privacy
+  accepted_at: <%= 1.year.ago %>
+
+two_use_policy:
+  user: two
+  kind: acceptable_use_policy
+  accepted_at: <%= 1.year.ago %>
+
+admin_terms:
+  user: admin
+  kind: terms_and_privacy
+  accepted_at: <%= 1.year.ago %>
+
+admin_use_policy:
+  user: admin
+  kind: acceptable_use_policy
+  accepted_at: <%= 1.year.ago %>

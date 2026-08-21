@@ -2,8 +2,14 @@ class ApplicationController < ActionController::Base
   rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
   before_action :apply_privacy_mode
   before_action :configure_permitted_parameters, if: :devise_controller?
+  before_action :require_terms_review!, unless: :skip_terms_review?
   around_action :use_user_time_zone
   helper_method :privacy_mode_enabled?
+
+  # Controllers a signed-in user must always be able to reach, even with an
+  # outstanding terms review — signing out, the review page itself, and the
+  # generic acceptance-recording endpoint it posts to.
+  TERMS_REVIEW_EXEMPT_CONTROLLERS = %w[terms_reviews terms_acceptances].freeze
 
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
@@ -31,6 +37,21 @@ class ApplicationController < ActionController::Base
     return @privacy_mode_enabled if defined?(@privacy_mode_enabled)
 
     @privacy_mode_enabled = PrivacyMode.enabled?
+  end
+
+  # One mandatory checkpoint right after signup, before a customer can do
+  # anything else in Deliverabl — reuses the same TermsAcceptance mechanism a
+  # future purchase flow will also gate on, rather than a separate acceptance
+  # path per flow.
+  def require_terms_review!
+    return unless user_signed_in?
+    return if TermsAcceptance.kinds.keys.all? { |kind| current_user.terms_acceptances.exists?(kind: kind) }
+
+    redirect_to terms_review_path
+  end
+
+  def skip_terms_review?
+    devise_controller? || TERMS_REVIEW_EXEMPT_CONTROLLERS.include?(controller_path) || controller_path == "pages"
   end
 
   def render_not_found

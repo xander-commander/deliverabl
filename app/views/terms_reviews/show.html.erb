@@ -1,0 +1,86 @@
+<% content_for :title, "Review our terms | deliverabl" %>
+
+<% terms_accepted = current_user.terms_acceptances.find_by(kind: :terms_and_privacy) %>
+<% use_policy_accepted = current_user.terms_acceptances.find_by(kind: :acceptable_use_policy) %>
+
+<main class="internal-shell min-h-screen bg-[#F8FAFC] text-stone-950">
+  <header class="border-b-2 border-stone-950 bg-white">
+    <div class="mx-auto flex max-w-5xl items-center justify-between gap-5 px-5 py-5 sm:px-8">
+      <%= render "shared/wordmark" %>
+    </div>
+  </header>
+
+  <article class="mx-auto max-w-2xl px-5 py-12 sm:px-8 sm:py-16">
+    <p class="text-xs font-black uppercase tracking-[0.18em] text-orange-700">One last step</p>
+    <h1 class="mt-3 text-4xl font-black tracking-[-0.04em]">Review and accept our terms before you start building.</h1>
+
+    <section class="mt-8 border-2 border-stone-950 bg-white p-6 sm:p-8">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-black">(1/2) Agree to our Privacy and Data Policy</h2>
+        <% if terms_accepted %>
+          <span class="text-sm font-black text-emerald-700">✓ Agreed on <%= terms_accepted.accepted_at.to_date.strftime("%m/%d") %></span>
+        <% end %>
+      </div>
+      <p class="mt-3 text-sm text-stone-500">A summary of what you're agreeing to. The full text is in our <%= link_to "Terms of Use", terms_path, target: "_blank", rel: "noopener", class: "font-black text-blue-700 underline underline-offset-2" %> and <%= link_to "Privacy Policy", privacy_path, target: "_blank", rel: "noopener", class: "font-black text-blue-700 underline underline-offset-2" %>.</p>
+
+      <ul class="mt-5 grid gap-3">
+        <% [
+          [ "18", "Be at least 18 years old" ],
+          [ "✉", "Deliverabl will email you about your projects" ],
+          [ "⇄", "Deliverabl can connect to and act on your behalf with services you connect, like GitHub and Railway" ],
+          [ "©", "You retain ownership of what you submit; Deliverabl gets only a limited license to build and host it" ],
+          [ "⚠", "You are responsible for the application you build and how it is used" ],
+          [ "＝", "Delivered applications are prototypes — \"as is,\" not certified production-ready software" ],
+          [ "🛈", "We comply with copyright takedown requests" ],
+          [ "↻", "We will try to notify you when these terms change" ]
+        ].each do |mark, text| %>
+          <li class="flex items-start gap-3 border-2 border-stone-950 bg-stone-50 p-4">
+            <span class="grid size-8 shrink-0 place-items-center border-2 border-stone-950 bg-[#D9FF57] text-sm font-black" aria-hidden="true"><%= mark %></span>
+            <span class="mt-1 text-sm font-bold leading-6 text-stone-800"><%= text %></span>
+          </li>
+        <% end %>
+      </ul>
+
+      <% unless terms_accepted %>
+        <%= button_to "I agree to the Privacy and Data Policy", terms_acceptances_path, params: { kind: "terms_and_privacy", return_to: terms_review_path }, class: "auth-submit mt-6 w-full cursor-pointer px-6 py-3 text-center text-sm font-black text-white", data: { turbo: false } %>
+      <% end %>
+    </section>
+
+    <section class="mt-6 border-2 border-stone-950 bg-white p-6 sm:p-8 <%= "opacity-50" unless terms_accepted %>">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-black">(2/2) Agree to our Acceptable Use Policy</h2>
+        <% if use_policy_accepted %>
+          <span class="text-sm font-black text-emerald-700">✓ Agreed on <%= use_policy_accepted.accepted_at.to_date.strftime("%m/%d") %></span>
+        <% end %>
+      </div>
+      <p class="mt-3 border-2 border-red-800 bg-red-50 p-3 text-sm font-bold text-red-900">Building or deploying any of the following will permanently ban your account.</p>
+
+      <div class="mt-5 grid gap-3 sm:grid-cols-2">
+        <% [
+          [ "$", "Fraud & Scams" ],
+          [ "🛡", "Malware & Phishing" ],
+          [ "⛔", "Illegal Activity" ],
+          [ "⚠", "Harassment & Abuse" ],
+          [ "©", "Pirated / Infringing Content" ],
+          [ "✉", "Spam & Platform Abuse" ]
+        ].each do |mark, label| %>
+          <div class="flex items-center gap-3 border-2 border-red-800 bg-red-50 p-4">
+            <span class="grid size-8 shrink-0 place-items-center border-2 border-red-800 bg-white text-sm font-black text-red-800" aria-hidden="true"><%= mark %></span>
+            <span class="text-sm font-black text-red-900"><%= label %></span>
+          </div>
+        <% end %>
+      </div>
+      <p class="mt-4 text-sm leading-6 text-stone-600">Deliverabl is for building real software. The full list of prohibited uses is in our <%= link_to "Terms of Use", terms_path, target: "_blank", rel: "noopener", class: "font-black text-blue-700 underline underline-offset-2" %>.</p>
+
+      <% if terms_accepted && !use_policy_accepted %>
+        <%= button_to "I agree to the Acceptable Use Policy", terms_acceptances_path, params: { kind: "acceptable_use_policy", return_to: terms_review_path }, class: "mt-6 w-full cursor-pointer border-2 border-red-950 bg-red-700 px-6 py-3 text-center text-sm font-black text-white hover:bg-red-800", data: { turbo: false } %>
+      <% end %>
+    </section>
+
+    <% if terms_accepted && use_policy_accepted %>
+      <div class="mt-8">
+        <%= link_to "Continue to Deliverabl →", dashboard_path, class: "auth-submit inline-flex cursor-pointer px-6 py-3 text-sm font-black text-white" %>
+      </div>
+    <% end %>
+  </article>
+</main>

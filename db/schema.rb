@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_21_201551) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_21_222942) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -469,6 +469,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_21_201551) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "terms_acceptances", force: :cascade do |t|
+    t.datetime "accepted_at", null: false
+    t.datetime "created_at", null: false
+    t.integer "kind", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["user_id", "kind"], name: "index_terms_acceptances_on_user_id_and_kind", unique: true
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "business_name"
     t.datetime "created_at", null: false
@@ -539,4 +548,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_21_201551) do
   add_foreign_key "qa_reports", "autonomous_builds"
   add_foreign_key "qa_reports", "milestones"
   add_foreign_key "railway_connections", "users"
+  add_foreign_key "terms_acceptances", "users"
 end

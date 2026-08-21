@@ -654,6 +654,11 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert member.member?
     assert_equal "Invited User", member.full_name
 
+    # A brand-new account must clear the mandatory post-signup terms review
+    # before reaching anything else — see ApplicationController#require_terms_review!.
+    TermsAcceptance.record!(user: member, kind: "terms_and_privacy")
+    TermsAcceptance.record!(user: member, kind: "acceptable_use_policy")
+
     get new_project_url
     assert_redirected_to edit_user_registration_url(anchor: "github-connection")
   end
