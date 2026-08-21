@@ -1,0 +1,3 @@
+<h1>Your application is ready</h1>
+<p><%= @project.name %> has been built, deployed, and independently verified.</p>
+<p><%= link_to "Open your project", friendly_project_url(@project.creator.username, @project.slug) %></p>

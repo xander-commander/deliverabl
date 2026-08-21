@@ -13,7 +13,8 @@ class Autonomous::RunPhaseJob < ApplicationJob
     "saving_step" => Autonomous::Phases::SavingStep,
     "preparing_sample_experience" => Autonomous::Phases::PreparingSampleExperience,
     "refreshing_product_presentation" => Autonomous::Phases::RefreshingProductPresentation,
-    "deploying" => Autonomous::Phases::Deploying
+    "deploying" => Autonomous::Phases::Deploying,
+    "final_verification" => Autonomous::Phases::FinalVerification
   )
 
   WAIT_DELAY = 5.seconds

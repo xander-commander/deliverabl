@@ -28,4 +28,9 @@ class ProjectMailer < ApplicationMailer
     @project = @application.opportunity
     mail(to: @project.creator.email, subject: "#{@application.user.display_name} completed #{@project.name}")
   end
+
+  def autonomous_build_ready
+    @project = params[:project]
+    mail(to: @project.creator.email, subject: "#{@project.name} is ready")
+  end
 end

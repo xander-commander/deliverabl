@@ -44,6 +44,15 @@ gem "thruster", require: false
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
 gem "image_processing", "~> 1.2"
 
+# Headless-Chrome browser automation. Not test-only: Autonomous::RunDeployedBrowserQa
+# uses this at runtime (inside the real job process, not an isolated build environment —
+# it only ever visits the customer's own PUBLIC deployed URL, the same category of
+# outbound call as Coding::ClaudeClient talking to Anthropic) to independently verify
+# the real deployed application before a build can reach `ready`. Requires a real
+# headless Chrome/Chromium binary on whatever host runs Solid Queue workers.
+gem "capybara"
+gem "selenium-webdriver"
+
 group :development, :test do
   # Load ignored local environment settings before Rails initializes.
   gem "dotenv", "~> 3.2", require: false
@@ -67,8 +76,3 @@ group :development do
   gem "rails_live_reload"
 end
 
-group :test do
-  # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
-  gem "capybara"
-  gem "selenium-webdriver"
-end

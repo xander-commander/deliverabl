@@ -1,16 +1,11 @@
 require "test_helper"
 
 class Autonomous::RunPhaseJobTest < ActiveJob::TestCase
-  test "no-op phases advance one state at a time until ready" do
-    # final_verification has no real handler yet (Phase 9), so this exercises the
-    # still-generic no-op tail; every earlier phase has its own real-phase tests.
-    build = projects(:public_website).create_autonomous_build!(state: :final_verification, phase_updated_at: Time.current)
-
-    perform_enqueued_jobs do
-      Autonomous::RunPhaseJob.perform_later(build.id)
+  test "every lifecycle state has its own registered phase handler — NoOpPhase is only the hash default now" do
+    (AutonomousBuild::LIFECYCLE - %w[ready]).each do |state|
+      assert_not_equal Autonomous::Phases::NoOpPhase, Autonomous::RunPhaseJob::PHASE_HANDLERS[state],
+        "expected #{state} to have a real phase handler registered"
     end
-
-    assert build.reload.ready?
   end
 
   test "is idempotent once the build has already reached a terminal state" do
