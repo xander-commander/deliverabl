@@ -27,6 +27,7 @@ class AutonomousBuild < ApplicationRecord
   belongs_to :current_milestone, class_name: "Milestone", optional: true
   has_one :benchmark_brief, dependent: :destroy
   has_one :build_environment, dependent: :destroy
+  has_many :qa_reports, dependent: :destroy
   belongs_to :requirements_generation, class_name: "AiGeneration", optional: true
   belongs_to :project_plan_generation, class_name: "AiGeneration", optional: true
 
@@ -103,7 +104,7 @@ class AutonomousBuild < ApplicationRecord
   # without a human reviewing/merging it. Not yet wired to auto-continue to the
   # next milestone (that's later-phase multi-milestone automation).
   def awaiting_review?
-    building? && metadata["review_branch"].present?
+    saving_step? && metadata["review_branch"].present?
   end
 
   def review_branch

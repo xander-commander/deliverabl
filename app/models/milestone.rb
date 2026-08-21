@@ -5,6 +5,7 @@ class Milestone < ApplicationRecord
   has_many :milestone_items, -> { order(:position, :created_at) }, dependent: :destroy, inverse_of: :milestone
   has_many :milestone_comments, -> { order(:created_at) }, dependent: :destroy, inverse_of: :milestone
   has_many :coding_agent_runs, dependent: :destroy
+  has_many :qa_reports, dependent: :destroy
   has_many_attached :screenshots
 
   enum :status, { upcoming: 0, current: 1, completed: 2 }, default: :upcoming

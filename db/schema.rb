@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_21_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_21_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -406,6 +406,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_21_000001) do
     t.index ["source_opportunity_id"], name: "index_projects_on_source_opportunity_id"
   end
 
+  create_table "qa_reports", force: :cascade do |t|
+    t.integer "attempt_number", default: 1, null: false
+    t.bigint "autonomous_build_id", null: false
+    t.jsonb "checks_payload", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.jsonb "findings", default: [], null: false
+    t.bigint "generation_id"
+    t.integer "kind", default: 0, null: false
+    t.bigint "milestone_id"
+    t.integer "status", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["autonomous_build_id"], name: "index_qa_reports_on_autonomous_build_id"
+    t.index ["milestone_id"], name: "index_qa_reports_on_milestone_id"
+  end
+
   create_table "showcase_videos", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "description", null: false
@@ -488,4 +503,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_21_000001) do
   add_foreign_key "project_subscriptions", "projects"
   add_foreign_key "projects", "projects", column: "source_opportunity_id"
   add_foreign_key "projects", "users", column: "creator_id"
+  add_foreign_key "qa_reports", "ai_generations", column: "generation_id"
+  add_foreign_key "qa_reports", "autonomous_builds"
+  add_foreign_key "qa_reports", "milestones"
 end

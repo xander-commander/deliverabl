@@ -1,19 +1,10 @@
 require "test_helper"
 
 class Autonomous::Phases::BuildingTest < ActiveSupport::TestCase
-  FakeGithubClient = Struct.new(:token) do
-    def scoped_installation_token(_installation) = token || "ghs_faketoken"
-  end
-
   class FakeEnvironment
-    attr_reader :pushed, :connected_to
-
     def initialize(status: :ready) = @status = status
     def connect!(external_id) = @connected_to = external_id
     def status = @status
-    def commit_and_push!(message:, installation_token:, branch:)
-      @pushed = { message: message, installation_token: installation_token, branch: branch }
-    end
     def read_file(_path) = ""
     def write_file(*_args) = nil
     def run_command(_command) = Coding::ShellExecutor::Result.new(stdout: "", stderr: "", exit_status: 0)
@@ -34,7 +25,7 @@ class Autonomous::Phases::BuildingTest < ActiveSupport::TestCase
   def handler_for(build, environment)
     stub_class = Class.new
     stub_class.define_singleton_method(:new) { |**_kwargs| environment }
-    Autonomous::Phases::Building.new(build, environment_class: stub_class, github_client: FakeGithubClient.new)
+    Autonomous::Phases::Building.new(build, environment_class: stub_class, github_client: Object.new)
   end
 
   test "retries when there is no GitHub repository or build environment yet" do
@@ -44,13 +35,14 @@ class Autonomous::Phases::BuildingTest < ActiveSupport::TestCase
     assert_equal :retry, Autonomous::Phases::Building.new(build).call
   end
 
-  test "advances once there are no incomplete milestones left" do
+  test "advances (with no milestone selected) once there are no incomplete milestones left" do
     build = project_with_repo_and_environment
     build.project.milestones.destroy_all
 
     result = handler_for(build, FakeEnvironment.new).call
 
     assert_equal :advance, result
+    assert_nil build.reload.current_milestone
   end
 
   test "retries while the environment is not yet ready" do
@@ -62,7 +54,7 @@ class Autonomous::Phases::BuildingTest < ActiveSupport::TestCase
     assert_equal :retry, result
   end
 
-  test "builds the first incomplete milestone, pushes to a non-default review branch, and pauses" do
+  test "builds the first incomplete milestone, sets current_milestone, and advances to verifying_step" do
     build = project_with_repo_and_environment
     milestone = build.project.milestones.create!(name: "Authentication", position: 1, status: :upcoming)
     build.project.milestones.create!(name: "Already done", position: 0, status: :completed)
@@ -76,16 +68,11 @@ class Autonomous::Phases::BuildingTest < ActiveSupport::TestCase
     original_coding_factory = Rails.application.config.x.coding.client_factory
     Rails.application.config.x.ai.client_factory = -> { fake_ai_client }
     Rails.application.config.x.coding.client_factory = -> { fake_coding_client }
-    environment = FakeEnvironment.new
 
-    result = handler_for(build, environment).call
+    result = handler_for(build, FakeEnvironment.new).call
 
-    assert_equal :pause, result
-    assert build.reload.awaiting_review?
-    assert_equal "deliverabl/build-#{build.id}", build.review_branch
-    assert_equal "deliverabl/build-#{build.id}", environment.pushed[:branch]
-    assert_equal "ghs_faketoken", environment.pushed[:installation_token]
-    assert_equal milestone.id, build.metadata["last_built_milestone_id"]
+    assert_equal :advance, result
+    assert_equal milestone, build.reload.current_milestone
   ensure
     Rails.application.config.x.ai.client_factory = original_ai_factory
     Rails.application.config.x.coding.client_factory = original_coding_factory
@@ -96,10 +83,9 @@ class Autonomous::Phases::BuildingTest < ActiveSupport::TestCase
     build.project.milestones.create!(name: "First milestone", position: 1, status: :upcoming)
     failing_environment = Object.new
     def failing_environment.connect!(*) = raise Coding::WorkspaceError, "lost connection"
-    def failing_environment.status = raise Coding::WorkspaceError, "lost connection"
     stub_class = Class.new
     stub_class.define_singleton_method(:new) { |**_kwargs| failing_environment }
-    handler = Autonomous::Phases::Building.new(build, environment_class: stub_class, github_client: FakeGithubClient.new)
+    handler = Autonomous::Phases::Building.new(build, environment_class: stub_class, github_client: Object.new)
 
     result = handler.call
 
