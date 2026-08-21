@@ -1,6 +1,7 @@
 class ProjectSecret < ApplicationRecord
   RAILS_MASTER_KEY = "rails_master_key"
-  KINDS = [ RAILS_MASTER_KEY ].freeze
+  SAMPLE_ACCOUNT_PASSWORD = "sample_account_password"
+  KINDS = [ RAILS_MASTER_KEY, SAMPLE_ACCOUNT_PASSWORD ].freeze
 
   belongs_to :project
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_21_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_21_021836) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -168,6 +168,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_21_000002) do
     t.index ["ai_generation_id"], name: "index_coding_agent_runs_on_ai_generation_id"
     t.index ["build_environment_id"], name: "index_coding_agent_runs_on_build_environment_id"
     t.index ["milestone_id"], name: "index_coding_agent_runs_on_milestone_id"
+  end
+
+  create_table "deployments", force: :cascade do |t|
+    t.bigint "autonomous_build_id", null: false
+    t.datetime "created_at", null: false
+    t.string "external_database_id"
+    t.string "external_service_id"
+    t.datetime "health_checked_at"
+    t.jsonb "metadata", default: {}, null: false
+    t.string "plan"
+    t.integer "provider", default: 0, null: false
+    t.string "region"
+    t.integer "status", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.string "url"
+    t.index ["autonomous_build_id"], name: "index_deployments_on_autonomous_build_id", unique: true
   end
 
   create_table "feedbacks", force: :cascade do |t|
@@ -479,6 +495,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_21_000002) do
   add_foreign_key "coding_agent_runs", "ai_generations"
   add_foreign_key "coding_agent_runs", "build_environments"
   add_foreign_key "coding_agent_runs", "milestones"
+  add_foreign_key "deployments", "autonomous_builds"
   add_foreign_key "feedbacks", "users"
   add_foreign_key "github_installations", "users"
   add_foreign_key "github_repositories", "github_installations"

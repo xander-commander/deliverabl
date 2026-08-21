@@ -100,12 +100,15 @@ module Github
       raise
     end
 
-    def create_file(installation, owner, name, path, content:, message:)
+    def create_file(installation, owner, name, path, content:, message:, sha: nil)
+      body = { message: message, content: Base64.strict_encode64(content) }
+      body[:sha] = sha if sha.present?
+
       request(
         :put,
         "/repos/#{escape_path(owner)}/#{escape_path(name)}/contents/#{escape_path(path)}",
         token: installation_token(installation),
-        body: { message: message, content: Base64.strict_encode64(content) }
+        body: body
       )
     rescue Unauthorized
       installation.mark_revoked!
