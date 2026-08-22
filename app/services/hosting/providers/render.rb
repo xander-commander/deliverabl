@@ -12,7 +12,7 @@ module Hosting
         @config = config
       end
 
-      def provision!(name:, image_ref:, env_vars:, pre_deploy_command:)
+      def provision!(name:, image_ref:, env_vars:, pre_deploy_command:, **)
         postgres = @client.create_postgres(name: "#{name}-db", plan: config.default_db_plan, region: config.default_region)
         connection_info = @client.postgres_connection_info(postgres.fetch("id"))
         service = @client.create_image_service(
@@ -30,7 +30,7 @@ module Hosting
         raise Hosting::ProvisioningError, error.message
       end
 
-      def deploy!(external_service_id, image_ref:, metadata: {})
+      def deploy!(external_service_id, metadata: {}, image_ref:, **)
         deploy = @client.create_deploy(external_service_id, image_url: image_ref)
         { deploy_id: deploy.fetch("id"), metadata: { "last_deploy_status" => deploy["status"] } }
       rescue ::Render::Client::Error => error

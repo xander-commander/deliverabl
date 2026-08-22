@@ -15,6 +15,7 @@ module Github
     class RepositoryNameTaken < Error; end
     class PermissionDenied < Error; end
     class NotFound < Error; end
+    class MergeConflict < Error; end
 
     def initialize(config: Rails.application.config.x.github)
       @config = config
@@ -144,6 +145,23 @@ module Github
       raise
     end
 
+    # Auto-merges a review branch into the repo's default branch once its work
+    # has passed automated tests and independent QA — the trigger that lets a
+    # Railway service linked to this repo pick up the change on its own.
+    # Returns :merged, or :already_up_to_date if base already contains head.
+    def merge_branch(installation, owner, name, base:, head:)
+      result = request(
+        :post,
+        "/repos/#{escape_path(owner)}/#{escape_path(name)}/merges",
+        token: installation_token(installation),
+        body: { base: base, head: head, commit_message: "Deliverabl: merge #{head} into #{base}" }
+      )
+      result.present? ? :merged : :already_up_to_date
+    rescue Unauthorized
+      installation.mark_revoked!
+      raise
+    end
+
     def stop_codespace(installation, codespace_name)
       request(:post, "/user/codespaces/#{escape_path(codespace_name)}/stop", token: installation_token(installation))
     rescue Unauthorized
@@ -224,6 +242,7 @@ module Github
       when 401 then raise Unauthorized, "GitHub access has expired or was revoked. Reconnect and try again."
       when 403 then raise PermissionDenied, "GitHub did not allow that action. Check the app’s repository access and try again."
       when 404 then raise NotFound, "The requested GitHub resource was not found."
+      when 409 then raise MergeConflict, "GitHub could not automatically merge these changes — they conflict with existing code."
       when 422
         duplicate = Array(body["errors"]).any? { |item| item.is_a?(Hash) && item["code"] == "already_exists" }
         raise RepositoryNameTaken, "That repository name is already in use. Try another name." if duplicate

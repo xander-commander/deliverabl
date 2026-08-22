@@ -13,6 +13,12 @@ class Github::ClientTest < ActiveSupport::TestCase
     assert_match(/account policy/, error.message)
   end
 
+  test "a 409 merging a branch raises a distinct MergeConflict, not a generic Error" do
+    conflict = Response.new(code: "409", body: JSON.generate(message: "Merge conflict"))
+
+    assert_raises(Github::Client::MergeConflict) { Github::Client.new.send(:parse_response, conflict) }
+  end
+
   test "OAuth provider errors become recoverable authorization failures" do
     response = Response.new(code: "200", body: JSON.generate(error: "bad_verification_code", error_description: "secret provider detail"))
 

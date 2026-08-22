@@ -105,6 +105,28 @@ class Railway::ApiClientTest < ActiveSupport::TestCase
     end
   end
 
+  test "service_create_from_repo links the service to a GitHub repo instead of an image" do
+    connection = build_connection
+    with_http(json_response(200, { "data" => { "serviceCreate" => { "id" => "svc-1", "name" => "cool-app" } } })) do |http|
+      result = Railway::ApiClient.new(connection: connection).service_create_from_repo(project_id: "proj-1", name: "cool-app", repo: "acme/cool-app", branch: "master")
+
+      assert_equal "svc-1", result["id"]
+      body = JSON.parse(http.requests.first.body)
+      assert_equal({ "repo" => "acme/cool-app" }, body["variables"]["input"]["source"])
+      assert_equal "master", body["variables"]["input"]["branch"]
+    end
+  end
+
+  test "redeploy_latest triggers a deploy without changing the service's source" do
+    connection = build_connection
+    with_http(json_response(200, { "data" => { "serviceInstanceDeploy" => "deploy-3" } })) do |http|
+      result = Railway::ApiClient.new(connection: connection).redeploy_latest(environment_id: "env-1", service_id: "svc-1")
+
+      assert_equal "deploy-3", result
+      assert_equal 1, http.requests.size
+    end
+  end
+
   test "deploy_image updates the service instance source then triggers a deploy" do
     connection = build_connection
     with_http(

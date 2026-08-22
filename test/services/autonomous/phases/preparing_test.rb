@@ -89,7 +89,7 @@ class Autonomous::Phases::PreparingTest < ActiveSupport::TestCase
     assert build.reload.build_environment.ready?
     assert build.metadata["starter_template_seeded"]
     assert environment.seed_commands.any? { |command| command.include?("git commit -m") }
-    assert_equal "main", environment.pushed[:branch]
+    assert_equal "master", environment.pushed[:branch]
     assert_equal "ghs_faketoken", environment.pushed[:installation_token]
   end
 

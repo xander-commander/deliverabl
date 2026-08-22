@@ -31,9 +31,9 @@ module Autonomous
         environment = connect_environment(repository)
         return :retry unless environment.status == :ready
 
-        workspace = Coding::Workspace.new(environment)
-        image_ref = Autonomous::PublishDockerImage.new(project: @build.project, workspace: workspace).call
-        Autonomous::Deploy.new(build: @build, image_ref: image_ref, provider: @provider).call
+        provider = @provider || Autonomous::Deploy.default_provider_for(@build)
+        image_ref = build_image(environment, provider)
+        Autonomous::Deploy.new(build: @build, image_ref: image_ref, provider: provider).call
         :wait
       rescue Coding::Error, Hosting::Error, Autonomous::Deploy::NoConnectedAccountError => error
         Rails.logger.warn(event: "autonomous_build_deploying_failed", autonomous_build_id: @build.id, error_class: error.class.name)
@@ -41,6 +41,18 @@ module Autonomous
       end
 
       private
+
+      # Railway deploys straight from the customer's own GitHub repo (see
+      # Hosting::Providers::Railway) and redeploys itself on every merge to the
+      # tracked branch — building and pushing a Docker image for it would be
+      # pure waste. Only a provider without that git integration (Render, kept
+      # only as a fallback) still needs one built here.
+      def build_image(environment, provider)
+        return nil if provider.is_a?(Hosting::Providers::Railway)
+
+        workspace = Coding::Workspace.new(environment)
+        Autonomous::PublishDockerImage.new(project: @build.project, workspace: workspace).call
+      end
 
       def poll_status(deployment)
         provider = @provider || Autonomous::Deploy.default_provider_for(@build)

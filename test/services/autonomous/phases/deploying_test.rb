@@ -77,6 +77,15 @@ class Autonomous::Phases::DeployingTest < ActiveSupport::TestCase
     registry_config.host, registry_config.namespace, registry_config.username, registry_config.token = original
   end
 
+  test "build_image skips building a Docker image for a Railway provider, since it deploys straight from GitHub" do
+    build = build_with_repo_and_environment
+    connection = build.project.creator.railway_connections.create!(external_account_id: "acct_1", access_token: "tok")
+    provider = Hosting::Providers::Railway.new(connection: connection, client: Object.new)
+    handler = Autonomous::Phases::Deploying.new(build, provider: provider)
+
+    assert_nil handler.send(:build_image, FakeEnvironment.new, provider)
+  end
+
   test "keeps waiting while the provider still reports provisioning" do
     build = build_with_repo_and_environment
     build.create_deployment!(provider: :render, external_service_id: "srv-1", external_database_id: "dpg-1", status: :provisioning)

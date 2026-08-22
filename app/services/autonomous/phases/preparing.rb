@@ -46,7 +46,7 @@ module Autonomous
           provider: :codespace,
           status: :provisioning,
           repo_full_name: "#{repository.owner}/#{repository.name}",
-          branch: repository.default_branch.presence || "main",
+          branch: "master",
           last_used_at: Time.current
         )
       end

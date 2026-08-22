@@ -58,6 +58,20 @@ module Railway
       data.fetch("serviceCreate")
     end
 
+    # Links the app service to the customer's own GitHub repo instead of an
+    # image we built and pushed ourselves — Railway then redeploys on its own
+    # whenever new commits land on `branch` (see Controlling GitHub Autodeploys
+    # in Railway's docs). Requires the customer to have Railway's GitHub App
+    # authorized with access to this repo; a repo it can't see raises Error.
+    def service_create_from_repo(project_id:, name:, repo:, branch:)
+      data = query(<<~GRAPHQL, { input: { projectId: project_id, name: name, source: { repo: repo }, branch: branch } })
+        mutation serviceCreate($input: ServiceCreateInput!) {
+          serviceCreate(input: $input) { id name }
+        }
+      GRAPHQL
+      data.fetch("serviceCreate")
+    end
+
     def volume_create(project_id:, service_id:, mount_path:)
       data = query(<<~GRAPHQL, { input: { projectId: project_id, serviceId: service_id, mountPath: mount_path } })
         mutation volumeCreate($input: VolumeCreateInput!) {
@@ -90,6 +104,20 @@ module Railway
           serviceInstanceUpdate(serviceId: $serviceId, environmentId: $environmentId, input: $input)
         }
       GRAPHQL
+      data = query(<<~GRAPHQL, { serviceId: service_id, environmentId: environment_id })
+        mutation serviceInstanceDeploy($serviceId: String!, $environmentId: String!) {
+          serviceInstanceDeploy(serviceId: $serviceId, environmentId: $environmentId)
+        }
+      GRAPHQL
+      data.fetch("serviceInstanceDeploy")
+    end
+
+    # Manually kicks off a deploy of whatever is currently on the linked repo's
+    # tracked branch — used right after linking a service to a repo (so the
+    # customer doesn't have to wait for a future push) and as a belt-and-suspenders
+    # nudge after we merge a review branch, in case Railway's own GitHub webhook
+    # lags. Unlike deploy_image, this never changes what source the service points at.
+    def redeploy_latest(environment_id:, service_id:)
       data = query(<<~GRAPHQL, { serviceId: service_id, environmentId: environment_id })
         mutation serviceInstanceDeploy($serviceId: String!, $environmentId: String!) {
           serviceInstanceDeploy(serviceId: $serviceId, environmentId: $environmentId)

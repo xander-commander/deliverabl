@@ -18,7 +18,14 @@ class Hosting::Providers::RailwayTest < ActiveSupport::TestCase
 
     def service_create(**args)
       record(:service_create, args)
-      args[:name] == "db" ? (db_service || { "id" => "db-1" }) : (app_service || { "id" => "app-1" })
+      db_service || { "id" => "db-1" }
+    end
+
+    def service_create_from_repo(**args)
+      record(:service_create_from_repo, args)
+      raise error if error
+
+      app_service || { "id" => "app-1" }
     end
 
     def volume_create(**args) = record(:volume_create, args)
@@ -30,8 +37,8 @@ class Hosting::Providers::RailwayTest < ActiveSupport::TestCase
       domain
     end
 
-    def deploy_image(**args)
-      record(:deploy_image, args)
+    def redeploy_latest(**args)
+      record(:redeploy_latest, args)
       raise error if error
 
       deploy_id || "deploy-1"
@@ -63,20 +70,20 @@ class Hosting::Providers::RailwayTest < ActiveSupport::TestCase
     client = FakeApiClient.new(domain: "cool-app-production.up.railway.app")
     provider = Hosting::Providers::Railway.new(connection: connection, client: client)
 
-    result = provider.provision!(name: "cool-app", image_ref: "ghcr.io/x:abc", env_vars: { "RAILS_MASTER_KEY" => "secret" }, pre_deploy_command: "bin/rails db:prepare")
+    result = provider.provision!(name: "cool-app", repo_full_name: "acme/cool-app", branch: "master", env_vars: { "RAILS_MASTER_KEY" => "secret" }, pre_deploy_command: "bin/rails db:prepare")
 
     assert_equal "app-1", result[:external_service_id]
     assert_equal "https://cool-app-production.up.railway.app", result[:url]
     assert_equal({ "railway_project_id" => "proj-1", "railway_environment_id" => "env-1" }, result[:metadata])
     names = client.calls.map(&:first)
-    assert_equal %i[project_create default_environment_id service_create volume_create set_variables service_create set_variables create_public_domain], names
+    assert_equal %i[project_create default_environment_id service_create volume_create set_variables service_create_from_repo set_variables create_public_domain redeploy_latest], names
   end
 
   test "provision! wires DATABASE_URL to the database service's internal hostname" do
     client = FakeApiClient.new
     provider = Hosting::Providers::Railway.new(connection: connection, client: client)
 
-    provider.provision!(name: "cool-app", image_ref: "ghcr.io/x:abc", env_vars: {}, pre_deploy_command: nil)
+    provider.provision!(name: "cool-app", repo_full_name: "acme/cool-app", branch: "master", env_vars: {}, pre_deploy_command: nil)
 
     _, app_vars_call = client.calls.reverse.find { |name, args| name == :set_variables && args[:service_id] == "app-1" }
     assert_match %r{\Apostgresql://app:.+@db\.railway\.internal:5432/app\z}, app_vars_call[:variables]["DATABASE_URL"]
@@ -87,18 +94,18 @@ class Hosting::Providers::RailwayTest < ActiveSupport::TestCase
     provider = Hosting::Providers::Railway.new(connection: connection, client: client)
 
     assert_raises(Hosting::ProvisioningError) do
-      provider.provision!(name: "cool-app", image_ref: "ghcr.io/x:abc", env_vars: {}, pre_deploy_command: nil)
+      provider.provision!(name: "cool-app", repo_full_name: "acme/cool-app", branch: "master", env_vars: {}, pre_deploy_command: nil)
     end
   end
 
-  test "deploy! updates the service instance and triggers a deploy using the stored environment id" do
+  test "deploy! nudges a redeploy of the latest commit using the stored environment id" do
     client = FakeApiClient.new(deploy_id: "deploy-2")
     provider = Hosting::Providers::Railway.new(connection: connection, client: client)
 
-    result = provider.deploy!("app-1", image_ref: "ghcr.io/x:def", metadata: { "railway_environment_id" => "env-1" })
+    result = provider.deploy!("app-1", metadata: { "railway_environment_id" => "env-1" })
 
     assert_equal "deploy-2", result[:deploy_id]
-    assert_equal [ [ :deploy_image, { environment_id: "env-1", service_id: "app-1", image: "ghcr.io/x:def" } ] ], client.calls
+    assert_equal [ [ :redeploy_latest, { environment_id: "env-1", service_id: "app-1" } ] ], client.calls
   end
 
   test "status maps Railway's raw deployment status onto :live/:provisioning/:failed" do

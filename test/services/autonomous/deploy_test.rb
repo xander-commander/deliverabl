@@ -17,6 +17,7 @@ class Autonomous::DeployTest < ActiveSupport::TestCase
 
   test "provisions a new Deployment the first time, including the project's own RAILS_MASTER_KEY" do
     build = projects(:public_website).create_autonomous_build!(state: :deploying)
+    build.create_build_environment!(provider: :codespace, status: :ready, repo_full_name: "acme/cool-app", branch: "master", external_id: "space-1")
     provider = FakeProvider.new(provision_result: {
       external_service_id: "srv-1", external_database_id: "dpg-1", url: "https://app.onrender.com", metadata: { "x" => 1 }
     })
@@ -29,6 +30,8 @@ class Autonomous::DeployTest < ActiveSupport::TestCase
     assert deployment.provisioning?
     _, args = provider.calls.sole
     assert_equal "ghcr.io/x:abc", args[:image_ref]
+    assert_equal "acme/cool-app", args[:repo_full_name]
+    assert_equal "master", args[:branch]
     assert args[:env_vars].key?("RAILS_MASTER_KEY")
     assert args[:env_vars]["RAILS_MASTER_KEY"].present?
   end

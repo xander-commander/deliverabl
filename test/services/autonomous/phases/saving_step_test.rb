@@ -29,12 +29,22 @@ class Autonomous::Phases::SavingStepTest < ActiveSupport::TestCase
     build
   end
 
-  def handler_for(build, environment)
+  def handler_for(build, environment, github_client: fake_github_client)
     stub_class = Class.new
     stub_class.define_singleton_method(:new) { |**_kwargs| environment }
-    github_client = Object.new
-    def github_client.scoped_installation_token(_installation) = "scoped-token"
     Autonomous::Phases::SavingStep.new(build, environment_class: stub_class, github_client: github_client)
+  end
+
+  def fake_github_client
+    client = Object.new
+    calls = []
+    client.define_singleton_method(:scoped_installation_token) { |_installation| "scoped-token" }
+    client.define_singleton_method(:merge_branch) do |_installation, owner, name, base:, head:|
+      calls << { owner: owner, name: name, base: base, head: head }
+      :merged
+    end
+    client.define_singleton_method(:merge_calls) { calls }
+    client
   end
 
   test "retries when there is no current milestone, repo, or build environment" do
@@ -52,16 +62,20 @@ class Autonomous::Phases::SavingStepTest < ActiveSupport::TestCase
     assert_equal :retry, result
   end
 
-  test "pushes to a deliverabl build branch, marks items complete, records the review branch, and advances once no milestones remain" do
+  test "pushes to a deliverabl build branch, merges it to the default branch, marks items complete, and advances once no milestones remain" do
     build = build_with_repo_and_milestone
     environment = FakeEnvironment.new
+    github_client = fake_github_client
 
-    result = handler_for(build, environment).call
+    result = handler_for(build, environment, github_client: github_client).call
 
     assert_equal :advance, result
     assert_equal 1, environment.push_calls.size
     assert_equal "deliverabl/build-#{build.id}", environment.push_calls.first[:branch]
     assert_equal "scoped-token", environment.push_calls.first[:installation_token]
+    assert_equal 1, github_client.merge_calls.size
+    assert_equal "main", github_client.merge_calls.first[:base]
+    assert_equal "deliverabl/build-#{build.id}", github_client.merge_calls.first[:head]
     assert build.reload.current_milestone.milestone_items.all?(&:completed?)
     assert build.reload.current_milestone.completed?
     assert_equal "deliverabl/build-#{build.id}", build.metadata["review_branch"]
@@ -71,12 +85,26 @@ class Autonomous::Phases::SavingStepTest < ActiveSupport::TestCase
     build = build_with_repo_and_milestone
     build.project.milestones.create!(name: "Dashboard", position: 2, status: :upcoming)
     environment = FakeEnvironment.new
+    github_client = fake_github_client
 
-    result = handler_for(build, environment).call
+    result = handler_for(build, environment, github_client: github_client).call
 
     assert_equal :loop_milestone, result
+    assert_equal 1, github_client.merge_calls.size
     assert build.reload.current_milestone.completed?
     assert_equal "deliverabl/build-#{build.id}", build.metadata["review_branch"]
+  end
+
+  test "retries on a merge conflict without marking items complete" do
+    build = build_with_repo_and_milestone
+    environment = FakeEnvironment.new
+    github_client = fake_github_client
+    github_client.define_singleton_method(:merge_branch) { |*, **| raise Github::Client::MergeConflict, "conflict" }
+
+    result = handler_for(build, environment, github_client: github_client).call
+
+    assert_equal :retry, result
+    assert_not build.reload.current_milestone.milestone_items.any?(&:completed?)
   end
 
   test "retries on a Coding::Error without marking items complete" do

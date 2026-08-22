@@ -16,7 +16,7 @@ module Autonomous
       Hosting::Providers::Railway.new(connection: connection)
     end
 
-    def initialize(build:, image_ref:, provider: nil)
+    def initialize(build:, provider: nil, image_ref: nil)
       @build = build
       @image_ref = image_ref
       @provider = provider || self.class.default_provider_for(build)
@@ -39,9 +39,12 @@ module Autonomous
     attr_reader :provider
 
     def provision(deployment)
+      build_environment = @build.build_environment
       result = provider.provision!(
         name: service_name,
         image_ref: @image_ref,
+        repo_full_name: build_environment.repo_full_name,
+        branch: build_environment.branch,
         env_vars: env_vars,
         pre_deploy_command: "bin/rails db:prepare"
       )

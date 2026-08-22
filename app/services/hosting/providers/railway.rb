@@ -18,20 +18,21 @@ module Hosting
         @client = client
       end
 
-      def provision!(name:, image_ref:, env_vars:, pre_deploy_command:)
+      def provision!(name:, repo_full_name:, branch:, env_vars:, pre_deploy_command:, **)
         project = @client.project_create(name: name)
         project_id = project.fetch("id")
         environment_id = @client.default_environment_id(project_id)
 
         database_url = provision_database!(project_id: project_id, environment_id: environment_id)
 
-        app_service = @client.service_create(project_id: project_id, name: name, image: image_ref)
+        app_service = @client.service_create_from_repo(project_id: project_id, name: name, repo: repo_full_name, branch: branch)
         app_service_id = app_service.fetch("id")
         @client.set_variables(
           project_id: project_id, environment_id: environment_id, service_id: app_service_id,
           variables: env_vars.merge("DATABASE_URL" => database_url)
         )
         domain = @client.create_public_domain(environment_id: environment_id, service_id: app_service_id)
+        @client.redeploy_latest(environment_id: environment_id, service_id: app_service_id)
 
         {
           external_service_id: app_service_id,
@@ -43,8 +44,11 @@ module Hosting
         raise Hosting::ProvisioningError, error.message
       end
 
-      def deploy!(external_service_id, image_ref:, metadata: {})
-        deploy_id = @client.deploy_image(environment_id: environment_id_from(metadata), service_id: external_service_id, image: image_ref)
+      # Railway's own GitHub integration redeploys automatically once we merge
+      # to the tracked branch (see Github::Client#merge_branch) — this just
+      # nudges a redeploy in case that webhook is slow to fire.
+      def deploy!(external_service_id, metadata: {}, **)
+        deploy_id = @client.redeploy_latest(environment_id: environment_id_from(metadata), service_id: external_service_id)
         { deploy_id: deploy_id, metadata: {} }
       rescue ::Railway::ApiClient::Error => error
         raise Hosting::ProvisioningError, error.message
