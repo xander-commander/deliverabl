@@ -137,7 +137,7 @@
         <div>
           <p class="text-xs font-black uppercase tracking-[0.18em] text-red-400">Built with intent—not for the demo</p>
           <h2 id="not-vibe-heading" class="mt-4 text-4xl font-black tracking-[-0.045em] text-white sm:text-6xl">Not a toy app.<br>Not <span class="text-red-500">vibe coding.</span></h2>
-          <div class="mt-7 flex items-end gap-8" aria-hidden="true"><div class="studio-toy-plane"><span></span><b></b><i></i><em></em></div><div class="text-[4.5rem] leading-none drop-shadow-[5px_5px_0_rgba(200,36,27,0.8)] sm:text-[6rem]">🙅🏽‍♂️</div><div class="text-[4.5rem] leading-none opacity-70 sm:text-[6rem]">✨</div></div>
+          <div class="mt-7 flex items-end gap-8" aria-hidden="true"><div class="studio-toy-plane"><span></span><b></b><i></i><em></em></div><div class="text-[4.5rem] leading-none drop-shadow-[5px_5px_0_rgba(200,36,27,0.8)] sm:text-[6rem]">🙅🏽‍♂️</div><div class="studio-toy-sparkle text-[4.5rem] leading-none opacity-70 sm:text-[6rem]">✨</div></div>
         </div>
         <div class="border-l-4 border-red-500 pl-6 sm:pl-8">
           <p class="font-mono text-xs font-black uppercase tracking-[0.16em] text-red-400">Two shortcuts. The same dead end.</p>
@@ -841,7 +841,10 @@
     <div class="mx-auto flex max-w-7xl flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
       <%= render "shared/wordmark", tone: :light %>
       <p class="max-w-xl text-sm font-bold leading-6 text-stone-300">Projects created by or with Deliverabl are prototypes intended for handoff to an experienced, qualified engineer or engineering team before real-user use.</p>
-      <div class="flex flex-wrap gap-5 text-sm font-bold"><%= link_to "Terms", terms_path, class: "hover:text-lime-300" %><%= link_to "Privacy", privacy_path, class: "hover:text-lime-300" %></div>
+      <div class="flex flex-wrap items-center gap-5 text-sm font-bold">
+        <%= link_to "Terms", terms_path, class: "hover:text-lime-300" %><%= link_to "Privacy", privacy_path, class: "hover:text-lime-300" %>
+        <span class="flex items-center gap-2 text-stone-300">Built and operated in the United States <span class="text-lg">🇺🇸</span></span>
+      </div>
     </div>
   </footer>
 </main>

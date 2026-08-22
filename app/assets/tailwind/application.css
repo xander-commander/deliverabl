@@ -226,8 +226,18 @@ textarea,
   to { transform: rotate(360deg); }
 }
 
+.studio-toy-sparkle {
+  animation: studio-toy-sparkle-bob 2.4s ease-in-out infinite;
+}
+
+@keyframes studio-toy-sparkle-bob {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(0.3rem, -0.6rem); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .studio-toy-plane > em { animation: none; }
+  .studio-toy-sparkle { animation: none; }
 }
 
 .studio-diy-loop {
