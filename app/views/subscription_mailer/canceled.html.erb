@@ -1,0 +1,7 @@
+<h1>Your subscription is canceled</h1>
+<p><%= @project.name %>'s Deliverabl platform subscription has been canceled. No further monthly charges will occur.</p>
+<% if @subscription.current_period_end.present? %>
+  <p>You'll keep platform access through <%= @subscription.current_period_end.to_date.to_fs(:long) %>.</p>
+<% end %>
+<p>Your code and GitHub repository remain yours regardless of subscription status.</p>
+<p><%= link_to "Open your project", friendly_project_url(@project.creator.username, @project.slug) %></p>

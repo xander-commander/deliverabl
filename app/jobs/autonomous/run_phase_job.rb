@@ -18,10 +18,16 @@ class Autonomous::RunPhaseJob < ApplicationJob
   )
 
   WAIT_DELAY = 5.seconds
+  BUDGETED_STATES = %w[planning building verifying_step].freeze
 
   def perform(autonomous_build_id)
     build = AutonomousBuild.find(autonomous_build_id)
     return if build.ready? || build.blocked? || build.failed?
+
+    if BUDGETED_STATES.include?(build.state) && build.budget_exhausted?
+      build.block!(reason: "budget_exhausted")
+      return
+    end
 
     result = PHASE_HANDLERS[build.state].new(build).call
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_22_184619) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_22_185443) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -81,6 +81,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_184619) do
   create_table "autonomous_builds", force: :cascade do |t|
     t.text "blocked_details"
     t.string "blocked_reason"
+    t.integer "budget_cents"
     t.datetime "created_at", null: false
     t.bigint "current_milestone_id"
     t.integer "current_phase_attempt", default: 0, null: false
@@ -97,6 +98,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_184619) do
     t.datetime "ready_at"
     t.bigint "requirements_generation_id"
     t.datetime "sample_account_created_at"
+    t.integer "spent_cents", default: 0, null: false
     t.integer "state", default: 0, null: false
     t.datetime "updated_at", null: false
     t.index ["current_milestone_id"], name: "index_autonomous_builds_on_current_milestone_id"

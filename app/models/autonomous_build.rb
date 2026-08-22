@@ -100,6 +100,22 @@ class AutonomousBuild < ApplicationRecord
     planning? && metadata["planning_applied"].present?
   end
 
+  # The roadmap is applied and reviewed, but the customer hasn't paid yet —
+  # distinct from awaiting_continue_to_build? itself so the tracker can tell
+  # "ready to review" from "ready to pay" apart, even though both are the
+  # same underlying pause.
+  def awaiting_payment?
+    awaiting_continue_to_build? && !project.purchases.build_and_subscription.paid.exists?
+  end
+
+  def record_spend!(cents)
+    increment!(:spent_cents, cents)
+  end
+
+  def budget_exhausted?
+    budget_cents.present? && spent_cents.to_i >= budget_cents
+  end
+
   # Every completed milestone is pushed to a review branch, never the repo's default
   # branch, so a human can review/merge on GitHub whenever they choose — but as of
   # Phase 6 that review is informational only and never pauses the build: the chain

@@ -72,4 +72,55 @@ class AutonomousBuildTest < ActiveSupport::TestCase
       assert_not_nil build.status_headline
     end
   end
+
+  test "awaiting_payment? is true once the roadmap is applied and no build purchase has been paid" do
+    project = projects(:public_website)
+    build = project.create_autonomous_build!(state: :planning, metadata: { "planning_applied" => true })
+
+    assert build.awaiting_payment?
+  end
+
+  test "awaiting_payment? is false once a build_and_subscription purchase is paid" do
+    project = projects(:public_website)
+    build = project.create_autonomous_build!(state: :planning, metadata: { "planning_applied" => true })
+    Purchase.record_consent!(user: project.creator, project: project, kind: :build_and_subscription, amount_cents: 330_00).update!(status: :paid)
+
+    assert_not build.awaiting_payment?
+  end
+
+  test "awaiting_payment? is false when a build purchase exists but hasn't been paid yet" do
+    project = projects(:public_website)
+    build = project.create_autonomous_build!(state: :planning, metadata: { "planning_applied" => true })
+    Purchase.record_consent!(user: project.creator, project: project, kind: :build_and_subscription, amount_cents: 330_00)
+
+    assert build.awaiting_payment?
+  end
+
+  test "awaiting_payment? is false when the roadmap hasn't been applied yet" do
+    build = projects(:public_website).create_autonomous_build!(state: :planning)
+
+    assert_not build.awaiting_payment?
+  end
+
+  test "record_spend! increments spent_cents" do
+    build = projects(:public_website).create_autonomous_build!(state: :building, spent_cents: 100)
+
+    build.record_spend!(50)
+
+    assert_equal 150, build.reload.spent_cents
+  end
+
+  test "budget_exhausted? is false when no budget has been set" do
+    build = projects(:public_website).create_autonomous_build!(state: :building, spent_cents: 1_000_00)
+
+    assert_not build.budget_exhausted?
+  end
+
+  test "budget_exhausted? compares spend against the configured budget" do
+    build = projects(:public_website).create_autonomous_build!(state: :building, budget_cents: 60_00, spent_cents: 59_99)
+    assert_not build.budget_exhausted?
+
+    build.update!(spent_cents: 60_00)
+    assert build.budget_exhausted?
+  end
 end

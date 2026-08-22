@@ -61,9 +61,14 @@ Rails.application.routes.draw do
       post :continue
     end
     resources :change_requests, only: [ :create ]
+    resource :purchase, only: [ :new, :create ] do
+      get :confirmation
+    end
+    resource :subscription, only: [ :destroy ]
   end
   get "github/callback", to: "github_callbacks#show", as: :github_app_callback
   post "github/webhook", to: "github_webhooks#create", as: :github_webhook
+  post "stripe/webhook", to: "stripe_webhooks#create", as: :stripe_webhook
   get "railway/callback", to: "railway_callbacks#show", as: :railway_oauth_callback
   resources :project_plan_generations, only: :create
   resources :requests, controller: "feedbacks", only: [ :index, :new, :create ]

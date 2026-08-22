@@ -403,6 +403,19 @@
 
         <section class="private-workspace-callout internal-callout border-2 border-stone-950 p-5"><p class="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">Private workspace</p><p class="mt-3 text-base leading-6 text-stone-700">This project is private to you.</p></section>
 
+        <% if (subscription = @project.subscription) && subscription.usable? %>
+          <section class="internal-side-panel border-2 border-stone-950 bg-white p-5" data-testid="subscription-panel">
+            <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Platform access</p>
+            <h2 class="mt-1 text-lg font-black"><%= subscription.canceled? ? "Canceling" : "Active subscription" %></h2>
+            <% if subscription.canceled? %>
+              <p class="mt-2 text-sm leading-6 text-stone-600">Access continues through <%= subscription.current_period_end&.to_date&.to_fs(:long) || "the end of your current billing period" %>. No further charges will occur.</p>
+            <% else %>
+              <p class="mt-2 text-sm leading-6 text-stone-600">Billed monthly. Canceling stops future charges at the end of your current billing period and never affects your code or GitHub repository.</p>
+              <%= button_to "Cancel subscription", project_subscription_path(@project), method: :delete, data: { turbo_confirm: "Cancel your Deliverabl platform subscription? You'll keep access through the end of the current billing period, and this doesn't affect your code or GitHub repository." }, class: "mt-4 border-2 border-red-950 bg-white px-4 py-2.5 text-sm font-black text-red-800 hover:bg-red-50" %>
+            <% end %>
+          </section>
+        <% end %>
+
         <% if @project.project_activities.any? %>
           <section class="internal-side-panel flex max-h-[28rem] flex-col overflow-hidden border-2 border-stone-950 bg-white" aria-labelledby="project-activity-heading" data-testid="project-activity-panel">
             <div class="shrink-0 border-b border-stone-200 px-5 py-4">

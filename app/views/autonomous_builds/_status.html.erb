@@ -8,11 +8,18 @@
         <p class="mt-3 leading-7 text-stone-700">Finish the project requirements and Deliverabl will continue automatically.</p>
         <%= link_to "Complete requirements", new_project_project_requirements_path(project), class: "internal-primary-action mt-5 inline-flex px-5 py-3 font-black text-white" %>
       </section>
-    <% elsif build.awaiting_continue_to_build? %>
-      <section class="internal-panel border-2 border-emerald-700 bg-emerald-50 p-6 sm:p-7" data-testid="autonomous-build-awaiting-continue" role="status">
+    <% elsif build.awaiting_payment? %>
+      <section class="internal-panel border-2 border-emerald-700 bg-emerald-50 p-6 sm:p-7" data-testid="autonomous-build-awaiting-payment" role="status">
         <p class="text-xs font-black uppercase tracking-[0.15em] text-emerald-700">Roadmap ready</p>
         <h2 class="mt-2 text-2xl font-black"><%= build.status_headline %></h2>
-        <p class="mt-3 leading-7 text-stone-700">Review the roadmap below, then continue whenever you're ready.</p>
+        <p class="mt-3 leading-7 text-stone-700">Review the roadmap below, then review pricing to start the build.</p>
+        <%= link_to "Review pricing & pay", new_project_purchase_path(project), class: "internal-primary-action mt-5 inline-flex px-5 py-3 font-black text-white" %>
+      </section>
+    <% elsif build.awaiting_continue_to_build? %>
+      <section class="internal-panel border-2 border-emerald-700 bg-emerald-50 p-6 sm:p-7" data-testid="autonomous-build-awaiting-continue" role="status">
+        <p class="text-xs font-black uppercase tracking-[0.15em] text-emerald-700">Payment received</p>
+        <h2 class="mt-2 text-2xl font-black"><%= build.status_headline %></h2>
+        <p class="mt-3 leading-7 text-stone-700">We're finishing setup — this usually only takes a moment. If your build hasn't started, you can nudge it below.</p>
         <%= button_to "Continue to build", continue_project_autonomous_build_path(project), class: "internal-primary-action mt-5 inline-flex px-5 py-3 font-black text-white" %>
       </section>
     <% elsif build.active? %>
