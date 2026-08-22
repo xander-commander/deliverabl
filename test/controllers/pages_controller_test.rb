@@ -86,7 +86,9 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='prototype-disclosure-heading'] article", count: 0
     assert_select "section[aria-labelledby='prototype-disclosure-heading'] a[href='#{terms_path}']", text: "Read the full Terms →"
     assert_operator response.body.index("prototype-disclosure-heading"), :<, response.body.index("builder-pricing-heading")
-    assert_select "section[aria-labelledby='builder-pricing-heading']", text: /\$299.*per project, once.*Prices are subject to change.*project fees and add-ons are non-refundable/mi
+    assert_select "section[aria-labelledby='builder-pricing-heading']", text: /\$300.*one-time product charge.*\$30\/month.*Platform access, billed monthly.*Prices are subject to change for future purchases/mi
+    assert_select "section[aria-labelledby='builder-pricing-heading'] a[href='#{terms_path}']", text: "Terms of Use"
+    assert_select "section[aria-labelledby='builder-pricing-heading'] a[href='#{terms_path(anchor: 'terms-refunds')}']", text: "Refund Policy"
     assert_select "main.marketing-home", text: /generate implementation prompt/i, count: 0
     assert_select "a[href='#{root_path}'][aria-label='deliverabl home']"
     assert_select "footer", text: /prototypes intended for handoff.*qualified engineer.*engineering team.*real-user use/i
@@ -107,7 +109,9 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='terms-prototype-summary']", text: /Live does not mean production-ready.*All projects created by Deliverabl.*prototypes only.*hosting company.*production-grade database.*Stripe.*email providers.*qualified engineer.*engineering team/m
     assert_select "section[aria-labelledby='terms-prototype']", text: /does not provide production-ready software.*help publish.*Railway.*production-grade database.*Stripe.*email providers.*does not claim.*real users.*real traffic.*real payments.*security issues.*code.*dependencies.*outside attacks.*sensitive data.*eventual handoff.*qualified engineer.*engineering team/m
     assert_select "section[aria-labelledby='terms-content']", text: /you own the original project code.*assigns those rights to you.*modify the code.*freelancer.*engineering team.*Deliverabl to continue building/mi
-    assert_select "section[aria-labelledby='terms-fees']", text: /project fees.*fixes.*add-ons.*setup charges.*final and non-refundable/mi
+    assert_select "section[aria-labelledby='terms-fees']", text: /one-time product charge.*recurring monthly subscription.*approved.*fix.*A fix is any customer-requested change.*bug fix, a test, a design change, or a new or expanded feature/mi
+    assert_select "section[aria-labelledby='terms-refunds']", text: /Subscription charges are nonrefundable once billed.*product charge is nonrefundable once the product has been delivered.*Approved fix fees are nonrefundable once the fix has been completed.*duplicate charges, billing errors, service outages/m
+    assert_select "section[aria-labelledby='terms-termination']", text: /cancel your monthly subscription at any time.*no email or support request is required.*end of your current billing period.*does not affect your ownership.*GitHub repository/m
     assert_select "a[href='#{privacy_path}']", text: "Privacy Policy"
   end
 

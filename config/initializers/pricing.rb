@@ -6,6 +6,7 @@
 # past invoices.
 Rails.application.config.x.pricing = ActiveSupport::OrderedOptions.new
 Rails.application.config.x.pricing.currency = "usd"
-Rails.application.config.x.pricing.build_cents = ENV.fetch("PRICING_BUILD_CENTS", 299_00).to_i
+Rails.application.config.x.pricing.build_cents = ENV.fetch("PRICING_BUILD_CENTS", 300_00).to_i
 Rails.application.config.x.pricing.step_cents = ENV.fetch("PRICING_STEP_CENTS", 10_00).to_i
-Rails.application.config.x.pricing.subscription_cents = ENV.fetch("PRICING_SUBSCRIPTION_CENTS", 50_00).to_i
+Rails.application.config.x.pricing.subscription_cents = ENV.fetch("PRICING_SUBSCRIPTION_CENTS", 30_00).to_i
+Rails.application.config.x.pricing.billing_interval = "month"

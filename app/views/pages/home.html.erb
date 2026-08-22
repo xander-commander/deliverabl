@@ -783,7 +783,11 @@
         <div class="relative border-b-2 border-stone-950 bg-[#3157E7] p-7 text-white md:border-b-0 md:border-r-2 sm:p-10">
           <span class="inline-flex rotate-[-2deg] border-2 border-stone-950 bg-[#D9FF57] px-3 py-2 font-mono text-xs font-black uppercase tracking-[0.16em] text-stone-950 shadow-[4px_4px_0_#1c1917]">App</span>
           <p class="mt-8 text-7xl font-black tracking-[-0.07em] sm:text-8xl"><%= number_to_currency(Rails.application.config.x.pricing.build_cents / 100.0, precision: 0) %></p>
-          <p class="mt-2 text-xl font-black text-lime-300">per project, once</p>
+          <p class="mt-2 text-xl font-black text-lime-300">one-time product charge</p>
+          <div class="mt-5 flex items-center gap-3 border-2 border-white/40 bg-white/10 px-4 py-3">
+            <p class="text-2xl font-black"><%= number_to_currency(Rails.application.config.x.pricing.subscription_cents / 100.0, precision: 0) %>/<%= Rails.application.config.x.pricing.billing_interval %></p>
+            <p class="text-sm font-bold leading-5 text-blue-50">Platform access, billed monthly. Cancel any time — takes effect at the end of the current billing period.</p>
+          </div>
           <div class="my-7 border-t-2 border-white/70"></div>
           <p class="text-lg font-bold leading-8 text-blue-50">A focused no-code prototype planned, designed, built, and prepared for evaluation.</p>
           <ul class="mt-6 space-y-3 font-bold" role="list"><li>✓ Product direction</li><li>✓ Working screens &amp; workflows</li><li>✓ Handoff-ready code</li></ul>
@@ -795,7 +799,7 @@
             <div>
               <p class="font-mono text-xs font-black uppercase tracking-[0.16em] text-lime-300">One flat rate</p>
               <p class="mt-1 text-2xl font-black">Any change</p>
-              <p class="mt-2 max-w-sm text-sm leading-6 text-stone-300">Copy, visuals, or a deeper workflow revision — same price either way.</p>
+              <p class="mt-2 max-w-sm text-sm leading-6 text-stone-300">Copy, visuals, or a deeper workflow revision — same price either way. You always review and approve the price before anything is charged.</p>
             </div>
             <p class="mt-4 shrink-0 text-6xl font-black text-lime-300 sm:mt-0"><%= number_to_currency(Rails.application.config.x.pricing.step_cents / 100.0, precision: 0) %></p>
           </div>
@@ -816,8 +820,8 @@
       </div>
       <div class="mt-6 max-w-3xl text-sm leading-6 text-stone-700">Publishing your app live requires your own free GitHub account and a Railway hosting account (Hobby plan or higher, billed directly by Railway) — we walk you through connecting both.</div>
       <div class="mt-4 flex flex-col gap-2 text-sm leading-6 text-stone-700 sm:flex-row sm:items-center sm:justify-between">
-        <p class="font-bold">Prices are subject to change.</p>
-        <p>Please note: project fees and add-ons are non-refundable, except where required by law.</p>
+        <p class="font-bold">Prices are subject to change for future purchases.</p>
+        <p>See the <%= link_to "Terms of Use", terms_path, class: "font-bold text-blue-700 underline underline-offset-2" %> and <%= link_to "Refund Policy", terms_path(anchor: "terms-refunds"), class: "font-bold text-blue-700 underline underline-offset-2" %> for full billing, cancellation, and refund details.</p>
       </div>
     </div>
   </section>
