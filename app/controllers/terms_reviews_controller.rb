@@ -7,5 +7,6 @@ class TermsReviewsController < ApplicationController
   # TermsAcceptancesController so the same mechanism can gate a future purchase
   # flow too, without new acceptance-tracking infrastructure.
   def show
+    @post_terms_review_path = session[:post_terms_review_path]
   end
 end

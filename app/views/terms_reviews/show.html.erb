@@ -79,7 +79,7 @@
 
     <% if terms_accepted && use_policy_accepted %>
       <div id="continue" class="mt-8 flex justify-center">
-        <%= link_to "Continue to Deliverabl →", dashboard_path, class: "inline-flex cursor-pointer border-2 border-stone-950 bg-blue-700 px-6 py-3 text-sm font-black text-white hover:bg-blue-800" %>
+        <%= link_to "Continue to Deliverabl →", @post_terms_review_path.presence || dashboard_path, class: "inline-flex cursor-pointer border-2 border-stone-950 bg-blue-700 px-6 py-3 text-sm font-black text-white hover:bg-blue-800" %>
       </div>
     <% end %>
   </article>

@@ -47,6 +47,7 @@ class ApplicationController < ActionController::Base
     return unless user_signed_in?
     return if TermsAcceptance.kinds.keys.all? { |kind| current_user.terms_acceptances.exists?(kind: kind) }
 
+    session[:post_terms_review_path] = request.fullpath if request.get?
     redirect_to terms_review_path
   end
 
