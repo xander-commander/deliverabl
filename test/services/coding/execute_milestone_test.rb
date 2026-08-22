@@ -57,6 +57,10 @@ class Coding::ExecuteMilestoneTest < ActiveSupport::TestCase
     generation = run.ai_generation
     assert generation.succeeded?
     assert_equal 40, generation.input_tokens
+    assert_equal 20, generation.output_tokens
+    assert_equal 60, generation.total_tokens
+    assert_equal "anthropic", generation.provider
+    assert_equal Ai::Cost.calculate(model: "claude-sonnet-5", input_tokens: 40, output_tokens: 20), generation.cost_cents
     assert_equal [ [ "app/models/thing.rb", "class Thing; end" ] ], workspace.writes
   end
 

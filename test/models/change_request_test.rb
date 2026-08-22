@@ -20,6 +20,14 @@ class ChangeRequestTest < ActiveSupport::TestCase
     assert_equal [ :description, :desired_outcome ], ChangeRequest::QUESTIONS_BY_KIND["fix"].keys
     assert_equal [ :description, :desired_outcome, :inspiration_reference ], ChangeRequest::QUESTIONS_BY_KIND["feature"].keys
     assert_equal [ :description, :inspiration_reference ], ChangeRequest::QUESTIONS_BY_KIND["design"].keys
+    assert_equal [ :description, :desired_outcome ], ChangeRequest::QUESTIONS_BY_KIND["test"].keys
+  end
+
+  test "test is a valid kind, matching the four categories advertised on the marketing page" do
+    change_request = projects(:public_website).change_requests.build(user: users(:one), kind: :test, description: "Check that checkout works")
+
+    assert change_request.valid?
+    assert_equal %w[fix feature design test], ChangeRequest.kinds.keys
   end
 
   test "notes can be attached to a change request" do

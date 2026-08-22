@@ -53,7 +53,7 @@ module Coding
       generation = Ai::Quota.reserve!(project: project, user: user, feature: :coding_milestone_execution)
       run = CodingAgentRun.create!(milestone: @milestone, build_environment: @build_environment, ai_generation: generation, status: :in_progress)
 
-      data = with_quota(:coding_milestone_execution, generation: generation) do
+      data = with_quota(:coding_milestone_execution, generation: generation, provider: "anthropic") do
         result = @client.run(system: SYSTEM_PROMPT, prompt: @prompt, tools: TOOLS, tool_executor: method(:execute_tool))
         client_result = Ai::Client::Result.new(
           data: {}, response_id: result.request_id, request_id: result.request_id,

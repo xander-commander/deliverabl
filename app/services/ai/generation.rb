@@ -2,7 +2,7 @@ module Ai
   class Generation
     private
 
-    def with_quota(feature, document_bytes: nil, extracted_text_characters: nil, source_note_ids: [], source_document_ids: [], generation: nil)
+    def with_quota(feature, document_bytes: nil, extracted_text_characters: nil, source_note_ids: [], source_document_ids: [], generation: nil, provider: "openai")
       generation ||= Quota.reserve!(
         project: project,
         user: user,
@@ -12,15 +12,19 @@ module Ai
       )
       data, result = yield
       usage = result.usage || {}
+      input_tokens = usage["input_tokens"]
+      output_tokens = usage["output_tokens"]
       generation.update!(
         status: :succeeded,
         provider_response_id: result.response_id,
         provider_request_id: result.request_id,
         model: result.model,
         openai_elapsed_ms: result.elapsed_ms,
-        input_tokens: usage["input_tokens"],
-        output_tokens: usage["output_tokens"],
-        total_tokens: usage["total_tokens"],
+        input_tokens: input_tokens,
+        output_tokens: output_tokens,
+        total_tokens: usage["total_tokens"] || (input_tokens.to_i + output_tokens.to_i),
+        provider: provider,
+        cost_cents: Ai::Cost.calculate(model: result.model, input_tokens: input_tokens, output_tokens: output_tokens),
         document_bytes: document_bytes,
         extracted_text_characters: extracted_text_characters,
         completed_at: Time.current,

@@ -782,7 +782,7 @@
       <div class="mt-12 grid border-2 border-stone-950 bg-white shadow-[14px_14px_0_#3157E7] md:grid-cols-[0.78fr_1.22fr]">
         <div class="relative border-b-2 border-stone-950 bg-[#3157E7] p-7 text-white md:border-b-0 md:border-r-2 sm:p-10">
           <span class="inline-flex rotate-[-2deg] border-2 border-stone-950 bg-[#D9FF57] px-3 py-2 font-mono text-xs font-black uppercase tracking-[0.16em] text-stone-950 shadow-[4px_4px_0_#1c1917]">App</span>
-          <p class="mt-8 text-7xl font-black tracking-[-0.07em] sm:text-8xl">$299</p>
+          <p class="mt-8 text-7xl font-black tracking-[-0.07em] sm:text-8xl"><%= number_to_currency(Rails.application.config.x.pricing.build_cents / 100.0, precision: 0) %></p>
           <p class="mt-2 text-xl font-black text-lime-300">per project, once</p>
           <div class="my-7 border-t-2 border-white/70"></div>
           <p class="text-lg font-bold leading-8 text-blue-50">A focused no-code prototype planned, designed, built, and prepared for evaluation.</p>
@@ -797,7 +797,7 @@
               <p class="mt-1 text-2xl font-black">Any change</p>
               <p class="mt-2 max-w-sm text-sm leading-6 text-stone-300">Copy, visuals, or a deeper workflow revision — same price either way.</p>
             </div>
-            <p class="mt-4 shrink-0 text-6xl font-black text-lime-300 sm:mt-0">$10</p>
+            <p class="mt-4 shrink-0 text-6xl font-black text-lime-300 sm:mt-0"><%= number_to_currency(Rails.application.config.x.pricing.step_cents / 100.0, precision: 0) %></p>
           </div>
           <div class="mt-6 grid gap-3 sm:grid-cols-2">
             <% [

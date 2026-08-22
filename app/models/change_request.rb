@@ -16,6 +16,10 @@ class ChangeRequest < ApplicationRecord
     "design" => {
       description: "What would you like to look or feel different?",
       inspiration_reference: "Is there a design you're inspired by that you'd like to imitate? Paste a link, or attach a screenshot below."
+    },
+    "test" => {
+      description: "What should Deliverabl verify is working correctly?",
+      desired_outcome: "What does 'working correctly' look like here?"
     }
   }.freeze
   SHARED_QUESTION = { preserve_notes: "Anything we should preserve or avoid changing?" }.freeze
@@ -27,7 +31,7 @@ class ChangeRequest < ApplicationRecord
   has_many :project_notes, through: :change_request_notes
 
   enum :status, { submitted: 0, in_progress: 1, completed: 2 }
-  enum :kind, { fix: 0, feature: 1, design: 2 }
+  enum :kind, { fix: 0, feature: 1, design: 2, test: 3 }
 
   validates :description, presence: true, length: { maximum: MAX_FIELD_LENGTH }
   validates :desired_outcome, :preserve_notes, :inspiration_reference, length: { maximum: MAX_FIELD_LENGTH }

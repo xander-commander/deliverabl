@@ -586,6 +586,24 @@ class Ai::GenerationTest < ActiveSupport::TestCase
     assert_equal 200, generation.total_tokens
   end
 
+  test "successful generation records provider and an internal cost estimate from tokens" do
+    project = projects(:public_website)
+    payload = { "project_title" => nil, "milestones" => [ { "name" => "Launch", "items" => [] } ] }
+    client = Object.new
+    client.define_singleton_method(:generate) do |**|
+      Ai::Client::Result.new(
+        data: payload, response_id: "resp_cost", model: "gpt-4.1",
+        usage: { "input_tokens" => 1_000_000, "output_tokens" => 1_000_000 }, elapsed_ms: 100
+      )
+    end
+
+    Ai::GenerateProjectPlan.new(project: project, user: users(:one), requirements: "Launch", client: client).call
+
+    generation = project.ai_generations.last
+    assert_equal "openai", generation.provider
+    assert_equal Ai::Cost::RATES_PER_MILLION_TOKENS_CENTS.fetch("gpt-4.1").values.sum, generation.cost_cents
+  end
+
   test "milestone proposal prompt defines the complete planning contract and conservative updates" do
     project = projects(:public_website)
     note = project.project_notes.create!(user: users(:one), body: "Add loading, empty, and error states")
