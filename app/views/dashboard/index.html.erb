@@ -11,7 +11,7 @@
         <p class="mt-3 max-w-2xl text-lg text-stone-600">Keep your own work moving.</p>
       </div>
 
-      <%= link_to "+ New project", new_project_path,
+      <%= link_to "+ New project", new_autonomous_project_path,
         class: "dashboard-new-project-action internal-primary-action px-6 py-3.5 text-center font-black text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300" %>
     </div>
 
@@ -29,7 +29,7 @@
     <% if @created_projects.empty? %>
       <div class="internal-callout mt-10 border-2 border-stone-950 px-6 py-10 text-center">
         <h2 class="text-2xl font-black">Create your first project</h2>
-        <%= link_to "Create a project", new_project_path, class: "internal-primary-action mt-6 inline-flex px-6 py-3 font-black text-white" %>
+        <%= link_to "Create a project", new_autonomous_project_path, class: "internal-primary-action mt-6 inline-flex px-6 py-3 font-black text-white" %>
       </div>
     <% end %>
   </main>

@@ -173,7 +173,11 @@ class ProjectRequirementsController < ApplicationController
 
   def resume_autonomous_build_if_waiting
     build = @project.autonomous_build
-    Autonomous::RunPhaseJob.perform_later(build.id) if build&.generating_requirements?
+    if build.blank? && @project.autonomous?
+      Autonomous::BuildOrchestrator.start!(@project)
+    elsif build&.generating_requirements?
+      Autonomous::RunPhaseJob.perform_later(build.id)
+    end
   end
 
   def initialize_github_readme

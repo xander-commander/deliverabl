@@ -5,6 +5,7 @@ Rails.application.routes.draw do
   resource :railway_connection, only: [ :create, :destroy ]
   resources :terms_acceptances, only: [ :create ]
   resource :terms_review, only: [ :show ]
+  resource :autonomous_project, only: [ :new, :create ]
   resources :projects do
     member do
       get :tracker

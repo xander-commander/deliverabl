@@ -194,6 +194,45 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
     assert_includes github_client.created_files.sole.fetch(:content), "Repository First helps teams"
   end
 
+  test "saving requirements on a fresh autonomous project starts the build" do
+    user = users(:one)
+    sign_in user
+    project = user.projects.create!(name: "Autonomous Kickoff", autonomous_build_enabled: true)
+    installation = user.github_installations.create!(
+      installation_id: 9_101, account_id: 9_102, account_login: "alex-gh", account_type: "User",
+      repository_selection: "all", permissions: { "contents" => "write" }
+    )
+    project.create_github_repository!(
+      github_installation: installation, repository_id: 9_103, owner: "alex-gh",
+      name: "autonomous-kickoff", html_url: "https://github.com/alex-gh/autonomous-kickoff", private: true
+    )
+    generation = project.ai_generations.create!(user: user, feature: :requirements_generation, status: :succeeded, generated_at: Time.current, completed_at: Time.current)
+    document = "## Project overview\n\nAn autonomous kickoff test project.\n"
+
+    assert_enqueued_with(job: Autonomous::RunPhaseJob) do
+      with_github_client(FakeGithubReadmeClient.new) do
+        post save_project_project_requirements_url(project), params: { generation_id: generation.id, document: document, answers: answers }
+      end
+    end
+
+    build = project.reload.autonomous_build
+    assert build.present?
+    assert build.preparing?
+  end
+
+  test "saving requirements does not start a second build once one already exists" do
+    user = users(:one)
+    sign_in user
+    project = user.projects.create!(name: "Already Building", autonomous_build_enabled: true)
+    project.create_autonomous_build!(state: :generating_requirements, phase_started_at: Time.current, phase_updated_at: Time.current)
+    generation = project.ai_generations.create!(user: user, feature: :requirements_generation, status: :succeeded, generated_at: Time.current, completed_at: Time.current)
+    document = "## Project overview\n\nAlready has a build.\n"
+
+    assert_no_difference -> { AutonomousBuild.count } do
+      post save_project_project_requirements_url(project), params: { generation_id: generation.id, document: document, answers: answers }
+    end
+  end
+
   test "failed requirements generation returns to an enabled recoverable form" do
     sign_in users(:one)
     project = users(:one).projects.create!(name: "Recoverable requirements generation")
