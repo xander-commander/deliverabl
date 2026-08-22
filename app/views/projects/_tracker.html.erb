@@ -48,7 +48,7 @@
       <p class="mt-2 text-sm font-bold text-stone-500">Updated <%= time_ago_in_words(status_updated_at) %> ago</p>
     </div>
 
-    <% if build.present? && %w[building verifying_step].include?(build.state) %>
+    <% unless @project.complete? %>
       <div class="border-t-2 border-stone-950 bg-black px-6 py-6 sm:px-10" data-testid="tracker-terminal">
         <p class="text-xs font-black uppercase tracking-[0.18em] text-emerald-400">▸ Deliverabl agent log</p>
         <pre
