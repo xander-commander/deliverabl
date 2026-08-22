@@ -102,7 +102,7 @@ module Stripe
 
     def request(method, path, body = nil)
       ensure_configured!
-      uri = URI.join(API_URL, path)
+      uri = URI("#{API_URL}#{path}")
       http_request = Net::HTTP.const_get(method.to_s.capitalize).new(uri)
       http_request["Authorization"] = "Bearer #{config.secret_key}"
       http_request.body = URI.encode_www_form(flatten_params(body)) if body

@@ -55,6 +55,7 @@ class Stripe::ClientTest < ActiveSupport::TestCase
       assert_equal "https://checkout.stripe.com/cs_test_1", result["url"]
 
       req = http.requests.sole
+      assert_equal "https://api.stripe.com/v1/checkout/sessions", req.uri.to_s
       assert_equal "Bearer sk_test_123", req["Authorization"]
       body = Hash[URI.decode_www_form(req.body)]
       assert_equal "subscription", body["mode"]

@@ -36,6 +36,7 @@
           <%= link_to "View on GitHub ↗", @github_repository.html_url, target: "_blank", rel: "noopener noreferrer", class: "internal-dark-action inline-flex items-center justify-center px-5 py-3 text-center text-sm font-black text-white" %>
           <%= button_to "Disconnect / Change repository", project_github_repository_path(@project), method: :delete, data: { turbo_confirm: "Disconnect this repository from the project? The repository will remain in GitHub." }, class: "internal-secondary-action border-2 border-stone-950 bg-white px-5 py-2.5 text-sm font-black" %>
         </div>
+        <p class="mt-3 text-xs text-stone-500">This repository is private — make sure you're logged into GitHub in your browser, or you won't be able to see it.</p>
       </section>
     <% elsif @github_repository %>
       <section class="mt-8 border-2 border-red-700 bg-red-50 p-6" data-testid="github-repository-disconnected">

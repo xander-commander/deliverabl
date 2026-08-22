@@ -162,7 +162,7 @@
                       <% end %>
                     </ul>
                     <p class="mt-2 text-xs font-bold text-stone-500">One-time charge: <%= number_to_currency(Rails.application.config.x.pricing.step_cents / 100.0, precision: 0) %>. You always review and approve the price before anything is charged.</p>
-                    <%= button_to "Approve and pay #{number_to_currency(Rails.application.config.x.pricing.step_cents / 100.0, precision: 0)}", approve_project_change_request_path(@project, change_request), class: "mt-3 rounded-full bg-lime-500 px-4 py-2 text-xs font-black text-stone-950 hover:bg-lime-400" %>
+                    <%= button_to "Approve and pay #{number_to_currency(Rails.application.config.x.pricing.step_cents / 100.0, precision: 0)}", approve_project_change_request_path(@project, change_request), form: { data: { turbo: false } }, class: "mt-3 rounded-full bg-lime-500 px-4 py-2 text-xs font-black text-stone-950 hover:bg-lime-400" %>
                   </div>
                 <% end %>
               </article>

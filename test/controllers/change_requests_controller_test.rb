@@ -144,4 +144,15 @@ class ChangeRequestsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to "https://checkout.stripe.com/cs_step_1"
   end
+
+  test "the approve button submits a full page load, not a Turbo fetch, so the redirect to Stripe's hosted page actually works" do
+    project = projects(:public_website)
+    project.update!(autonomous_build_enabled: true)
+    change_request = project.change_requests.create!(user: project.creator, kind: "fix", description: "Broken link", scope_summary: "Fix the link", scoped_item_names: [ "Point it at the right page" ], status: :scoped)
+    sign_in project.creator
+
+    get project_path(project)
+
+    assert_select "form[action='#{approve_project_change_request_path(project, change_request)}'][data-turbo='false']"
+  end
 end

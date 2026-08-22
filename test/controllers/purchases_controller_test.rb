@@ -48,6 +48,12 @@ class PurchasesControllerTest < ActionDispatch::IntegrationTest
     assert @project.purchases.last.pending?
   end
 
+  test "the checkout form submits a full page load, not a Turbo fetch, so the redirect to Stripe's hosted page actually works" do
+    get new_project_purchase_path(@project)
+
+    assert_select "form[action='#{project_purchase_path(@project)}'][data-turbo='false']"
+  end
+
   test "confirmation redirects back to the project" do
     get confirmation_project_purchase_path(@project)
 
