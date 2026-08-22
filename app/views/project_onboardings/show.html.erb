@@ -1,10 +1,16 @@
 <% content_for :title, "Set up #{@project.name} | deliverabl" %>
 <% step_number = { "requirements" => 1, "jira" => 2, "notion" => 3, "upload" => 4, "notes" => 5, "milestones" => 6 }[@step] %>
+<% previous_step = ProjectOnboardingsController::STEPS[ProjectOnboardingsController::STEPS.index(@step) - 1] if step_number&.> 1 %>
 
 <section class="internal-shell min-h-screen">
   <%= render "layouts/app_header" %>
   <main class="mx-auto max-w-3xl px-5 py-10 sm:px-8 sm:py-16">
     <div class="flex flex-wrap items-center justify-between gap-3">
+      <%= link_to "← Back", previous_step ? project_onboarding_path(@project, step: previous_step) : edit_project_path(@project), class: "internal-text-link text-sm font-black" %>
+      <%= link_to "Edit project name or details", edit_project_path(@project), class: "text-sm font-bold text-stone-500 hover:text-orange-700 hover:underline" %>
+    </div>
+
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
       <p class="text-xs font-black uppercase tracking-[0.18em] text-orange-600"><%= step_number ? "Optional setup · Step #{step_number} of 6" : "Optional setup" %></p>
       <span class="rounded-full border border-emerald-700 bg-emerald-50 px-3 py-1.5 text-xs font-black text-emerald-800">✓ <%= @project.name %> is created</span>
     </div>

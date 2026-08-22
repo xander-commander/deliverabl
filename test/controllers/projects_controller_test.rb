@@ -55,8 +55,6 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "button.theme-toggle[data-action='theme#toggle'][aria-label='Switch to dark mode']", count: 1
     assert_select "section[aria-label='Project step tracker']", count: 0
     assert_select "h2", "Project setup"
-    assert_select "body", text: /Project summary/
-    assert_select "[data-testid='project-deadline']", text: /September 18, 2026.*(?:days away|Today|days ago)/m
     assert_select "body", text: /Delete project/, count: 0
     assert_select "input[name='project[resources][]'][type='file'][multiple]"
     assert_select "input[name='project[resources][]'][onchange*='requestSubmit']"
@@ -100,7 +98,6 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='project-activity-scroll'].overflow-y-auto"
     assert_select "[data-testid='jira-import-card'] a[href='#{project_jira_import_path(project)}']", text: "Import Jira CSV →"
     assert_select "[data-testid='notion-import-card'] a[href='#{project_notion_import_path(project)}']", text: "Import Notion PDF or CSV →"
-    assert_operator response.body.index("id=\"project-summary\""), :<, response.body.index("id=\"project-resources\"")
     assert_operator response.body.index("id=\"project-resources\""), :<, response.body.index("id=\"jira-import\"")
     assert_operator response.body.index("id=\"jira-import\""), :<, response.body.index("id=\"notion-import\"")
   end

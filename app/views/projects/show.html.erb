@@ -9,7 +9,6 @@
         <p class="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-orange-600"><%= @project.context_name %></p>
         <h1 class="mt-2 text-4xl font-black tracking-[-0.04em] sm:text-5xl"><%= @project.name %></h1>
         <div class="mt-4 flex flex-wrap gap-2 text-xs font-bold">
-          <span class="rounded-full bg-white px-3 py-1.5 text-stone-600"><%= @project.role_type.humanize %></span>
           <span class="rounded-full bg-white px-3 py-1.5 text-stone-600">Creator only</span>
         </div>
       </div>
@@ -333,12 +332,6 @@
       </div>
 
       <aside class="min-w-0 space-y-5">
-        <section id="project-summary" class="internal-side-panel border-2 border-stone-950 bg-white p-5">
-          <p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-500">Project summary</p>
-          <dl class="mt-4 grid gap-4 text-sm">
-            <div><dt class="text-stone-500">Deadline</dt><dd class="mt-1 font-bold" data-testid="project-deadline"><%= @project.deadline&.to_fs(:long) || "Not set" %><% if @project.deadline.present? %><span class="mt-1 block text-xs font-bold text-blue-700"><%= deadline_distance_label(@project.deadline) %></span><% end %></dd></div>
-          </dl>
-        </section>
 
         <% if @project.complete? %>
           <section class="internal-side-panel border-2 border-emerald-700 bg-emerald-50 p-5" aria-labelledby="portfolio-publishing-heading">
