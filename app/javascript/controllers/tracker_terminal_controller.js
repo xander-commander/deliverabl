@@ -30,19 +30,18 @@ export default class extends Controller {
       this.render()
       this.index += 1
       this.timer = window.setTimeout(() => this.step(), 400 + Math.random() * 900)
-    }, this.workDuration(name))
+    }, this.workDuration())
   }
 
   // Not a real progress signal — Deliverabl actually builds a whole milestone
-  // in one pass. This just varies the fake per-item delay so a short item
-  // ("Add a footer link") resolves quickly and a longer, more involved-sounding
-  // one ("Build the multi-step checkout flow with saved payment methods")
-  // visibly takes longer, so the log doesn't tick at a robotic, uniform pace.
-  workDuration(name) {
-    const words = name.trim().split(/\s+/).length
-    const base = 900 + words * 260
-    const jitter = base * (0.7 + Math.random() * 0.6)
-    return Math.min(jitter, 6500)
+  // in one pass. ~10 minutes is a reasonable average for one real coding item,
+  // so the fake log paces itself there (with light jitter) instead of finishing
+  // in seconds. If the milestone genuinely completes before the log gets
+  // through every item, the tracker just stops rendering this panel on the
+  // next poll and the step itself shows fully checked off — see _tracker.html.erb.
+  workDuration() {
+    const minutes = 9 + Math.random() * 2
+    return minutes * 60 * 1000
   }
 
   render() {

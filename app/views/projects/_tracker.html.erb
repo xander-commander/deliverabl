@@ -30,6 +30,9 @@
               <%= { completed: "border-emerald-600 bg-emerald-100 text-emerald-900 shadow-[4px_4px_0_rgba(4,120,87,0.2)]", current: "tracker-current-step border-stone-950 bg-orange-600 text-white", upcoming: "border-stone-300 bg-stone-50 text-stone-400" }.fetch(state) %>">
               <span class="text-xs font-black uppercase tracking-[0.16em] opacity-80">Step <%= index + 1 %><%= " ✓" if state == :completed %></span>
               <span class="text-base font-bold leading-tight"><%= milestone.name %></span>
+              <% unless state == :upcoming %>
+                <span class="text-xs font-black opacity-80"><%= milestone.progress_percentage %>%</span>
+              <% end %>
             </div>
           </li>
           <% unless index == @project.milestones.length - 1 %>
@@ -45,7 +48,7 @@
       <p class="mt-2 text-sm font-bold text-stone-500">Updated <%= time_ago_in_words(status_updated_at) %> ago</p>
     </div>
 
-    <% unless @project.complete? %>
+    <% if build.present? && %w[building verifying_step].include?(build.state) %>
       <div class="border-t-2 border-stone-950 bg-black px-6 py-6 sm:px-10" data-testid="tracker-terminal">
         <p class="text-xs font-black uppercase tracking-[0.18em] text-emerald-400">▸ Deliverabl agent log</p>
         <pre
