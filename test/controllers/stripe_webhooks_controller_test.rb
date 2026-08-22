@@ -27,6 +27,50 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
     assert_equal Rails.application.config.x.pricing.build_budget_cents, build.reload.budget_cents
   end
 
+  test "a paid Step creates a milestone from the scoped work, reopens a finished build, and marks the request in_progress" do
+    project = projects(:public_website)
+    change_request = project.change_requests.create!(
+      user: project.creator, kind: "fix", description: "Broken link",
+      scope_summary: "Fix the broken link", scoped_item_names: [ "Point the link at the right page" ], status: :scoped
+    )
+    purchase = Purchase.record_consent!(user: project.creator, project: project, kind: :step, amount_cents: 10_00, product_price_cents: 10_00, change_request: change_request)
+    purchase.update!(stripe_checkout_session_id: "cs_step_1")
+    build = project.create_autonomous_build!(state: :ready, ready_at: Time.current, budget_cents: 60_00, spent_cents: 60_00)
+
+    post stripe_webhook_url, params: webhook_payload("cs_step_1", nil), headers: webhook_headers(webhook_payload("cs_step_1", nil))
+
+    assert_response :no_content
+    assert purchase.reload.paid?
+    change_request.reload
+    assert change_request.in_progress?
+    milestone = change_request.milestone
+    assert_equal "Fix the broken link", milestone.name
+    assert_equal [ "Point the link at the right page" ], milestone.milestone_items.pluck(:name)
+
+    build.reload
+    assert build.building?
+    assert build.fix_rebuild?
+    assert_equal milestone, build.current_milestone
+    assert_equal 65_00, build.budget_cents
+  end
+
+  test "a paid Step for a build that is still active does not force it into building" do
+    project = projects(:public_website)
+    change_request = project.change_requests.create!(
+      user: project.creator, kind: "fix", description: "Broken link",
+      scope_summary: "Fix the broken link", scoped_item_names: [ "Point the link at the right page" ], status: :scoped
+    )
+    purchase = Purchase.record_consent!(user: project.creator, project: project, kind: :step, amount_cents: 10_00, product_price_cents: 10_00, change_request: change_request)
+    purchase.update!(stripe_checkout_session_id: "cs_step_2")
+    build = project.create_autonomous_build!(state: :building)
+
+    post stripe_webhook_url, params: webhook_payload("cs_step_2", nil), headers: webhook_headers(webhook_payload("cs_step_2", nil))
+
+    assert_response :no_content
+    assert_not build.reload.fix_rebuild?
+    assert_equal "Fix the broken link", change_request.reload.milestone.name
+  end
+
   test "unknown checkout session is ignored" do
     payload = webhook_payload("cs_does_not_exist", "sub_x")
 

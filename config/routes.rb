@@ -60,7 +60,13 @@ Rails.application.routes.draw do
       get :status
       post :continue
     end
-    resources :change_requests, only: [ :create ]
+    resources :change_requests, only: [ :create ] do
+      member do
+        post :scope
+        post :approve
+        get :confirmation
+      end
+    end
     resource :purchase, only: [ :new, :create ] do
       get :confirmation
     end

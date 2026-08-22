@@ -67,4 +67,81 @@ class ChangeRequestsControllerTest < ActionDispatch::IntegrationTest
     assert_select "textarea#change_request_inspiration_reference_design"
     assert_select "textarea#change_request_inspiration_reference_feature"
   end
+
+  FakeHttp = Struct.new(:responses) do
+    def request(_req) = responses.shift
+  end
+
+  def http_response(klass, body)
+    response = klass.new("1.1", klass.name.demodulize.match?(/OK/) ? "200" : "200", "")
+    response.instance_variable_set(:@read, true)
+    response.instance_variable_set(:@body, JSON.generate(body))
+    response
+  end
+
+  def stub_net_http(*responses)
+    http = FakeHttp.new(responses)
+    original_start = Net::HTTP.method(:start)
+    Net::HTTP.define_singleton_method(:start) { |*, **, &block| block.call(http) }
+    yield
+  ensure
+    Net::HTTP.define_singleton_method(:start, original_start)
+  end
+
+  def openai_response(summary:, item_names:)
+    {
+      "id" => "resp_test", "status" => "completed", "model" => "gpt-4.1", "usage" => { "input_tokens" => 100, "output_tokens" => 20 },
+      "output" => [ { "type" => "message", "content" => [ { "type" => "output_text", "text" => JSON.generate({ "summary" => summary, "item_names" => item_names }) } ] } ]
+    }
+  end
+
+  test "scope summarizes the request and marks it scoped" do
+    project = projects(:public_website)
+    change_request = project.change_requests.create!(user: project.creator, kind: "fix", description: "The export button does nothing")
+    sign_in project.creator
+    original_api_key = ENV["OPENAI_API_KEY"]
+    ENV["OPENAI_API_KEY"] = "test-key"
+
+    stub_net_http(http_response(Net::HTTPOK, openai_response(summary: "Fix the export button.", item_names: [ "Wire it to the CSV download" ]))) do
+      post scope_project_change_request_url(project, change_request)
+    end
+
+    assert_redirected_to project_path(project)
+    change_request.reload
+    assert change_request.scoped?
+    assert_equal "Fix the export button.", change_request.scope_summary
+    assert_equal [ "Wire it to the CSV download" ], change_request.scoped_item_names
+  ensure
+    original_api_key.nil? ? ENV.delete("OPENAI_API_KEY") : ENV["OPENAI_API_KEY"] = original_api_key
+  end
+
+  test "approve refuses to start checkout while the project is still building" do
+    project = projects(:public_website)
+    project.create_autonomous_build!(state: :building)
+    change_request = project.change_requests.create!(user: project.creator, kind: "fix", description: "Broken link", scope_summary: "Fix the link", scoped_item_names: [ "Point it at the right page" ], status: :scoped)
+    sign_in project.creator
+
+    post approve_project_change_request_url(project, change_request)
+
+    assert_redirected_to project_path(project)
+    assert_no_difference "Purchase.count" do
+      follow_redirect!
+    end
+  end
+
+  test "approve starts a Stripe Checkout Session once the project is ready" do
+    project = projects(:public_website)
+    project.create_autonomous_build!(state: :ready, ready_at: Time.current)
+    change_request = project.change_requests.create!(user: project.creator, kind: "fix", description: "Broken link", scope_summary: "Fix the link", scoped_item_names: [ "Point it at the right page" ], status: :scoped)
+    sign_in project.creator
+    Rails.application.config.x.stripe.secret_key = "sk_test_123"
+
+    stub_net_http(http_response(Net::HTTPOK, { "id" => "cs_step_1", "url" => "https://checkout.stripe.com/cs_step_1" })) do
+      assert_difference "Purchase.count", 1 do
+        post approve_project_change_request_url(project, change_request)
+      end
+    end
+
+    assert_redirected_to "https://checkout.stripe.com/cs_step_1"
+  end
 end

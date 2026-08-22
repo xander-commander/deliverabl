@@ -116,6 +116,29 @@ class AutonomousBuildTest < ActiveSupport::TestCase
     assert_not build.budget_exhausted?
   end
 
+  test "fix_rebuild? reflects the metadata flag" do
+    build = projects(:public_website).create_autonomous_build!(state: :ready, ready_at: Time.current)
+    assert_not build.fix_rebuild?
+
+    build.update!(metadata: { "fix_rebuild" => true })
+    assert build.fix_rebuild?
+  end
+
+  test "reopen_for_fix! adds to the existing budget, flags fix_rebuild, and jumps straight to building" do
+    project = projects(:public_website)
+    build = project.create_autonomous_build!(state: :ready, ready_at: Time.current, budget_cents: 60_00, spent_cents: 60_00)
+    milestone = project.milestones.create!(name: "Fix the broken link", position: 1)
+
+    build.reopen_for_fix!(milestone)
+    build.reload
+
+    assert build.building?
+    assert build.fix_rebuild?
+    assert_equal milestone, build.current_milestone
+    assert_equal 60_00 + Rails.application.config.x.pricing.step_budget_cents, build.budget_cents
+    assert_equal 0, build.current_phase_attempt
+  end
+
   test "budget_exhausted? compares spend against the configured budget" do
     build = projects(:public_website).create_autonomous_build!(state: :building, budget_cents: 60_00, spent_cents: 59_99)
     assert_not build.budget_exhausted?

@@ -97,4 +97,31 @@ class Autonomous::RunPhaseJobTest < ActiveJob::TestCase
   ensure
     Autonomous::RunPhaseJob::PHASE_HANDLERS["building"] = original_handler
   end
+
+  test "a fix-rebuild skips sample-experience/presentation/deploying and advances straight to final_verification" do
+    milestone = milestones(:authentication)
+    build = projects(:public_website).create_autonomous_build!(state: :saving_step, current_milestone: milestone, metadata: { "fix_rebuild" => true })
+    handler = Class.new { def initialize(_build) = nil; def call = :advance }
+    original_handler = Autonomous::RunPhaseJob::PHASE_HANDLERS["saving_step"]
+    Autonomous::RunPhaseJob::PHASE_HANDLERS["saving_step"] = handler
+
+    Autonomous::RunPhaseJob.perform_now(build.id)
+
+    assert build.reload.final_verification?
+  ensure
+    Autonomous::RunPhaseJob::PHASE_HANDLERS["saving_step"] = original_handler
+  end
+
+  test "a normal (non-fix-rebuild) build does not skip sample-experience/presentation/deploying" do
+    build = projects(:public_website).create_autonomous_build!(state: :saving_step, current_milestone: milestones(:authentication))
+    handler = Class.new { def initialize(_build) = nil; def call = :advance }
+    original_handler = Autonomous::RunPhaseJob::PHASE_HANDLERS["saving_step"]
+    Autonomous::RunPhaseJob::PHASE_HANDLERS["saving_step"] = handler
+
+    Autonomous::RunPhaseJob.perform_now(build.id)
+
+    assert build.reload.preparing_sample_experience?
+  ensure
+    Autonomous::RunPhaseJob::PHASE_HANDLERS["saving_step"] = original_handler
+  end
 end

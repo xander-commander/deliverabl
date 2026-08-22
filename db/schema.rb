@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_22_185443) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_22_192838) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -150,6 +150,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_185443) do
     t.integer "kind", default: 0, null: false
     t.text "preserve_notes"
     t.bigint "project_id", null: false
+    t.text "scope_summary"
+    t.datetime "scoped_at"
+    t.text "scoped_item_names", default: [], null: false, array: true
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
@@ -269,6 +272,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_185443) do
   end
 
   create_table "milestones", force: :cascade do |t|
+    t.bigint "change_request_id"
     t.datetime "completed_at"
     t.datetime "created_at", null: false
     t.date "due_date"
@@ -279,6 +283,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_185443) do
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
     t.string "video_url"
+    t.index ["change_request_id"], name: "index_milestones_on_change_request_id"
     t.index ["project_id", "position"], name: "index_milestones_on_project_id_and_position"
     t.index ["project_id"], name: "index_milestones_on_project_id"
   end
@@ -363,6 +368,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_185443) do
   create_table "purchases", force: :cascade do |t|
     t.integer "amount_cents", null: false
     t.string "billing_interval"
+    t.bigint "change_request_id"
     t.datetime "consented_at"
     t.datetime "created_at", null: false
     t.string "currency", default: "usd", null: false
@@ -377,6 +383,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_185443) do
     t.string "terms_version"
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
+    t.index ["change_request_id"], name: "index_purchases_on_change_request_id"
     t.index ["project_id"], name: "index_purchases_on_project_id"
     t.index ["stripe_checkout_session_id"], name: "index_purchases_on_stripe_checkout_session_id", unique: true
     t.index ["user_id"], name: "index_purchases_on_user_id"
@@ -498,6 +505,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_185443) do
   add_foreign_key "github_repositories", "github_installations"
   add_foreign_key "github_repositories", "projects"
   add_foreign_key "milestone_items", "milestones"
+  add_foreign_key "milestones", "change_requests"
   add_foreign_key "milestones", "projects"
   add_foreign_key "notifications", "project_activities"
   add_foreign_key "notifications", "projects"
@@ -508,6 +516,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_185443) do
   add_foreign_key "project_notes", "users"
   add_foreign_key "project_secrets", "projects"
   add_foreign_key "projects", "users", column: "creator_id"
+  add_foreign_key "purchases", "change_requests"
   add_foreign_key "purchases", "projects"
   add_foreign_key "purchases", "users"
   add_foreign_key "qa_reports", "ai_generations", column: "generation_id"

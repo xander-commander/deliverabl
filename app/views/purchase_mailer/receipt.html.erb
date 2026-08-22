@@ -1,0 +1,7 @@
+<h1>Payment received</h1>
+<p>We charged <%= number_to_currency(@purchase.amount_cents / 100.0) %> for <%= @project.name %>.</p>
+<% if @purchase.step? && @purchase.change_request&.scope_summary.present? %>
+  <p><%= @purchase.change_request.scope_summary %></p>
+<% end %>
+<p>This charge is a one-time fee — it will not repeat unless you approve another fix.</p>
+<p><%= link_to "Open your project", friendly_project_url(@project.creator.username, @project.slug) %></p>

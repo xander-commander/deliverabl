@@ -2,6 +2,7 @@ class Milestone < ApplicationRecord
   SCREENSHOT_TYPES = Project::MATERIAL_IMAGE_TYPES
   SCREENSHOT_MAX_SIZE = Project::MATERIAL_MAX_SIZE
   belongs_to :project, inverse_of: :milestones, touch: true
+  belongs_to :change_request, optional: true
   has_many :milestone_items, -> { order(:position, :created_at) }, dependent: :destroy, inverse_of: :milestone
   has_many :coding_agent_runs, dependent: :destroy
   has_many :qa_reports, dependent: :destroy

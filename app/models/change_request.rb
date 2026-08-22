@@ -29,8 +29,13 @@ class ChangeRequest < ApplicationRecord
   has_many_attached :resources
   has_many :change_request_notes, dependent: :destroy
   has_many :project_notes, through: :change_request_notes
+  has_one :milestone, dependent: :nullify
+  has_one :purchase, dependent: :nullify
 
-  enum :status, { submitted: 0, in_progress: 1, completed: 2 }
+  # scoped: Deliverabl has summarized the work and a price, awaiting the customer's
+  # approval and payment. in_progress: paid and building. See Ai::ScopeChangeRequest
+  # and Purchases::ChargeStep.
+  enum :status, { submitted: 0, in_progress: 1, completed: 2, scoped: 3 }
   enum :kind, { fix: 0, feature: 1, design: 2, test: 3 }
 
   validates :description, presence: true, length: { maximum: MAX_FIELD_LENGTH }

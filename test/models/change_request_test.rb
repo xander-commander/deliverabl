@@ -39,4 +39,21 @@ class ChangeRequestTest < ActiveSupport::TestCase
 
     assert_equal [ note ], change_request.reload.project_notes
   end
+
+  test "scoped is a valid status, distinct from submitted and in_progress" do
+    change_request = projects(:public_website).change_requests.create!(user: users(:one), kind: :fix, description: "Fix the header")
+
+    change_request.update!(status: :scoped, scope_summary: "Fix the header alignment.", scoped_item_names: [ "Realign the header logo" ], scoped_at: Time.current)
+
+    assert change_request.scoped?
+    assert_equal %w[submitted in_progress completed scoped], ChangeRequest.statuses.keys
+  end
+
+  test "has_one milestone associates the milestone created for its approved Step" do
+    project = projects(:public_website)
+    change_request = project.change_requests.create!(user: users(:one), kind: :fix, description: "Fix the header")
+    milestone = project.milestones.create!(name: "Fix the header", position: 1, change_request: change_request)
+
+    assert_equal milestone, change_request.reload.milestone
+  end
 end

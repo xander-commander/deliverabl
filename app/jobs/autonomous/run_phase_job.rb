@@ -51,10 +51,23 @@ class Autonomous::RunPhaseJob < ApplicationJob
 
   private
 
+  # A paid Step only needs implementation, testing, independent verification, the
+  # deploy that saving_step's merge already triggers, and post-deployment
+  # verification — never the one-time initial-build polish phases.
+  FIX_REBUILD_SKIPPED_STATES = %w[preparing_sample_experience refreshing_product_presentation deploying].freeze
+
   def advance(build)
-    next_state = AutonomousBuild::LIFECYCLE[AutonomousBuild::LIFECYCLE.index(build.state) + 1]
-    build.advance_to!(next_state)
+    build.advance_to!(next_lifecycle_state(build))
     Autonomous::RunPhaseJob.perform_later(build.id) unless build.ready?
+  end
+
+  def next_lifecycle_state(build)
+    index = AutonomousBuild::LIFECYCLE.index(build.state)
+    loop do
+      index += 1
+      candidate = AutonomousBuild::LIFECYCLE[index]
+      break candidate unless build.fix_rebuild? && FIX_REBUILD_SKIPPED_STATES.include?(candidate)
+    end
   end
 
   # A milestone was saved and pushed, and at least one incomplete milestone remains —

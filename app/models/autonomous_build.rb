@@ -116,6 +116,24 @@ class AutonomousBuild < ApplicationRecord
     budget_cents.present? && spent_cents.to_i >= budget_cents
   end
 
+  # Once true (set when a paid Step reopens a finished build), stays true —
+  # every subsequent phase run knows to skip the one-time-only initial-build
+  # phases (sample experience, presentation polish) and go straight from
+  # saving_step to final_verification. See RunPhaseJob#next_lifecycle_state.
+  def fix_rebuild?
+    metadata["fix_rebuild"].present?
+  end
+
+  # Reopens a finished build for a newly-approved $10 Step: adds to the
+  # existing spend budget rather than resetting it (so cumulative AI cost
+  # tracking across every fix stays intact), and jumps straight to building
+  # the fix's milestone.
+  def reopen_for_fix!(milestone)
+    increment!(:budget_cents, Rails.application.config.x.pricing.step_budget_cents)
+    update!(metadata: metadata.merge("fix_rebuild" => true))
+    advance_to!(:building, current_milestone: milestone)
+  end
+
   # Every completed milestone is pushed to a review branch, never the repo's default
   # branch, so a human can review/merge on GitHub whenever they choose — but as of
   # Phase 6 that review is informational only and never pauses the build: the chain
