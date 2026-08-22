@@ -11,7 +11,6 @@ class DashboardController < ApplicationController
       .includes(:autonomous_build, github_repository: :github_installation, milestones: :milestone_items)
       .order(updated_at: :desc).to_a
     @project_progress = @created_projects.to_h { |project| [ project.id, project.progress_percentage ] }
-    @completed_projects, @active_projects = @created_projects.partition { |project| @project_progress.fetch(project.id) == 100 }
     @project_badges = @created_projects.to_h { |project| [ project.id, action_badge_for(project) ] }
   end
 

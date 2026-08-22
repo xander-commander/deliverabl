@@ -15,33 +15,16 @@
         class: "dashboard-new-project-action internal-primary-action px-6 py-3.5 text-center font-black text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300" %>
     </div>
 
-    <nav class="mt-10 grid gap-4 sm:grid-cols-2" aria-label="Project overview">
-      <% [
-        ["Active projects", @active_projects.count, "active-projects"],
-        ["Completed projects", @completed_projects.count, "completed-projects"]
-      ].each do |label, count, anchor| %>
-        <%= link_to "##{anchor}", class: "internal-stat-card group border-2 border-stone-950 bg-white p-5 transition" do %>
-          <p class="text-sm font-semibold text-stone-500 group-hover:text-orange-700"><%= label %></p>
-          <div class="mt-2 flex items-end justify-between"><p class="text-3xl font-black"><%= count %></p><span class="font-bold text-orange-600" aria-hidden="true">↓</span></div>
-        <% end %>
+    <section class="pt-10" aria-labelledby="projects-heading">
+      <div class="flex items-center gap-3"><h2 id="projects-heading" class="text-2xl font-black">Your projects</h2><span class="rounded-lg border border-stone-200 bg-white px-3 py-1 text-xs font-bold text-stone-500"><%= @created_projects.count %></span></div>
+      <% if @created_projects.any? %>
+        <div class="mt-5 grid gap-5 lg:grid-cols-2">
+          <%= render partial: "project_card", collection: @created_projects, as: :project %>
+        </div>
+      <% else %>
+        <div class="internal-empty mt-5 border-2 border-dashed border-stone-950 bg-white px-5 py-8 text-sm text-stone-600">No projects yet.</div>
       <% end %>
-    </nav>
-
-    <% [
-      ["Active projects", "active-projects", @active_projects, "No active projects yet."],
-      ["Completed projects", "completed-projects", @completed_projects, "Completed projects will appear here."]
-    ].each do |heading, anchor, projects, empty_message| %>
-      <section id="<%= anchor %>" class="scroll-mt-6 pt-10" aria-labelledby="<%= anchor %>-heading">
-        <div class="flex items-center gap-3"><h2 id="<%= anchor %>-heading" class="text-2xl font-black"><%= heading %></h2><span class="rounded-lg border border-stone-200 bg-white px-3 py-1 text-xs font-bold text-stone-500"><%= projects.count %></span></div>
-        <% if projects.any? %>
-          <div class="mt-5 grid gap-5 lg:grid-cols-2">
-            <%= render partial: "project_card", collection: projects, as: :project %>
-          </div>
-        <% else %>
-          <div class="internal-empty mt-5 border-2 border-dashed border-stone-950 bg-white px-5 py-8 text-sm text-stone-600"><%= empty_message %></div>
-        <% end %>
-      </section>
-    <% end %>
+    </section>
 
     <% if @created_projects.empty? %>
       <div class="internal-callout mt-10 border-2 border-stone-950 px-6 py-10 text-center">
