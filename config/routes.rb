@@ -11,7 +11,10 @@ Rails.application.routes.draw do
     end
     resources :milestones, only: [ :create, :update, :destroy ] do
       collection { delete :destroy_all }
-      member { patch :move }
+      member do
+        patch :move
+        post :rollback
+      end
       resource :implementation_prompt, controller: "milestone_implementation_prompts", only: [ :show, :create ]
       resources :milestone_items, only: [ :create, :update, :destroy ] do
         member { patch :move }

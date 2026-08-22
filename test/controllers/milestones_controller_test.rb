@@ -272,4 +272,47 @@ class MilestonesControllerTest < ActionDispatch::IntegrationTest
     patch project_milestone_milestone_item_url(project, milestone, item), params: { milestone_item: { completed: true }, return_to: "tracker" }
     assert_not item.reload.completed?
   end
+
+  test "creator can roll back a milestone with a recorded shipped state" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    installation = users(:one).github_installations.first || users(:one).github_installations.create!(
+      installation_id: SecureRandom.random_number(1_000_000), account_id: 1, account_login: "alex-gh", account_type: "User", repository_selection: "all", permissions: {}
+    )
+    project.github_repository || project.create_github_repository!(github_installation: installation, repository_id: SecureRandom.random_number(1_000_000), owner: "alex-gh", name: project.suggested_repository_name, html_url: "https://github.com/alex-gh/x", private: true, source: :created)
+    build = project.autonomous_build || project.create_autonomous_build!(state: :ready)
+    build.build_environment || build.create_build_environment!(provider: :codespace, status: :ready, repo_full_name: "alex-gh/#{project.suggested_repository_name}", branch: "master", external_id: "space-1")
+    milestone = milestones(:authentication)
+    milestone.update!(shipped_commit_sha: "abc123")
+
+    fake_client = Object.new
+    fake_client.define_singleton_method(:update_branch_ref) { |*, **| nil }
+    with_github_client(fake_client) do
+      post rollback_project_milestone_url(project, milestone)
+    end
+
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug, open_milestone: milestone.id, anchor: "milestone-#{milestone.id}")
+    assert_match(/Rolled back/, flash[:notice])
+  end
+
+  test "rollback shows a friendly error when the milestone has no recorded shipped state" do
+    sign_in users(:one)
+    project = projects(:public_website)
+    milestone = milestones(:authentication)
+
+    post rollback_project_milestone_url(project, milestone)
+
+    assert_redirected_to friendly_project_url(project.creator.username, project.slug, open_milestone: milestone.id, anchor: "milestone-#{milestone.id}")
+    assert_match(/no recorded shipped state/, flash[:alert])
+  end
+
+  private
+
+  def with_github_client(fake)
+    original_new = Github::Client.method(:new)
+    Github::Client.define_singleton_method(:new) { |*| fake }
+    yield
+  ensure
+    Github::Client.define_singleton_method(:new, original_new)
+  end
 end

@@ -248,6 +248,9 @@
                   <% else %>
                     <%= button_to "Mark milestone complete", project_milestone_path(@project, milestone), method: :patch, params: { milestone: { status: :completed } }, class: "rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500" %>
                   <% end %>
+                  <% if milestone.shipped_commit_sha.present? %>
+                    <%= button_to "Roll back to here", rollback_project_milestone_path(@project, milestone), method: :post, data: { turbo_confirm: "Restore the app to how it looked right after \"#{milestone.name}\"? This won't refund anything — it just brings back that earlier version." }, class: "rounded-full border border-orange-700 bg-white px-4 py-2 text-xs font-bold text-orange-700 hover:bg-orange-50" %>
+                  <% end %>
                 </div>
               </div>
 

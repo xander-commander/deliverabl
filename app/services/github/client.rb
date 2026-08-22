@@ -162,6 +162,33 @@ module Github
       raise
     end
 
+    # The commit a branch currently points at — used right after a merge to
+    # record "this is the state we just shipped," so it can be rolled back to
+    # later even though the branch itself will keep moving forward.
+    def branch_head_sha(installation, owner, name, branch:)
+      response = request(:get, "/repos/#{escape_path(owner)}/#{escape_path(name)}/git/ref/heads/#{escape_path(branch)}", token: installation_token(installation))
+      response.dig("object", "sha")
+    rescue Unauthorized
+      installation.mark_revoked!
+      raise
+    end
+
+    # Force-moves a branch to point at an earlier commit — a rollback. Unlike
+    # merge_branch this is NOT a fast-forward: history after `sha` is left
+    # dangling (still reachable by its own SHA, just no longer on the branch),
+    # which is exactly what "revert to how it looked before" means here.
+    def update_branch_ref(installation, owner, name, branch:, sha:)
+      request(
+        :patch,
+        "/repos/#{escape_path(owner)}/#{escape_path(name)}/git/refs/heads/#{escape_path(branch)}",
+        token: installation_token(installation),
+        body: { sha: sha, force: true }
+      )
+    rescue Unauthorized
+      installation.mark_revoked!
+      raise
+    end
+
     def stop_codespace(installation, codespace_name)
       request(:post, "/user/codespaces/#{escape_path(codespace_name)}/stop", token: installation_token(installation))
     rescue Unauthorized

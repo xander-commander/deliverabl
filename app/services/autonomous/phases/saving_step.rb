@@ -39,9 +39,12 @@ module Autonomous
         # — merging now is what actually ships the change: a Railway service
         # linked to this repo redeploys itself as soon as its tracked branch
         # (the repo's default branch) picks up this merge.
-        @github_client.merge_branch(repository.github_installation, repository.owner, repository.name, base: @build.build_environment.branch, head: push_branch)
+        default_branch = @build.build_environment.branch
+        @github_client.merge_branch(repository.github_installation, repository.owner, repository.name, base: default_branch, head: push_branch)
+        shipped_sha = @github_client.branch_head_sha(repository.github_installation, repository.owner, repository.name, branch: default_branch)
 
         mark_items_complete!(milestone)
+        milestone.update!(shipped_commit_sha: shipped_sha) if shipped_sha.present?
 
         @build.update!(metadata: @build.metadata.merge("review_branch" => push_branch, "last_built_milestone_id" => milestone.id))
         next_milestone.present? ? :loop_milestone : :advance

@@ -44,6 +44,7 @@ class Autonomous::Phases::SavingStepTest < ActiveSupport::TestCase
       :merged
     end
     client.define_singleton_method(:merge_calls) { calls }
+    client.define_singleton_method(:branch_head_sha) { |_installation, _owner, _name, branch:| "sha-after-merge" }
     client
   end
 
@@ -78,6 +79,7 @@ class Autonomous::Phases::SavingStepTest < ActiveSupport::TestCase
     assert_equal "deliverabl/build-#{build.id}", github_client.merge_calls.first[:head]
     assert build.reload.current_milestone.milestone_items.all?(&:completed?)
     assert build.reload.current_milestone.completed?
+    assert_equal "sha-after-merge", build.reload.current_milestone.shipped_commit_sha
     assert_equal "deliverabl/build-#{build.id}", build.metadata["review_branch"]
   end
 

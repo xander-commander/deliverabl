@@ -2,7 +2,7 @@ class MilestonesController < ApplicationController
   before_action :authenticate_user!
   before_action :set_project
   before_action :require_creator!, only: :destroy_all
-  before_action :set_milestone, only: [ :update, :destroy, :move ]
+  before_action :set_milestone, only: [ :update, :destroy, :move, :rollback ]
 
   def create
     @milestone = @project.milestones.new(milestone_params)
@@ -82,6 +82,18 @@ class MilestonesController < ApplicationController
 
     message = moved ? "Milestone moved." : "Milestone is already at the edge of the plan."
     redirect_to project_location, notice: message
+  end
+
+  def rollback
+    Autonomous::RollbackMilestone.new(milestone: @milestone).call
+    @project.record_activity(current_user, "rolled back to", "milestone", @milestone.name, trackable: @milestone)
+    redirect_to project_location, notice: "Rolled back to how the app looked after \"#{@milestone.name}.\" This isn't a refund — it just restores that earlier version."
+  rescue Autonomous::RollbackMilestone::NoShippedStateError => error
+    redirect_to project_location, alert: error.message
+  rescue Autonomous::Deploy::NoConnectedAccountError
+    redirect_to project_location, alert: "Reconnect Railway before rolling back — we couldn't redeploy the earlier version."
+  rescue Github::Client::Error, Hosting::Error => error
+    redirect_to project_location, alert: "Rollback failed: #{error.message}"
   end
 
   private
