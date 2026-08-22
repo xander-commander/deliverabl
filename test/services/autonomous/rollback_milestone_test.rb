@@ -12,7 +12,7 @@ class Autonomous::RollbackMilestoneTest < ActiveSupport::TestCase
   end
 
   def project_with_repo_and_environment
-    project = Project.create!(creator: users(:one), name: "Rollback test #{SecureRandom.hex(4)}", client_name: "Demo", project_kind: :personal_project)
+    project = Project.create!(creator: users(:one), name: "Rollback test #{SecureRandom.hex(4)}", client_name: "Demo")
     installation = users(:one).github_installations.create!(
       installation_id: SecureRandom.random_number(1_000_000), account_id: 1, account_login: "alex-gh", account_type: "User", repository_selection: "all", permissions: {}
     )
@@ -59,7 +59,7 @@ class Autonomous::RollbackMilestoneTest < ActiveSupport::TestCase
   end
 
   test "raises when the project has no connected repository yet" do
-    project = Project.create!(creator: users(:one), name: "No repo #{SecureRandom.hex(4)}", client_name: "Demo", project_kind: :personal_project)
+    project = Project.create!(creator: users(:one), name: "No repo #{SecureRandom.hex(4)}", client_name: "Demo")
     milestone = project.milestones.create!(name: "Auth", position: 1, status: :completed, shipped_commit_sha: "abc123")
 
     assert_raises(Autonomous::RollbackMilestone::NoShippedStateError) do

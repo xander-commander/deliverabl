@@ -32,9 +32,9 @@ class Coding::Environments::CodespaceTest < ActiveSupport::TestCase
   end
 
   FakeShell = Struct.new(:results, :calls) do
-    def call(*command, env: {}, timeout: nil)
+    def call(*command, env: {}, timeout: nil, redact: [])
       self.calls ||= []
-      calls << { command: command, env: env }
+      calls << { command: command, env: env, redact: redact }
       Coding::ShellExecutor::Result.new(stdout: (results || {}).fetch(:stdout, ""), stderr: (results || {}).fetch(:stderr, ""), exit_status: (results || {}).fetch(:exit_status, 0))
     end
   end
@@ -108,6 +108,19 @@ class Coding::Environments::CodespaceTest < ActiveSupport::TestCase
     pushed_command = shell.calls.first[:command].last
     assert_includes pushed_command, "ghs_push_token@github.com/alex-gh/demo-app.git"
     assert_includes pushed_command, "HEAD:main"
+  end
+
+  test "commit_and_push! never leaks the installation token into a failure's error message" do
+    shell = FakeShell.new({ stderr: "", exit_status: 1 })
+    environment = build_environment(github_client: FakeGithubClient.new, shell: shell)
+    environment.connect!("fancy-space-12345")
+
+    error = assert_raises(Coding::CommandFailedError) do
+      environment.commit_and_push!(message: "Initial commit", installation_token: "ghs_push_token", branch: "main")
+    end
+
+    assert_not_includes error.message, "ghs_push_token"
+    assert_includes error.message, "[REDACTED]"
   end
 
   test "suspend! and destroy! are no-ops without a connected codespace" do

@@ -3,7 +3,7 @@ module Admin
     USERS_PER_PAGE = 25
 
     def index
-      scope = User.includes(:projects, :project_memberships).order(created_at: :desc)
+      scope = User.includes(:projects).order(created_at: :desc)
       @total_users = scope.count
       @total_pages = [ (@total_users.to_f / USERS_PER_PAGE).ceil, 1 ].max
       @page = params.fetch(:page, 1).to_i.clamp(1, @total_pages)

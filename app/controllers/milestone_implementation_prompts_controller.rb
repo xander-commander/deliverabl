@@ -1,7 +1,7 @@
 class MilestoneImplementationPromptsController < ApplicationController
   before_action :authenticate_user!
   before_action :set_project_and_milestone
-  before_action :require_editor!, only: :create
+  before_action :require_editor!, only: [ :show, :create ]
 
   def show
     @generation = prompt_generations.find { |generation| generation.id == params[:generation_id].to_i } if params[:generation_id].present?
@@ -29,7 +29,7 @@ class MilestoneImplementationPromptsController < ApplicationController
   end
 
   def require_editor!
-    return if @project.creator == current_user || @project.collaborator?(current_user)
+    return if @project.creator == current_user
 
     redirect_to project_location, alert: "You have view-only access to this project."
   end

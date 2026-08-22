@@ -25,18 +25,6 @@ class MilestonesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "deleted all #{milestone_count} milestones", project.project_activities.first.sentence
   end
 
-  test "collaborator cannot delete all milestones" do
-    project = projects(:public_website)
-    project.project_memberships.find_by!(user: users(:two)).update!(role: :collaborator)
-    sign_in users(:two)
-
-    assert_no_difference("Milestone.count") do
-      delete destroy_all_project_milestones_url(project), params: { delete_confirmation: "DELETE" }
-    end
-
-    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
-  end
-
   test "creator can add and update milestone work" do
     sign_in users(:one)
     project = projects(:public_website)
@@ -73,31 +61,6 @@ class MilestonesControllerTest < ActionDispatch::IntegrationTest
       milestone: { video_url: "https://example.com/walkthrough" }
     }
     assert_equal "https://example.com/walkthrough", milestone.reload.video_url
-  end
-
-  test "co-op collaborator actions are attributed beside milestones and deliverables" do
-    project = users(:one).projects.create!(name: "Shared launch", client_name: "Launch team", project_kind: :coop_project)
-    project.project_memberships.create!(user: users(:two), email: users(:two).email, role: :collaborator)
-    sign_in users(:two)
-
-    post project_milestones_url(project), params: { milestone: { name: "Release prep", status: "current" } }
-    milestone = project.milestones.last
-    post project_milestone_milestone_items_url(project, milestone), params: { milestone_item: { name: "Run QA" } }
-    item = milestone.milestone_items.last
-    patch project_milestone_milestone_item_url(project, milestone, item), params: { milestone_item: { completed: true } }
-
-    assert_equal users(:two), project.project_activities.find_by(trackable: milestone).user
-    assert_equal "completed", project.project_activities.find_by(trackable: item).action
-
-    sign_out users(:two)
-    sign_in users(:one)
-    get friendly_project_url(users(:one).username, project.slug)
-    assert_select "[data-testid='work-attribution']", text: /Steve J\..*added milestone.*Release prep/m
-    assert_select "[data-testid='work-attribution']", text: /Steve J\..*completed deliverable.*Run QA/m
-
-    get client_project_url(project.share_token)
-    assert_select "body", text: /Project team: Alex M\. and Steve J\./
-    assert_select "[data-testid='work-attribution']", text: /Steve J\..*completed deliverable.*Run QA/m
   end
 
   test "creator can rename a milestone deliverable" do
@@ -242,35 +205,6 @@ class MilestonesControllerTest < ActionDispatch::IntegrationTest
     assert_predicate current_milestone.reload, :completed?
     assert_predicate next_milestone.reload, :current?
     assert_not project.reload.complete?
-  end
-
-  test "collaborator checks off an item from the tracker without leaving it" do
-    project = projects(:public_website)
-    project.project_memberships.find_by!(user: users(:two)).update!(role: :collaborator)
-    milestone = milestones(:authentication)
-    item = milestone_items(:login)
-    sign_in users(:two)
-
-    get client_project_url(project.share_token)
-    assert_select "turbo-frame#project-tracker form[data-turbo-frame='project-tracker'] button[aria-label='Mark Build login flow complete']"
-
-    patch project_milestone_milestone_item_url(project, milestone, item), params: { milestone_item: { completed: true }, return_to: "tracker" }
-
-    assert item.reload.completed?
-    assert_redirected_to client_project_url(project.share_token, selected_milestone: milestone.id)
-  end
-
-  test "viewers cannot check off tracker items" do
-    project = projects(:public_website)
-    milestone = milestones(:authentication)
-    item = milestone_items(:login)
-    sign_in users(:two)
-
-    get client_project_url(project.share_token)
-    assert_select "button[aria-label='Mark Build login flow complete']", count: 0
-
-    patch project_milestone_milestone_item_url(project, milestone, item), params: { milestone_item: { completed: true }, return_to: "tracker" }
-    assert_not item.reload.completed?
   end
 
   test "creator can roll back a milestone with a recorded shipped state" do

@@ -16,7 +16,7 @@ class Autonomous::VerifyRequirementsCoverageTest < ActiveSupport::TestCase
   end
 
   def build_with_repo_and_requirements
-    project = Project.create!(creator: users(:one), name: "Coverage test #{SecureRandom.hex(4)}", client_name: "Demo", project_kind: :personal_project)
+    project = Project.create!(creator: users(:one), name: "Coverage test #{SecureRandom.hex(4)}", client_name: "Demo")
     installation = users(:one).github_installations.create!(
       installation_id: SecureRandom.random_number(1_000_000), account_id: 1, account_login: "alex-gh", account_type: "User", repository_selection: "all", permissions: {}
     )
@@ -35,7 +35,7 @@ class Autonomous::VerifyRequirementsCoverageTest < ActiveSupport::TestCase
   end
 
   test "fails without contacting the environment when there are no finalized requirements" do
-    project = Project.create!(creator: users(:one), name: "No reqs #{SecureRandom.hex(4)}", client_name: "Demo", project_kind: :personal_project)
+    project = Project.create!(creator: users(:one), name: "No reqs #{SecureRandom.hex(4)}", client_name: "Demo")
     build = project.create_autonomous_build!(state: :final_verification)
 
     result = Autonomous::VerifyRequirementsCoverage.new(build: build).call

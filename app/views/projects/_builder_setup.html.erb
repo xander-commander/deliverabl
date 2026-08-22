@@ -1,4 +1,4 @@
-<% if project.builder_eligible? && project.creator == current_user %>
+<% if project.creator == current_user %>
   <section class="builder-setup-card internal-side-panel border-2 border-violet-700 bg-violet-50 p-5" aria-labelledby="builder-setup-heading" data-testid="builder-setup-card">
     <p class="text-xs font-bold uppercase tracking-[0.15em] text-violet-800">Builder setup</p>
     <h2 id="builder-setup-heading" class="mt-1 text-lg font-black">Code repository</h2>

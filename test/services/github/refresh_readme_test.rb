@@ -16,7 +16,7 @@ class Github::RefreshReadmeTest < ActiveSupport::TestCase
 
   setup do
     @user = users(:one)
-    @project = @user.projects.create!(name: "Refresh README", project_kind: :personal_project)
+    @project = @user.projects.create!(name: "Refresh README")
     @installation = @user.github_installations.create!(
       installation_id: 8_101, account_id: 8_102, account_login: "alex-gh",
       account_type: "User", repository_selection: "all", permissions: { "contents" => "write" }

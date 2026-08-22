@@ -1,7 +1,6 @@
 class GithubRepositoriesController < ApplicationController
   before_action :authenticate_user!
   before_action :set_project
-  before_action :ensure_builder_eligible!
 
   def show
     load_setup
@@ -82,10 +81,6 @@ class GithubRepositoriesController < ApplicationController
 
   def set_project
     @project = current_user.projects.includes(:github_repository).find(params[:project_id])
-  end
-
-  def ensure_builder_eligible!
-    raise ActiveRecord::RecordNotFound unless @project.builder_eligible?
   end
 
   def load_setup

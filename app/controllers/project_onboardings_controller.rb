@@ -118,8 +118,7 @@ class ProjectOnboardingsController < ApplicationController
   def original_project_context
     details = [
       "Project name: #{@project.name}",
-      ("Project description: #{@project.description}" if @project.description.present?),
-      "Project type: #{@project.project_kind_label}"
+      ("Project description: #{@project.description}" if @project.description.present?)
     ].compact
     details.join("\n")
   end

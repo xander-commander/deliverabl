@@ -26,7 +26,7 @@ class Autonomous::RunPhaseJobRealPhasesTest < ActiveJob::TestCase
   end
 
   test "the real chain runs preparing through research, then pauses waiting on requirements" do
-    project = users(:one).projects.create!(name: "Real chain test", client_name: "Demo", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Real chain test", client_name: "Demo")
     installation = users(:one).github_installations.create!(
       installation_id: 555_444, account_id: 77, account_login: "alex-gh", account_type: "User", repository_selection: "all", permissions: {}
     )

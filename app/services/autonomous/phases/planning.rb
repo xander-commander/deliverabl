@@ -62,7 +62,6 @@ module Autonomous
         [
           "Project: #{project.name}",
           ("Project description: #{project.description}" if project.description.present?),
-          "Project type: #{project.project_kind_label}",
           @build.benchmark_brief&.to_prompt_fragment
         ].compact_blank.join("\n\n")
       end

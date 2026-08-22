@@ -12,7 +12,7 @@ class Autonomous::Phases::BuildingTest < ActiveSupport::TestCase
   end
 
   def project_with_repo_and_environment(build_environment_status: :ready)
-    project = Project.create!(creator: users(:one), name: "Building test #{SecureRandom.hex(4)}", client_name: "Demo", project_kind: :personal_project)
+    project = Project.create!(creator: users(:one), name: "Building test #{SecureRandom.hex(4)}", client_name: "Demo")
     installation = users(:one).github_installations.create!(
       installation_id: SecureRandom.random_number(1_000_000), account_id: 1, account_login: "alex-gh", account_type: "User", repository_selection: "all", permissions: {}
     )
@@ -29,7 +29,7 @@ class Autonomous::Phases::BuildingTest < ActiveSupport::TestCase
   end
 
   test "retries when there is no GitHub repository or build environment yet" do
-    project = Project.create!(creator: users(:one), name: "No env #{SecureRandom.hex(4)}", client_name: "Demo", project_kind: :personal_project)
+    project = Project.create!(creator: users(:one), name: "No env #{SecureRandom.hex(4)}", client_name: "Demo")
     build = project.create_autonomous_build!(state: :building)
 
     assert_equal :retry, Autonomous::Phases::Building.new(build).call

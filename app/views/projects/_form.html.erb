@@ -1,39 +1,17 @@
 <%= form_with model: project, url: (@ai_mode ? project_plan_generations_path : (project.persisted? ? project_path(project) : projects_path)), class: "grid gap-7", data: (@ai_mode ? { turbo: false, controller: "generation-form", action: "submit->generation-form#start" } : {}) do |form| %>
-  <% if project.persisted? %>
-    <div id="change-project-type" class="rounded-2xl <%= "border-2 border-orange-500 bg-orange-50 p-4 ring-4 ring-orange-100" if params[:highlight] == "project_type" %>"><%= form.label :project_kind, "Project type", class: "text-sm font-bold" %><%= form.select :project_kind, [["Individual", "personal_project"], ["Co-op", "coop_project"], ["Client", "client_project"]], {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %><p class="mt-1 text-xs text-stone-500">You can change this later.</p></div>
-  <% else %>
-    <%= form.hidden_field :project_kind %>
-  <% end %>
   <% if project.errors.any? %>
     <div class="internal-danger border-2 border-red-950 bg-red-100 p-4 text-sm text-red-950"><p class="font-bold">Please fix the following:</p><ul class="mt-2 list-disc pl-5"><% project.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul></div>
   <% end %>
 
   <div class="grid gap-5 sm:grid-cols-2">
-    <div><%= form.label :name, "Project name", class: "text-sm font-bold" %><%= form.text_field :name, required: true, placeholder: project.personal_project? ? "My SaaS application" : "Website refresh", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" %></div>
-    <% unless project.personal_project? || project.opportunity? %><div><%= form.label :client_name, project.coop_project? ? "Team or workspace name" : "Client name", class: "text-sm font-bold" %><%= form.text_field :client_name, required: true, placeholder: project.coop_project? ? "Product team" : "Acme Studio", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" %><p class="mt-1 text-xs text-stone-500">Add this before changing an individual project to co-op or client.</p></div><% end %>
-    <% if project.client_project? %><div><%= form.label :source_type, "How did you get this project?", class: "text-sm font-bold" %><%= form.select :source_type, Project.source_types.keys.map { |key| [key.humanize, key] }, {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
-    <div><%= form.label :gig_platform, "Gig platform (if applicable)", class: "text-sm font-bold" %><%= form.select :gig_platform, Project::GIG_PLATFORMS, { include_blank: "Select a platform" }, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div><% end %>
+    <div><%= form.label :name, "Project name", class: "text-sm font-bold" %><%= form.text_field :name, required: true, placeholder: "My SaaS application", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" %></div>
     <div><%= form.label :role_type, "Your role", class: "text-sm font-bold" %><%= form.select :role_type, Project.role_types.keys.map { |key| [key.humanize, key] }, {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
     <div><%= form.label :other_role, "Other role (if applicable)", class: "text-sm font-bold" %><%= form.text_field :other_role, placeholder: "Copywriter, strategist…", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
     <div><%= form.label :deadline, class: "text-sm font-bold" %><%= form.date_field :deadline, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
     <div><%= form.label :resource_url, "Project link (optional)", class: "text-sm font-bold" %><%= form.url_field :resource_url, placeholder: "https://example.com/project", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %><p class="mt-1 text-xs text-stone-500">Paste a website, prototype, repository, or other project link.</p></div>
     <div><%= form.label :demo_url, "Live demo link (optional)", class: "text-sm font-bold" %><%= form.url_field :demo_url, placeholder: "https://demo.example.com", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %><p class="mt-1 text-xs text-stone-500">Shown prominently on the project tracker as “View live demo.”</p></div>
-    <div class="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3"><p class="text-sm font-bold">Private by default</p><p class="mt-1 text-xs leading-5 text-stone-500"><%= project.personal_project? ? "Only you can access this project." : "Only you and the client you invite can access this project." %></p></div>
+    <div class="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3"><p class="text-sm font-bold">Private by default</p><p class="mt-1 text-xs leading-5 text-stone-500">Only you can access this project.</p></div>
   </div>
-
-  <% if project.opportunity? %>
-    <section class="grid gap-5 rounded-2xl border-2 border-orange-300 bg-orange-50 p-5 sm:grid-cols-2">
-      <div class="sm:col-span-2"><p class="text-xs font-black uppercase tracking-[0.15em] text-orange-700">Opportunity details</p><p class="mt-1 text-sm text-stone-600">Publish one link and track a private project for every participant.</p></div>
-      <% if project.job_posting? %>
-        <div><%= form.label :opportunity_poster, "Posting as", class: "text-sm font-bold" %><%= form.select :opportunity_poster, [["A company or business", "company_poster"], ["An individual", "individual_poster"]], {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
-        <div><%= form.label :company_name, "Company or business name", class: "text-sm font-bold" %><%= form.text_field :company_name, placeholder: "Acme Studio", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %><p class="mt-1 text-xs text-stone-500">Required when posting for a company. Individual postings use your profile name.</p></div>
-      <% end %>
-      <div><%= form.label :enrollment_deadline, project.job_posting? ? "Applications close" : "Join by", class: "text-sm font-bold" %><%= form.date_field :enrollment_deadline, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
-      <div><%= form.label :participant_limit, project.job_posting? ? "Applicant limit" : "Participant limit", class: "text-sm font-bold" %><%= form.number_field :participant_limit, min: 1, max: 10_000, placeholder: "100", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
-      <div><%= form.label :project_details_mode, "Participant project setup", class: "text-sm font-bold" %><%= form.select :project_details_mode, [["Use milestones I prefill", "prefilled_details"], ["Participant fills in project details", "participant_defined_details"]], {}, class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
-      <div class="sm:col-span-2"><%= form.label :description, project.job_posting? ? "Job description" : "Assignment description", class: "text-sm font-bold" %><%= form.text_area :description, rows: 7, maxlength: 10_000, placeholder: "Describe the role, project, expectations, and what a strong submission demonstrates…", class: "mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3" %></div>
-    </section>
-  <% end %>
 
   <% if project.persisted? && (project.portfolio_eligible? || project.show_on_portfolio?) %>
     <label class="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-stone-950 bg-lime-100 p-5">

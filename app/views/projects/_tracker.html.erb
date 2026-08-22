@@ -1,16 +1,6 @@
-<% requested_milestone = params[:selected_milestone].to_i %>
 <% top_margin = local_assigns.fetch(:top_margin, "mt-10") %>
-<% public_read_only = local_assigns.fetch(:public_read_only, false) %>
-<% enhanced_milestones = local_assigns.fetch(:enhanced_milestones, true) %>
-<% landing_mode = local_assigns.fetch(:landing_mode, false) %>
-<% tracker_noun = landing_mode ? "step" : "milestone" %>
-<% tracker_noun_title = tracker_noun.capitalize %>
-<% tracker_kicker = local_assigns.fetch(:tracker_kicker, @project.complete? ? "Completed project tracker" : "Live project tracker") %>
-<% tracker_headline = local_assigns.fetch(:tracker_headline, @project.complete? ? "#{@project.tracker_team_name} completed #{@project.name}." : "#{@project.tracker_team_name} #{@project.project_team.one? ? "is" : "are"} moving #{@project.name} forward.") %>
-<% tracker_description = local_assigns.fetch(:tracker_description, "Select a milestone to view its deliverables, evidence, progress, and next step#{@project.view_and_comment? && !public_read_only ? ", then join the conversation" : ""}.") %>
-<% many_milestones = enhanced_milestones && @project.milestones.length >= 5 %>
-<% requested_milestone_index = @project.milestones.index { |milestone| milestone.id == requested_milestone } if requested_milestone.positive? %>
-<% initial_milestone = requested_milestone_index || -1 %>
+<% tracker_kicker = @project.complete? ? "Completed project tracker" : "Live project tracker" %>
+<% tracker_headline = @project.complete? ? "#{@project.creator.display_name} completed #{@project.name}." : "#{@project.creator.display_name} is moving #{@project.name} forward." %>
 <% project_progress = @project.progress_percentage %>
 <% milestone_colors = [
   ["#EFF6FF", "#1D4ED8"],
@@ -23,192 +13,59 @@
   ["#E2E8F0", "#1E293B"]
 ] %>
 
-<%= render "autonomous_builds/status", project: @project if @project.autonomous_build.present? %>
-
 <% if @project.milestones.any? %>
-  <section class="internal-tracker <%= top_margin %> overflow-hidden border-2 border-stone-950 bg-[#18212B] text-white"
-           aria-label="<%= tracker_noun_title %> progress tracker"
-           data-controller="milestone-tracker"
-           data-milestone-tracker-index-value="<%= initial_milestone %>">
+  <section class="internal-tracker <%= top_margin %> overflow-hidden border-2 border-stone-950 bg-[#18212B] text-white" aria-label="Milestone progress tracker">
     <header class="flex flex-col gap-4 border-b border-slate-700 bg-[#202B38] px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-      <div><p class="text-sm font-black uppercase tracking-[0.16em] text-orange-300"><%= tracker_kicker %></p><h2 class="mt-2 text-2xl font-black leading-tight"><%= tracker_headline %></h2><p class="mt-3 text-base font-semibold leading-6 text-slate-300"><%= tracker_description %></p></div>
-      <div class="shrink-0 sm:text-right"><div class="rounded-xl border border-slate-600 bg-slate-950/30 px-4 py-3"><p class="text-sm font-black uppercase tracking-[0.12em] text-orange-300">Project target</p><p class="mt-1 text-lg font-black text-white"><%= landing_mode ? "2 hours" : @project.deadline&.to_fs(:long) || "To be confirmed" %></p><p class="mt-2 text-sm font-medium text-slate-300">Updated <%= time_ago_in_words(@project.updated_at) %> ago</p></div><% if @project.demo_url.present? %><%= link_to "View live demo ↗", @project.demo_url, target: "_blank", rel: "noopener noreferrer", class: "mt-3 inline-flex w-full justify-center rounded-xl bg-lime-300 px-4 py-3 text-sm font-black text-stone-950 hover:bg-lime-200" %><% end %></div>
+      <div><p class="text-sm font-black uppercase tracking-[0.16em] text-orange-300"><%= tracker_kicker %></p><h2 class="mt-2 text-2xl font-black leading-tight"><%= tracker_headline %></h2></div>
+      <div class="shrink-0 sm:text-right"><div class="rounded-xl border border-slate-600 bg-slate-950/30 px-4 py-3"><p class="text-sm font-black uppercase tracking-[0.12em] text-orange-300">Project target</p><p class="mt-1 text-lg font-black text-white"><%= @project.deadline&.to_fs(:long) || "To be confirmed" %></p><p class="mt-2 text-sm font-medium text-slate-300">Updated <%= time_ago_in_words(@project.updated_at) %> ago</p></div><% if @project.demo_url.present? %><%= link_to "View live demo ↗", @project.demo_url, target: "_blank", rel: "noopener noreferrer", class: "mt-3 inline-flex w-full justify-center rounded-xl bg-lime-300 px-4 py-3 text-sm font-black text-stone-950 hover:bg-lime-200" %><% end %></div>
     </header>
 
-    <section class="border-b border-slate-700 bg-[#18212B] px-5 py-6 sm:px-8 sm:py-7"
-             aria-labelledby="tracker-progress-heading"
-             data-testid="tracker-progress-overview">
+    <section class="border-b border-slate-700 bg-[#18212B] px-5 py-6 sm:px-8 sm:py-7" aria-labelledby="tracker-progress-heading">
       <div class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p class="text-sm font-black uppercase tracking-[0.14em] text-blue-300">Project progress</p>
-          <h3 id="tracker-progress-heading" class="mt-1 text-xl font-black text-white"><%= tracker_noun_title %> roadmap</h3>
-        </div>
+        <div><p class="text-sm font-black uppercase tracking-[0.14em] text-blue-300">Project progress</p><h3 id="tracker-progress-heading" class="mt-1 text-xl font-black text-white">Milestone roadmap</h3></div>
         <p class="text-xl font-black text-white"><%= project_progress %>% <span class="text-base font-bold text-slate-300">complete</span></p>
       </div>
-
-      <div class="mt-4 h-3 overflow-hidden rounded-full border border-slate-500 bg-slate-950/70"
-           role="progressbar"
-           aria-label="Project completion"
-           aria-valuemin="0"
-           aria-valuemax="100"
-           aria-valuenow="<%= project_progress %>">
+      <div class="mt-4 h-3 overflow-hidden rounded-full border border-slate-500 bg-slate-950/70" role="progressbar" aria-label="Project completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= project_progress %>">
         <div class="h-full rounded-full <%= @project.complete? ? "bg-emerald-400" : "bg-blue-400" %>" style="width: <%= project_progress %>%"></div>
-      </div>
-
-      <div class="mt-5 overflow-x-auto pb-2">
-        <ol class="grid min-w-max gap-2" style="grid-template-columns: repeat(<%= @project.milestones.length %>, minmax(8.5rem, 1fr));">
-          <% @project.milestones.each_with_index do |milestone, index| %>
-            <% stage_classes = if milestone.completed?
-              "border-emerald-400 bg-emerald-400 text-emerald-950"
-            elsif milestone.current?
-              "border-blue-300 bg-blue-500 text-white ring-2 ring-blue-300/40"
-            else
-              "border-slate-600 bg-[#263342] text-slate-200"
-            end %>
-            <li class="tracker-progress-stage tracker-progress-stage--<%= milestone.status %> min-w-[8.5rem] border-2 px-4 py-3 <%= stage_classes %>" data-testid="tracker-progress-stage">
-              <p class="text-base font-black"><%= tracker_noun_title %> <%= index + 1 %></p>
-              <p class="mt-1 text-sm font-bold <%= milestone.upcoming? ? "text-slate-300" : "opacity-90" %>"><%= milestone.status.humanize %></p>
-            </li>
-          <% end %>
-        </ol>
       </div>
     </section>
 
-    <div data-testid="milestone-tracker-layout" data-milestone-layout="<%= many_milestones ? "vertical" : "horizontal" %>">
-      <div class="border-b border-slate-700 bg-[#131B24] p-4 sm:p-5 <%= "overflow-x-auto" unless many_milestones %>">
-        <div class="grid <%= many_milestones ? "gap-3" : "min-w-[44rem] gap-2" %>" role="tablist" aria-label="Select a <%= tracker_noun %>" aria-orientation="<%= many_milestones ? "vertical" : "horizontal" %>" style="<%= "grid-template-columns: repeat(#{@project.milestones.length}, minmax(8rem, 1fr));" unless many_milestones %>">
-        <% @project.milestones.each_with_index do |milestone, index| %>
-          <% milestone_background, milestone_accent = milestone_colors[index % milestone_colors.length] %>
-          <button type="button"
-                  class="relative w-full cursor-pointer rounded-2xl border-2 px-4 transition duration-200 focus-visible:outline-none focus-visible:ring-4 <%= enhanced_milestones ? "milestone-color-tab text-stone-950 focus-visible:ring-white/80" : "focus-visible:ring-orange-300/50 #{milestone.completed? ? "border-stone-950 bg-white text-stone-950 hover:bg-stone-100" : milestone.current? ? "client-tracker-current border-blue-600 bg-blue-100 text-stone-950 hover:bg-blue-100" : "border-slate-600 bg-[#263342] text-slate-100 hover:-translate-y-0.5 hover:border-orange-300 hover:bg-[#304052]"}" %> <%= "client-tracker-current" if enhanced_milestones && milestone.current? %> <%= many_milestones ? "scroll-mt-2 grid min-h-24 grid-cols-[minmax(0,1fr)_auto] items-center gap-5 px-5 py-4 text-left sm:px-6" : "min-h-36 py-5 text-center" %>"
-                  style="<%= "--milestone-color: #{milestone_background}; --milestone-accent: #{milestone_accent};" if enhanced_milestones %>"
-                  data-milestone-tracker-target="tab"
-                  data-index="<%= index %>"
-                  data-orientation="<%= many_milestones ? "vertical" : "horizontal" %>"
-                  aria-controls="milestone-details-<%= milestone.id %>"
-                  aria-selected="<%= index == initial_milestone %>"
-                  data-action="milestone-tracker#select">
-            <span class="block <%= "min-w-0" if many_milestones %>">
-              <span class="block text-xs font-black uppercase tracking-[0.14em] opacity-75"><%= milestone.status.humanize %></span>
-              <span class="block text-base font-semibold leading-snug <%= many_milestones ? "mt-1" : "mt-3" %>"><%= milestone.name %></span>
-            </span>
-            <% unless landing_mode %>
-              <% cue = if index == initial_milestone
-                "Hide details"
-              elsif initial_milestone == -1 && milestone.current?
-                "Start here → View details"
-              else
-                "View details"
-              end %>
-              <span class="block rounded-none border border-current/40 px-3 py-2 text-xs font-black uppercase tracking-[0.08em] <%= "mt-4" unless many_milestones %>" data-milestone-tracker-target="cue"><%= cue %> <%= index == initial_milestone ? "↑" : "↓" %></span>
-            <% end %>
-          </button>
-        <% end %>
-        </div>
-      </div>
-
-      <div class="min-w-0">
+    <div class="min-w-0">
       <% @project.milestones.each_with_index do |milestone, index| %>
         <% milestone_background, milestone_accent = milestone_colors[index % milestone_colors.length] %>
-        <article id="milestone-details-<%= milestone.id %>" class="milestone-detail-panel grid bg-[#F8FAFC] text-slate-950 lg:grid-cols-[1fr_21rem]" style="--milestone-color: <%= milestone_background %>; --milestone-accent: <%= milestone_accent %>;" data-milestone-tracker-target="panel" data-index="<%= index %>" <%= "hidden" unless index == initial_milestone %>>
-        <div class="p-6 sm:p-9">
-          <div class="flex flex-wrap items-center gap-3"><p class="text-sm font-black uppercase tracking-[0.14em] text-orange-700"><%= tracker_noun_title %> <%= index + 1 %></p><span class="tracker-status-badge tracker-status-badge--<%= milestone.status %> rounded-full px-3 py-1.5 text-xs font-black uppercase tracking-wider <%= milestone.completed? ? "bg-emerald-100 text-emerald-800" : milestone.current? ? "bg-blue-100 text-blue-700" : "bg-slate-200 text-slate-700" %>"><%= milestone.status %></span></div>
-          <h3 class="mt-4 text-2xl font-semibold leading-tight sm:text-3xl"><%= milestone.name %></h3>
-          <%= render "projects/activity_attribution", project: @project, trackable: milestone %>
-          <% if milestone.milestone_items.any? %>
-            <% can_manage_items = current_user.present? && (@project.creator == current_user || @project.collaborator?(current_user)) && !@project.autonomous? %>
-            <section class="mt-9" aria-labelledby="milestone-<%= milestone.id %>-deliverables">
-              <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
-                <div>
-                  <p class="text-sm font-black uppercase tracking-[0.12em] text-slate-500">Deliverables</p>
-                  <h4 id="milestone-<%= milestone.id %>-deliverables" class="mt-1 text-xl font-black text-slate-900">What this <%= tracker_noun %> includes</h4>
-                </div>
-                <p class="tracker-detail-count rounded-full bg-slate-200 px-3 py-1.5 text-xs font-black text-slate-600"><%= milestone.milestone_items.count(&:completed?) %> of <%= milestone.milestone_items.size %> done</p>
-              </div>
+        <article class="milestone-detail-panel grid bg-[#F8FAFC] text-slate-950 lg:grid-cols-[1fr_21rem]" style="--milestone-color: <%= milestone_background %>; --milestone-accent: <%= milestone_accent %>;">
+          <div class="p-6 sm:p-9">
+            <div class="flex flex-wrap items-center gap-3"><p class="text-sm font-black uppercase tracking-[0.14em] text-orange-700">Milestone <%= index + 1 %></p><span class="rounded-full px-3 py-1.5 text-xs font-black uppercase tracking-wider <%= milestone.completed? ? "bg-emerald-100 text-emerald-800" : milestone.current? ? "bg-blue-100 text-blue-700" : "bg-slate-200 text-slate-700" %>"><%= milestone.status %></span></div>
+            <h3 class="mt-4 text-2xl font-semibold leading-tight sm:text-3xl"><%= milestone.name %></h3>
 
-              <ul class="mt-5 grid gap-4">
-                <% milestone.milestone_items.each do |item| %>
-                  <li class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 rounded-2xl border p-5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:p-6 <%= item.completed? ? "border-emerald-200 bg-emerald-50 text-emerald-950" : "border-slate-200 bg-white text-slate-800" %>">
-                    <% if can_manage_items %>
-                      <%= button_to project_milestone_milestone_item_path(@project, milestone, item), method: :patch, params: { milestone_item: { completed: !item.completed }, return_to: "tracker" }, form: { data: { turbo_frame: "project-tracker" } }, class: "mt-0.5 shrink-0", aria: { label: item.completed? ? "Mark #{item.name} incomplete" : "Mark #{item.name} complete" } do %>
-                        <span class="grid size-8 place-items-center rounded-lg border-2 <%= item.completed? ? "border-emerald-600 bg-emerald-600 text-white" : "border-stone-300 bg-white" %> text-base font-black"><%= "✓" if item.completed? %></span>
-                      <% end %>
-                    <% else %>
+            <% if milestone.milestone_items.any? %>
+              <section class="mt-9" aria-labelledby="milestone-<%= milestone.id %>-deliverables">
+                <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
+                  <div><p class="text-sm font-black uppercase tracking-[0.12em] text-slate-500">Deliverables</p><h4 id="milestone-<%= milestone.id %>-deliverables" class="mt-1 text-xl font-black text-slate-900">What this milestone includes</h4></div>
+                  <p class="rounded-full bg-slate-200 px-3 py-1.5 text-xs font-black text-slate-600"><%= milestone.milestone_items.count(&:completed?) %> of <%= milestone.milestone_items.size %> done</p>
+                </div>
+                <ul class="mt-5 grid gap-4">
+                  <% milestone.milestone_items.each do |item| %>
+                    <li class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 rounded-2xl border p-5 sm:p-6 <%= item.completed? ? "border-emerald-200 bg-emerald-50 text-emerald-950" : "border-slate-200 bg-white text-slate-800" %>">
                       <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border-2 <%= item.completed? ? "border-emerald-600 bg-emerald-600 text-white" : "border-stone-300 bg-white" %> text-base font-black"><%= "✓" if item.completed? %></span>
-                    <% end %>
-
-                    <div class="min-w-0">
-                      <p class="text-base font-bold leading-6"><%= item.name %></p>
-                      <%= render "projects/activity_attribution", project: @project, trackable: item %>
-                    </div>
-
-                    <% if item.completed? %>
-                      <span class="col-start-2 w-fit rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-black uppercase tracking-wider text-white sm:col-start-auto">Done</span>
-                    <% end %>
-                  </li>
-                <% end %>
-              </ul>
-            </section>
-          <% end %>
-
-          <% if milestone.screenshots.attached? %><div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2"><% milestone.screenshots.each do |media| %><%= image_tag media, class: "aspect-video w-full rounded-xl object-cover", alt: "#{milestone.name} update" %><% end %></div><% end %>
-          <% if milestone.video_url.present? %><%= link_to "Watch #{tracker_noun} demo or walkthrough ↗", milestone.video_url, target: "_blank", rel: "noopener noreferrer", class: "mt-6 inline-flex rounded-full bg-blue-700 px-5 py-3 text-sm font-black text-white" %><% end %>
-
-          <% if @project.comments_enabled? && !public_read_only %>
-            <section id="milestone-comments-<%= milestone.id %>" class="mt-8 border-t border-slate-200 pt-7" aria-labelledby="milestone-comments-heading-<%= milestone.id %>">
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <div><p class="text-sm font-black uppercase tracking-[0.12em] text-slate-500">Conversation</p><h4 id="milestone-comments-heading-<%= milestone.id %>" class="mt-1 text-xl font-black"><%= tracker_noun_title %> comments</h4></div>
-                <span class="tracker-detail-count rounded-full bg-slate-200 px-3 py-1.5 text-xs font-black text-slate-600"><%= pluralize(milestone.milestone_comments.size, "comment") %></span>
-              </div>
-
-              <% if milestone.milestone_comments.any? %>
-                <div class="mt-4 grid gap-3">
-                  <% milestone.milestone_comments.each do |comment| %>
-                    <article class="rounded-2xl border border-slate-200 bg-white p-4" data-testid="milestone-comment">
-                      <div class="flex items-start justify-between gap-3">
-                        <div><p class="text-sm font-black text-slate-900"><%= comment.user.display_name %><% if comment.user == @project.creator %><span class="ml-2 rounded-full bg-orange-100 px-2 py-1 text-[0.65rem] uppercase tracking-wider text-orange-800">Creator</span><% end %></p><p class="mt-1 text-xs font-medium text-slate-500"><%= time_ago_in_words(comment.created_at) %> ago<%= " · edited" if comment.updated_at > comment.created_at + 1.second %></p></div>
-                        <% if comment.user == current_user || current_user == @project.creator %>
-                          <%= button_to "Delete", project_milestone_milestone_comment_path(@project, milestone, comment), method: :delete, data: { turbo_confirm: "Delete this comment?" }, class: "text-xs font-bold text-red-600 hover:underline", aria: { label: "Delete comment by #{comment.user.display_name}" } %>
-                        <% end %>
-                      </div>
-                      <div class="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700"><%= comment.body %></div>
-                      <% if comment.user == current_user && @project.view_and_comment? %>
-                        <details class="mt-3">
-                          <summary class="cursor-pointer list-none text-xs font-bold text-slate-500 hover:text-orange-700">Edit comment</summary>
-                          <%= form_with model: [@project, milestone, comment], class: "mt-2 grid gap-2" do |form| %>
-                            <%= form.text_area :body, required: true, maxlength: 2000, rows: 3, class: "w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" %>
-                            <%= form.submit "Save comment", class: "w-fit cursor-pointer rounded-full bg-slate-950 px-4 py-2 text-xs font-bold text-white" %>
-                          <% end %>
-                        </details>
-                      <% end %>
-                    </article>
+                      <div class="min-w-0"><p class="text-base font-bold leading-6"><%= item.name %></p></div>
+                    </li>
                   <% end %>
-                </div>
-              <% else %>
-                <p class="mt-4 text-sm text-slate-500">No comments yet.</p>
-              <% end %>
+                </ul>
+              </section>
+            <% end %>
 
-              <% if @project.view_and_comment? %>
-                <%= form_with model: [@project, milestone, MilestoneComment.new], class: "mt-4 grid gap-2" do |form| %>
-                  <%= form.label :body, "Add a comment", class: "text-sm font-bold text-slate-700" %>
-                  <%= form.text_area :body, required: true, maxlength: 2000, rows: 3, placeholder: "Ask a question or share feedback…", class: "w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm" %>
-                  <%= form.submit "Post comment", class: "w-fit cursor-pointer rounded-full bg-orange-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-orange-700" %>
-                <% end %>
-              <% else %>
-                <p class="mt-4 rounded-xl bg-slate-100 px-4 py-3 text-sm font-medium text-slate-600">Client commenting is currently turned off.</p>
-              <% end %>
-            </section>
-          <% end %>
-        </div>
+            <% if milestone.screenshots.attached? %><div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2"><% milestone.screenshots.each do |media| %><%= image_tag media, class: "aspect-video w-full rounded-xl object-cover", alt: "#{milestone.name} update" %><% end %></div><% end %>
+            <% if milestone.video_url.present? %><%= link_to "Watch milestone demo or walkthrough ↗", milestone.video_url, target: "_blank", rel: "noopener noreferrer", class: "mt-6 inline-flex rounded-full bg-blue-700 px-5 py-3 text-sm font-black text-white" %><% end %>
+          </div>
 
-        <aside class="border-t border-slate-200 bg-white p-6 lg:border-l lg:border-t-0 sm:p-8">
-          <div class="border-l-4 <%= milestone.completed? ? "border-emerald-500" : "border-orange-500" %> pl-5"><p class="text-sm font-black uppercase tracking-[0.14em] <%= milestone.completed? ? "text-emerald-700" : "text-orange-700" %>"><%= milestone.completed? ? "Completed" : milestone.current? ? "In progress" : "Coming next" %></p><p class="mt-3 text-base font-semibold leading-7 text-slate-700"><% if landing_mode && milestone.completed? %>Completed 1 hour ago<% elsif landing_mode && milestone.current? %><%= tracker_noun_title %> target: 2 hours<% elsif landing_mode %>Begins after the build is complete.<% elsif milestone.completed? && milestone.completed_at? %>Completed on <%= milestone.completed_at.to_date.to_fs(:long) %><% elsif milestone.due_date? %><%= tracker_noun_title %> target: <%= milestone.due_date.to_fs(:long) %><% else %><%= tracker_noun_title %> timing will be updated here.<% end %></p></div>
-        </aside>
+          <aside class="border-t border-slate-200 bg-white p-6 lg:border-l lg:border-t-0 sm:p-8">
+            <div class="border-l-4 <%= milestone.completed? ? "border-emerald-500" : "border-orange-500" %> pl-5"><p class="text-sm font-black uppercase tracking-[0.14em] <%= milestone.completed? ? "text-emerald-700" : "text-orange-700" %>"><%= milestone.completed? ? "Completed" : milestone.current? ? "In progress" : "Coming next" %></p><p class="mt-3 text-base font-semibold leading-7 text-slate-700"><% if milestone.completed? && milestone.completed_at? %>Completed on <%= milestone.completed_at.to_date.to_fs(:long) %><% elsif milestone.due_date? %>Milestone target: <%= milestone.due_date.to_fs(:long) %><% else %>Milestone timing will be updated here.<% end %></p></div>
+          </aside>
         </article>
       <% end %>
-      </div>
     </div>
   </section>
 <% else %>
-  <div class="internal-empty <%= top_margin %> border-2 border-dashed border-stone-950 bg-white px-6 py-16 text-center text-stone-600"><%= landing_mode ? "Build steps" : "Milestones" %> will appear here when the project begins.</div>
+  <div class="internal-empty <%= top_margin %> border-2 border-dashed border-stone-950 bg-white px-6 py-16 text-center text-stone-600">Milestones will appear here when the project begins.</div>
 <% end %>

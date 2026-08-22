@@ -88,6 +88,23 @@ class MilestoneImplementationPromptsControllerTest < ActionDispatch::Integration
     assert_select "a[href='#{project_milestone_implementation_prompt_path(project, milestone, generation_id: generation.id)}']", text: "Review implementation prompt"
   end
 
+  test "a non-creator cannot view another user's generated implementation prompt" do
+    project = projects(:public_website)
+    milestone = milestones(:authentication)
+    generation = project.ai_generations.create!(
+      user: users(:one), feature: :milestone_implementation_prompt, status: :succeeded,
+      generated_at: Time.current, completed_at: Time.current,
+      request_payload: { milestone_id: milestone.id }, result_payload: { prompt: "Saved prompt" }
+    )
+    sign_in users(:two)
+
+    # There is no more sharing/collaboration — a non-creator can't even find the
+    # project by id, so this now 404s instead of redirecting to a restricted view.
+    get project_milestone_implementation_prompt_url(project, milestone, generation_id: generation.id)
+
+    assert_response :not_found
+  end
+
   private
 
   def roadmap_snapshot(project)

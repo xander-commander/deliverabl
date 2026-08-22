@@ -5,7 +5,6 @@ class ProjectPlanGenerationsController < ApplicationController
   def create
     @project = current_user.projects.new(project_params)
     unless @project.save
-      @project_kind_selected = true
       @ai_mode = true
       @requirements = params[:requirements]
       render "projects/new", status: :unprocessable_content
@@ -27,10 +26,8 @@ class ProjectPlanGenerationsController < ApplicationController
 
   def project_params
     params.require(:project).permit(
-      :name, :client_name, :source_type, :gig_platform, :role_type, :other_role,
-      :deadline, :project_kind, :client_access, :resource_url, :demo_url,
-      :description, :company_name, :participant_limit, :enrollment_deadline,
-      :project_details_mode, :opportunity_poster
+      :name, :client_name, :role_type, :other_role,
+      :deadline, :resource_url, :demo_url, :description
     )
   end
 end

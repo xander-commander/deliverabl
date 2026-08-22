@@ -28,7 +28,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
   test "roadmap generation is queued once and remains visible through navigation reload and completion" do
     sign_in users(:one)
-    project = users(:one).projects.create!(name: "Background roadmap", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Background roadmap")
     client = CapturingClient.new({
       "project_title" => "Background roadmap",
       "milestones" => [ { "name" => "Foundation", "items" => [ { "name" => "Create the foundation", "source_item_ids" => [] } ] } ]
@@ -121,7 +121,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
       assert_no_difference("Milestone.count") do
         with_ai_client(client) do
           post project_plan_generations_url, params: {
-            project: { name: "Mobile Project", project_kind: "personal_project", role_type: "developer" },
+            project: { name: "Mobile Project", role_type: "developer" },
             requirements: "Build and validate a mobile prototype"
           }
           assert_enqueued_with(job: GenerateProjectPlanJob)
@@ -161,7 +161,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
     assert_no_difference("Project.count") do
       post project_plan_generations_url, params: {
-        project: { name: "Blocked generated project", project_kind: "personal_project", role_type: "developer" },
+        project: { name: "Blocked generated project", role_type: "developer" },
         requirements: "Build a product"
       }
     end
@@ -182,7 +182,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
     with_ai_client(client) do
       post project_plan_generations_url, params: {
-        project: { name: "Ordered Project", project_kind: "personal_project", role_type: "developer" },
+        project: { name: "Ordered Project", role_type: "developer" },
         requirements: "Build and launch a SaaS"
       }
       perform_enqueued_jobs
@@ -236,7 +236,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
   test "creator can upload project requirements and generate a plan from the PDF" do
     sign_in users(:one)
-    project = users(:one).projects.create!(name: "Document-backed plan", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Document-backed plan")
     upload = fixture_file_upload("project-requirements.pdf", "application/pdf", binary: true)
 
     assert_difference("project.resources.count", 1) do
@@ -269,7 +269,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
   test "creator can combine PDF and CSV documents in one project plan" do
     sign_in users(:one)
-    project = users(:one).projects.create!(name: "Combined requirements", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Combined requirements")
     project.resources.attach(
       io: StringIO.new("placeholder"), filename: "brief.pdf", content_type: "application/pdf"
     )
@@ -304,7 +304,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
   test "creator can use an uploaded image as an initial project planning source" do
     sign_in users(:one)
-    project = users(:one).projects.create!(name: "Image-backed plan", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Image-backed plan")
     upload = Rack::Test::UploadedFile.new(Rails.root.join("public/icon.png"), "image/png")
 
     assert_difference("project.resources.count", 1) do
@@ -403,8 +403,8 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
   test "project plan cannot use a document belonging to another project" do
     sign_in users(:one)
-    project = users(:one).projects.create!(name: "Local plan", project_kind: :personal_project)
-    other_project = users(:one).projects.create!(name: "Other plan", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Local plan")
+    other_project = users(:one).projects.create!(name: "Other plan")
     other_project.resources.attach(
       io: File.open(Rails.root.join("test/fixtures/files/project-requirements.pdf")),
       filename: "private-requirements.pdf",
@@ -439,7 +439,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
   test "reviewed project plan is applied transactionally as normal records" do
     sign_in users(:one)
-    project = users(:one).projects.create!(name: "Draft plan", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Draft plan")
 
     assert_difference("Milestone.count", 2) do
       assert_difference("MilestoneItem.count", 2) do
@@ -464,7 +464,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
   test "applying the latest roadmap does not resurface an older failed generation" do
     sign_in users(:one)
-    project = users(:one).projects.create!(name: "Applied after retry", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Applied after retry")
     project.ai_generations.create!(
       user: users(:one), feature: :project_plan, status: :failed,
       generated_at: 2.minutes.ago, completed_at: 2.minutes.ago,
@@ -501,7 +501,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
   test "applying the same sourced roadmap repeatedly is idempotent and refresh-stable" do
     sign_in users(:one)
-    project = users(:one).projects.create!(name: "Launch my SaaS", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Launch my SaaS")
     source = [ {
       document_id: 44, filename: "signalnest_jira_import.csv", row_number: 2,
       source_item: "Email/password authentication", imported_status: "Done", completed: true,
@@ -536,10 +536,6 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "[data-testid='deliverable-source']", count: 0
       assert_select "body", text: /1\/1 done/
-      get client_project_url(project.share_token)
-      assert_response :success
-      assert_select "[role='progressbar'][aria-valuenow='100']"
-      assert_select "body", text: /Email\/password authentication.*Done/m
       assert_select "body", text: /row 2/, count: 0
     end
   end
@@ -597,7 +593,7 @@ class AiPlanningControllerTest < ActionDispatch::IntegrationTest
 
   test "fresh sourced proposal review hides provenance and redundant new item badges" do
     sign_in users(:one)
-    project = users(:one).projects.create!(name: "Generated requirements review", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Generated requirements review")
     project.resources.attach(io: StringIO.new("pdf"), filename: "generated-requirements.pdf", content_type: "application/pdf")
     requirements = project.resources.attachments.last
     requirements.blob.update!(metadata: requirements.blob.metadata.merge(

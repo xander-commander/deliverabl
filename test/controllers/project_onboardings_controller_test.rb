@@ -9,13 +9,13 @@ class ProjectOnboardingsControllerTest < ActionDispatch::IntegrationTest
 
   setup do
     @user = users(:one)
-    @project = @user.projects.create!(name: "Guided setup", project_kind: :personal_project)
+    @project = @user.projects.create!(name: "Guided setup")
     sign_in @user
   end
 
   test "new project enters optional requirements setup without creating another project" do
     assert_difference("Project.count", 1) do
-      post projects_url, params: { project: { name: "Fresh onboarding", project_kind: "personal_project", role_type: "developer" } }
+      post projects_url, params: { project: { name: "Fresh onboarding", role_type: "developer" } }
     end
     project = @user.projects.find_by!(name: "Fresh onboarding")
 

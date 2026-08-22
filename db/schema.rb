@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_22_025717) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_22_083310) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -252,17 +252,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_025717) do
     t.text "work_needed", null: false
   end
 
-  create_table "milestone_comments", force: :cascade do |t|
-    t.text "body", null: false
-    t.datetime "created_at", null: false
-    t.bigint "milestone_id", null: false
-    t.datetime "updated_at", null: false
-    t.bigint "user_id", null: false
-    t.index ["milestone_id", "created_at"], name: "index_milestone_comments_on_milestone_id_and_created_at"
-    t.index ["milestone_id"], name: "index_milestone_comments_on_milestone_id"
-    t.index ["user_id"], name: "index_milestone_comments_on_user_id"
-  end
-
   create_table "milestone_items", force: :cascade do |t|
     t.boolean "completed", default: false, null: false
     t.datetime "created_at", null: false
@@ -321,33 +310,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_025717) do
     t.index ["user_id"], name: "index_project_activities_on_user_id"
   end
 
-  create_table "project_applications", force: :cascade do |t|
-    t.datetime "completed_at"
-    t.datetime "created_at", null: false
-    t.bigint "opportunity_id", null: false
-    t.bigint "participant_project_id", null: false
-    t.integer "status", default: 0, null: false
-    t.datetime "updated_at", null: false
-    t.bigint "user_id", null: false
-    t.index ["opportunity_id", "user_id"], name: "index_project_applications_on_opportunity_id_and_user_id", unique: true
-    t.index ["opportunity_id"], name: "index_project_applications_on_opportunity_id"
-    t.index ["participant_project_id"], name: "index_project_applications_on_participant_project_id"
-    t.index ["status"], name: "index_project_applications_on_status"
-    t.index ["user_id"], name: "index_project_applications_on_user_id"
-  end
-
-  create_table "project_memberships", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.string "email", null: false
-    t.bigint "project_id", null: false
-    t.integer "role", default: 0, null: false
-    t.datetime "updated_at", null: false
-    t.bigint "user_id"
-    t.index ["project_id", "email"], name: "index_project_memberships_on_project_id_and_email", unique: true
-    t.index ["project_id"], name: "index_project_memberships_on_project_id"
-    t.index ["user_id"], name: "index_project_memberships_on_user_id"
-  end
-
   create_table "project_notes", force: :cascade do |t|
     t.text "body", null: false
     t.datetime "created_at", null: false
@@ -370,57 +332,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_025717) do
     t.index ["project_id"], name: "index_project_secrets_on_project_id"
   end
 
-  create_table "project_subscriptions", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.string "email", null: false
-    t.bigint "project_id", null: false
-    t.datetime "updated_at", null: false
-    t.index ["project_id", "email"], name: "index_project_subscriptions_on_project_id_and_email", unique: true
-    t.index ["project_id"], name: "index_project_subscriptions_on_project_id"
-  end
-
   create_table "projects", force: :cascade do |t|
     t.boolean "autonomous_build_enabled", default: false, null: false
-    t.integer "client_access", default: 0, null: false
-    t.string "client_email"
-    t.datetime "client_last_viewed_at"
     t.string "client_name", null: false
-    t.string "company_name"
     t.jsonb "comparable_products", default: [], null: false
     t.datetime "created_at", null: false
     t.bigint "creator_id", null: false
     t.date "deadline"
     t.string "demo_url", limit: 2048
     t.text "description"
-    t.date "enrollment_deadline"
     t.boolean "featured_on_hire", default: false, null: false
-    t.string "gig_platform"
-    t.datetime "last_shared_at"
     t.string "name", null: false
-    t.integer "opportunity_poster", default: 0, null: false
     t.string "other_role"
-    t.integer "participant_limit"
-    t.integer "project_details_mode", default: 0, null: false
-    t.integer "project_kind", default: 0, null: false
     t.string "resource_url", limit: 2048
     t.integer "role_type", default: 0, null: false
-    t.string "share_token", null: false
     t.boolean "show_on_portfolio", default: false, null: false
     t.string "slug", null: false
-    t.bigint "source_opportunity_id"
-    t.integer "source_type", default: 0, null: false
     t.datetime "updated_at", null: false
     t.integer "visibility", default: 1, null: false
-    t.index "lower((client_email)::text)", name: "index_projects_on_lower_client_email"
-    t.index ["client_access"], name: "index_projects_on_client_access"
     t.index ["creator_id", "show_on_portfolio"], name: "index_projects_on_creator_id_and_show_on_portfolio"
     t.index ["creator_id", "slug"], name: "index_projects_on_creator_id_and_slug", unique: true
     t.index ["creator_id"], name: "index_projects_on_creator_id"
     t.index ["featured_on_hire"], name: "index_projects_on_featured_on_hire"
-    t.index ["opportunity_poster"], name: "index_projects_on_opportunity_poster"
-    t.index ["project_kind"], name: "index_projects_on_project_kind"
-    t.index ["share_token"], name: "index_projects_on_share_token", unique: true
-    t.index ["source_opportunity_id"], name: "index_projects_on_source_opportunity_id"
   end
 
   create_table "qa_reports", force: :cascade do |t|
@@ -525,8 +458,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_025717) do
   add_foreign_key "github_installations", "users"
   add_foreign_key "github_repositories", "github_installations"
   add_foreign_key "github_repositories", "projects"
-  add_foreign_key "milestone_comments", "milestones"
-  add_foreign_key "milestone_comments", "users"
   add_foreign_key "milestone_items", "milestones"
   add_foreign_key "milestones", "projects"
   add_foreign_key "notifications", "project_activities"
@@ -534,16 +465,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_025717) do
   add_foreign_key "notifications", "users"
   add_foreign_key "project_activities", "projects"
   add_foreign_key "project_activities", "users"
-  add_foreign_key "project_applications", "projects", column: "opportunity_id"
-  add_foreign_key "project_applications", "projects", column: "participant_project_id"
-  add_foreign_key "project_applications", "users"
-  add_foreign_key "project_memberships", "projects"
-  add_foreign_key "project_memberships", "users"
   add_foreign_key "project_notes", "projects"
   add_foreign_key "project_notes", "users"
   add_foreign_key "project_secrets", "projects"
-  add_foreign_key "project_subscriptions", "projects"
-  add_foreign_key "projects", "projects", column: "source_opportunity_id"
   add_foreign_key "projects", "users", column: "creator_id"
   add_foreign_key "qa_reports", "ai_generations", column: "generation_id"
   add_foreign_key "qa_reports", "autonomous_builds"

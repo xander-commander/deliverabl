@@ -17,7 +17,6 @@ class ProjectResourcesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", "icon.png"
     assert_select "button.theme-toggle[data-action='theme#toggle']", count: 1
     assert_select "a[href='#{friendly_project_path(project.creator.username, project.slug)}']", text: "Back to project"
-    assert_select "a[href='#{client_project_path(project.share_token)}']", text: "Back to tracker"
     assert_select "img"
   end
 
@@ -85,29 +84,6 @@ class ProjectResourcesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "textarea[name='content']", text: /Café requirements/
-  end
-
-  test "clients can view generated requirements but cannot edit them" do
-    project = projects(:public_website)
-    project.resources.attach(
-      io: StringIO.new("# Client-visible requirements"),
-      filename: "website-refresh-requirements.md",
-      content_type: "text/markdown"
-    )
-    attachment = project.resources.attachments.last
-    attachment.update!(resource_type: "requirements")
-    sign_in users(:two)
-
-    get project_project_resource_url(project, attachment)
-
-    assert_response :success
-    assert_select "pre", text: /Client-visible requirements/
-    assert_select "textarea[name='content']", count: 0
-
-    patch project_project_resource_url(project, attachment), params: { content: "Changed by client" }
-
-    assert_response :not_found
-    assert_equal "# Client-visible requirements", attachment.reload.download
   end
 
   test "generated requirements cannot be saved blank" do

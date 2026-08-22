@@ -34,10 +34,6 @@ class ProjectTest < ActiveSupport::TestCase
     assert project.private_project?
   end
 
-  test "matching invited client can access a private project" do
-    assert projects(:private_app).client_authorized?(users(:two))
-  end
-
   test "progress is based on completed milestones" do
     assert_equal 50, projects(:public_website).progress_percentage
   end
@@ -51,9 +47,9 @@ class ProjectTest < ActiveSupport::TestCase
   end
 
   test "project names create friendly slugs that are unique per creator" do
-    first = users(:one).projects.create!(name: "Product Launch", project_kind: :personal_project)
-    duplicate = users(:one).projects.new(name: "Product Launch!", project_kind: :personal_project)
-    another_user_project = users(:two).projects.new(name: "Product Launch", project_kind: :personal_project)
+    first = users(:one).projects.create!(name: "Product Launch")
+    duplicate = users(:one).projects.new(name: "Product Launch!")
+    another_user_project = users(:two).projects.new(name: "Product Launch")
 
     assert_equal "product-launch", first.slug
     assert_not duplicate.valid?
@@ -62,7 +58,7 @@ class ProjectTest < ActiveSupport::TestCase
   end
 
   test "project materials allow at most five images and ten PDF or CSV documents" do
-    project = users(:one).projects.build(name: "Material limits", project_kind: :personal_project)
+    project = users(:one).projects.build(name: "Material limits")
     6.times do |index|
       project.resources.attach(io: StringIO.new("image"), filename: "image-#{index}.png", content_type: "image/png")
     end

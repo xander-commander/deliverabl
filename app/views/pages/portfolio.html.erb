@@ -11,7 +11,7 @@
       <div class="mt-12 grid gap-14">
         <% @projects.each do |project| %>
           <% @project = project %>
-          <article id="<%= project.slug %>" class="scroll-mt-6"><div class="flex flex-wrap items-end justify-between gap-4"><div><p class="text-sm font-black uppercase tracking-[0.14em] text-orange-700"><%= project.project_kind_label %></p><h2 class="mt-2 text-3xl font-black"><%= project.name %></h2></div><span class="rounded-full bg-emerald-100 px-4 py-2 text-sm font-black text-emerald-800">Completed</span></div><%= render "projects/tracker", public_read_only: true, top_margin: "mt-6" %></article>
+          <article id="<%= project.slug %>" class="scroll-mt-6"><div class="flex flex-wrap items-end justify-between gap-4"><div><p class="text-sm font-black uppercase tracking-[0.14em] text-orange-700">Project</p><h2 class="mt-2 text-3xl font-black"><%= project.name %></h2></div><span class="rounded-full bg-emerald-100 px-4 py-2 text-sm font-black text-emerald-800">Completed</span></div><%= render "projects/tracker", public_read_only: true, top_margin: "mt-6" %></article>
         <% end %>
       </div>
       <%= render "shared/hire_cta" %>

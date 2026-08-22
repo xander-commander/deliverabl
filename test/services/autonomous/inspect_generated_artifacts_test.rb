@@ -12,7 +12,7 @@ class Autonomous::InspectGeneratedArtifactsTest < ActiveSupport::TestCase
   end
 
   def project_with_requirements(text)
-    project = Project.create!(creator: users(:one), name: "Artifacts test #{SecureRandom.hex(4)}", client_name: "Demo", project_kind: :personal_project)
+    project = Project.create!(creator: users(:one), name: "Artifacts test #{SecureRandom.hex(4)}", client_name: "Demo")
     project.resources.attach(io: StringIO.new(text), filename: "requirements.md", content_type: "text/markdown")
     project.resources.attachments.order(:created_at, :id).last.update!(resource_type: "requirements")
     project

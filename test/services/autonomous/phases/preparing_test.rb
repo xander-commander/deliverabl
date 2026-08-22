@@ -37,7 +37,7 @@ class Autonomous::Phases::PreparingTest < ActiveSupport::TestCase
   end
 
   def project_with_repo
-    project = Project.create!(creator: users(:one), name: "Prep test #{SecureRandom.hex(4)}", client_name: "Demo", project_kind: :personal_project)
+    project = Project.create!(creator: users(:one), name: "Prep test #{SecureRandom.hex(4)}", client_name: "Demo")
     installation = users(:one).github_installations.create!(
       installation_id: SecureRandom.random_number(1_000_000), account_id: 77, account_login: "alex-gh", account_type: "User", repository_selection: "all", permissions: {}
     )
@@ -118,7 +118,7 @@ class Autonomous::Phases::PreparingTest < ActiveSupport::TestCase
   end
 
   test "retries when the project has no GitHub repository yet" do
-    project = Project.create!(creator: users(:one), name: "No repo #{SecureRandom.hex(4)}", client_name: "Demo", project_kind: :personal_project)
+    project = Project.create!(creator: users(:one), name: "No repo #{SecureRandom.hex(4)}", client_name: "Demo")
     build = project.create_autonomous_build!(state: :preparing)
     handler = Autonomous::Phases::Preparing.new(build)
 

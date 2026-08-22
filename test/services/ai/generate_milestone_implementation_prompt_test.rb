@@ -14,8 +14,7 @@ class Ai::GenerateMilestoneImplementationPromptTest < ActiveSupport::TestCase
   test "generates and persists one portable prompt from current project and ordered milestone context" do
     project = users(:one).projects.create!(
       name: "SignalNest",
-      description: "A focused customer-feedback SaaS for product teams.",
-      project_kind: :personal_project
+      description: "A focused customer-feedback SaaS for product teams."
     )
     project.project_notes.create!(user: users(:one), body: "Use Rails, PostgreSQL, Hotwire, Stimulus, and Tailwind. Defer search, billing, and deployment.")
     foundation = project.milestones.create!(name: "Application foundation", position: 1, status: :completed)
@@ -74,7 +73,7 @@ class Ai::GenerateMilestoneImplementationPromptTest < ActiveSupport::TestCase
   end
 
   test "regeneration reads updated project knowledge without changing roadmap" do
-    project = users(:one).projects.create!(name: "Current context", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Current context")
     note = project.project_notes.create!(user: users(:one), body: "Original constraint")
     milestone = project.milestones.create!(name: "Core workflow", position: 1)
     milestone.milestone_items.create!(name: "Complete the workflow", position: 1)

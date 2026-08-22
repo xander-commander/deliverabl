@@ -26,7 +26,6 @@ class MilestonesController < ApplicationController
     if updated
       action = @milestone.completed? ? "completed" : "updated"
       @project.record_activity(current_user, action, "milestone", @milestone.name, trackable: @milestone)
-      @project.source_application&.sync_completion!
       @project.record_activity(current_user, "completed", "project", @project.name) if !was_complete && @project.reload.complete?
       redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "Milestone updated."
     else
@@ -38,7 +37,6 @@ class MilestonesController < ApplicationController
     was_complete = @project.complete?
     @milestone.destroy!
     @project.record_activity(current_user, "removed", "milestone", @milestone.name)
-    @project.source_application&.sync_completion!
     redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "Milestone deleted."
   end
 
@@ -53,7 +51,6 @@ class MilestonesController < ApplicationController
       @project.milestones.destroy_all
       @project.record_activity(current_user, "removed", "milestones", milestone_count.to_s)
     end
-    @project.source_application&.sync_completion!
 
     redirect_to edit_project_path(@project), notice: "All milestones deleted."
   end
@@ -100,7 +97,7 @@ class MilestonesController < ApplicationController
 
   def set_project
     @project = current_user.accessible_projects.find(params[:project_id])
-    unless @project.creator == current_user || @project.collaborator?(current_user)
+    unless @project.creator == current_user
       redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "You have view-only access to this project."
     end
   end

@@ -95,7 +95,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "project plan generation accepts an image without typed requirements" do
-    project = users(:one).projects.create!(name: "Visual project plan", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Visual project plan")
     project.resources.attach(
       io: File.open(Rails.root.join("public/icon.png")), filename: "product-screen.png", content_type: "image/png"
     )
@@ -222,7 +222,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "substantial fresh application allows more than seven milestones and more than seven items as needed" do
-    project = users(:one).projects.create!(name: "Substantial application", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Substantial application")
     milestone_names = [
       "Establish application and workspace foundations",
       "Complete account access and membership workflows",
@@ -270,7 +270,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "qualifying substantial fresh application rejects a roadmap without the dedicated first marketing milestone" do
-    project = users(:one).projects.create!(name: "Public product", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Public product")
     milestones = 7.times.map do |milestone_index|
       item_count = 7 + (milestone_index % 3)
       { "name" => "Application stage #{milestone_index + 1}", "items" => item_count.times.map { |item_index| { "name" => "Application stage #{milestone_index + 1} outcome #{item_index + 1}", "source_item_ids" => [] } } }
@@ -286,7 +286,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "project plan automatically corrects one invalid substantial fresh candidate" do
-    project = users(:one).projects.create!(name: "Repairable project plan", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Repairable project plan")
     payload_for = lambda do |counts, prefix|
       milestones = counts.each_with_index.map do |count, milestone_index|
         items = count.times.map do |item_index|
@@ -325,7 +325,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "qualifying marketing milestone rejects a public site without its ending pricing section" do
-    project = users(:one).projects.create!(name: "Priced public product", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Priced public product")
     marketing = {
       "name" => "Marketing Website",
       "items" => [
@@ -372,7 +372,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "marketing pricing details may span adjacent pricing-section items before the final CTA" do
-    project = users(:one).projects.create!(name: "Split pricing product", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Split pricing product")
     marketing = {
       "name" => "Marketing Website",
       "items" => [
@@ -414,7 +414,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "substantial fresh roadmap validation rejects a plan clustered at the seven-item floor" do
-    project = users(:one).projects.create!(name: "Minimum-shaped application", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Minimum-shaped application")
     milestones = 7.times.map do |milestone_index|
       { "name" => "Stage #{milestone_index + 1}", "items" => 7.times.map { |item_index| { "name" => "Stage #{milestone_index + 1} outcome #{item_index + 1}", "source_item_ids" => [] } } }
     end
@@ -428,7 +428,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "substantial fresh roadmap validation rejects fewer than seven milestones" do
-    project = users(:one).projects.create!(name: "Under-decomposed application", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Under-decomposed application")
     milestones = 6.times.map do |milestone_index|
       { "name" => "Stage #{milestone_index + 1}", "items" => 7.times.map { |item_index| { "name" => "Stage #{milestone_index + 1} outcome #{item_index + 1}", "source_item_ids" => [] } } }
     end
@@ -442,7 +442,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "substantial fresh roadmap validation rejects a shallow milestone" do
-    project = users(:one).projects.create!(name: "Shallow application", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Shallow application")
     milestones = 7.times.map do |milestone_index|
       item_count = milestone_index == 3 ? 6 : 8
       { "name" => "Stage #{milestone_index + 1}", "items" => item_count.times.map { |item_index| { "name" => "Stage #{milestone_index + 1} outcome #{item_index + 1}", "source_item_ids" => [] } } }
@@ -458,7 +458,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "substantial fresh roadmap validation rejects filler and duplicate work" do
-    project = users(:one).projects.create!(name: "Padded application", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Padded application")
     milestones = 7.times.map do |milestone_index|
       { "name" => "Stage #{milestone_index + 1}", "items" => 8.times.map { |item_index| { "name" => "Stage #{milestone_index + 1} outcome #{item_index + 1}", "source_item_ids" => [] } } }
     end
@@ -473,7 +473,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "substantial fresh roadmap validation rejects common invented scope without evidence" do
-    project = users(:one).projects.create!(name: "Unsupported application", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Unsupported application")
     milestones = 7.times.map do |milestone_index|
       { "name" => "Stage #{milestone_index + 1}", "items" => 10.times.map { |item_index| { "name" => "Stage #{milestone_index + 1} outcome #{item_index + 1}", "source_item_ids" => [] } } }
     end
@@ -488,7 +488,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "a compact syllabus-planning idea preserves a full workflow-oriented build sequence" do
-    project = users(:one).projects.create!(name: "Semester planner", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Semester planner")
     stages = {
       "Accept and understand course materials" => [
         "Accept a syllabus for planning", "Preserve the original course source", "Extract readable syllabus content",
@@ -537,7 +537,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "a genuinely small project remains small without application-level count enforcement" do
-    project = users(:one).projects.create!(name: "Small project", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Small project")
     client = CapturingClient.new({
       "project_title" => nil,
       "milestones" => [
@@ -648,7 +648,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "milestone proposal audits and synthesizes the roadmap in one model call" do
-    project = users(:one).projects.create!(name: "Single-call roadmap", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Single-call roadmap")
     project.resources.attach(
       io: StringIO.new(<<~CSV), filename: "work.csv", content_type: "text/csv"
         Summary,Status
@@ -705,7 +705,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "milestone proposal rejects an under-depth substantial fresh roadmap after normalization" do
-    project = users(:one).projects.create!(name: "Substantial proposal", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Substantial proposal")
     note = project.project_notes.create!(user: users(:one), body: "Build a substantial internal-only team application with complete launch criteria.")
     work_items = 42.times.map do |index|
       { "id" => index + 1, "name" => "Meaningful product outcome #{index + 1}", "state" => "planned", "priority" => "normal", "source_evidence_ids" => [ 1 ] }
@@ -739,7 +739,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "milestone proposal automatically corrects one invalid substantial fresh candidate" do
-    project = users(:one).projects.create!(name: "Repairable proposal", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Repairable proposal")
     note = project.project_notes.create!(user: users(:one), body: "Build a substantial internal-only team application with complete launch criteria.")
     payload_for = lambda do |counts, prefix|
       next_id = 0
@@ -792,7 +792,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "multisource proposal unifies PDF CSV note and image evidence before roadmap synthesis" do
-    project = users(:one).projects.create!(name: "SignalNest unified", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "SignalNest unified")
     note = project.project_notes.create!(user: users(:one), body: "Dark mode later, not important for MVP")
     project.resources.attach(io: StringIO.new("pdf"), filename: "requirements.pdf", content_type: "application/pdf")
     pdf = project.resources.attachments.last
@@ -867,7 +867,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "structured parent rows provide context without becoming duplicate deliverables" do
-    project = users(:one).projects.create!(name: "Existing roadmap reconciliation", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Existing roadmap reconciliation")
     project.resources.attach(
       io: StringIO.new(<<~CSV), filename: "existing-work.csv", content_type: "text/csv"
         Title,Key,Type,Status,Priority,Labels,Parent Key,Parent Title,Description
@@ -911,7 +911,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "realistic mixed structured evidence fits the milestone proposal context budget" do
-    project = users(:one).projects.create!(name: "Mixed source planning", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Mixed source planning")
     note = project.project_notes.create!(user: users(:one), body: "Keep the existing roadmap and incorporate current work state.")
     rows = 45.times.map do |index|
       "Work item #{index},WORK-#{index},To Do,High,#{'Useful structured description. ' * 8}"
@@ -938,7 +938,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "image-only milestone proposal treats unsupported visible elements as context" do
-    project = users(:one).projects.create!(name: "Visual brief", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Visual brief")
     project.resources.attach(
       io: File.open(Rails.root.join("public/icon.png")), filename: "dashboard-reference.png", content_type: "image/png"
     )
@@ -968,7 +968,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "forbidden catch-all milestones are removed without source-order regrouping" do
-    project = users(:one).projects.create!(name: "Structured placement", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Structured placement")
     project.resources.attach(
       io: StringIO.new("Summary,Status\nEmail/password authentication,Done\nPassword reset,Done\nWorkspace invitations,In Review"),
       filename: "work.csv", content_type: "text/csv"
@@ -1004,7 +1004,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "unplaced structured work remains unclassified when no outcome groups exist" do
-    project = users(:one).projects.create!(name: "No placement candidates", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "No placement candidates")
     project.resources.attach(
       io: StringIO.new("Summary,Status\nUnassigned import row,To Do"),
       filename: "work.csv", content_type: "text/csv"
@@ -1030,7 +1030,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "one unfinished structured identity keeps its canonical title despite broader supporting requirements" do
-    project = users(:one).projects.create!(name: "Canonical structured title", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Canonical structured title")
     project.resources.attach(
       io: StringIO.new("Summary,Status\nBuild subscription checkout,In Progress"),
       filename: "work.csv", content_type: "text/csv"
@@ -1094,7 +1094,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "unknown evidence ids are replaced only by a strong real source match" do
-    project = users(:one).projects.create!(name: "Evidence repair", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Evidence repair")
     project.resources.attach(
       io: StringIO.new("Summary,Status\nBuild authentication,Done"),
       filename: "work.csv", content_type: "text/csv"
@@ -1121,7 +1121,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "Markdown requirement lists keep active and deferred capabilities in separate evidence" do
-    project = users(:one).projects.create!(name: "Atomic requirements", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Atomic requirements")
     project.resources.attach(
       io: StringIO.new("## Required for completion\n- Workspace onboarding\n- Invite teammates\n\n## Deferred / later\n- Dark mode\n- Bulk actions\n"),
       filename: "requirements.md", content_type: "text/markdown"
@@ -1158,7 +1158,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "distinct completed CSV rows stay separate when the model combines them" do
-    project = users(:one).projects.create!(name: "Distinct completed work", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Distinct completed work")
     project.resources.attach(io: StringIO.new("pdf"), filename: "requirements.pdf", content_type: "application/pdf")
     pdf = project.resources.attachments.last
     pdf.blob.update!(metadata: pdf.blob.metadata.merge(
@@ -1200,7 +1200,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "unfinished and deferred note decisions do not inherit completion from related Done CSV work" do
-    project = users(:one).projects.create!(name: "Completion boundaries", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Completion boundaries")
     note = project.project_notes.create!(
       user: users(:one),
       body: "Bulk tagging later, not important for MVP.\n\nTest password reset flow before launch."
@@ -1245,7 +1245,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "duplicate unified work sharing one structured identity becomes one deliverable" do
-    project = users(:one).projects.create!(name: "Duplicate model work", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Duplicate model work")
     project.resources.attach(
       io: StringIO.new("Summary,Status\nAdd search and filters,In Progress"),
       filename: "work.csv", content_type: "text/csv"
@@ -1279,7 +1279,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "one unified item containing Done and unfinished CSV rows preserves each row state" do
-    project = users(:one).projects.create!(name: "Mixed structured state", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Mixed structured state")
     project.resources.attach(
       io: StringIO.new("Summary,Status\nAdd internal comments,Done\nAdd mentions,In Progress"),
       filename: "work.csv", content_type: "text/csv"
@@ -1312,7 +1312,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "requirements documents become discrete evidence sections" do
-    project = users(:one).projects.create!(name: "Requirement sections", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Requirement sections")
     project.resources.attach(io: StringIO.new("pdf"), filename: "requirements.pdf", content_type: "application/pdf")
     pdf = project.resources.attachments.last
     pdf.blob.update!(metadata: pdf.blob.metadata.merge(
@@ -1382,7 +1382,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
       }
     end
 
-    requirements_project = users(:one).projects.create!(name: "Equivalent requirements path", project_kind: :personal_project)
+    requirements_project = users(:one).projects.create!(name: "Equivalent requirements path")
     requirements_project.resources.attach(io: StringIO.new("cached"), filename: "generated-requirements.md", content_type: "text/markdown")
     requirements = requirements_project.resources.attachments.last
     requirements.update!(resource_type: "requirements")
@@ -1395,7 +1395,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
       project: requirements_project, user: users(:one), notes: [], documents: [ requirements ], client: requirements_client
     ).call
 
-    raw_project = users(:one).projects.create!(name: "Equivalent mixed raw path", project_kind: :personal_project)
+    raw_project = users(:one).projects.create!(name: "Equivalent mixed raw path")
     overview = raw_project.project_notes.create!(
       user: users(:one), body: "Teams must collect customer feedback, organize themes, manage workspace access and Stripe billing using Rails, PostgreSQL, Hotwire, Tailwind, and Render"
     )
@@ -1425,7 +1425,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "explicit requirements and deferrals in an ordinary document receive normalized coverage" do
-    project = users(:one).projects.create!(name: "Source-neutral coverage", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Source-neutral coverage")
     project.resources.attach(io: StringIO.new("cached"), filename: "project-notes.pdf", content_type: "application/pdf")
     document = project.resources.attachments.last
     document.blob.update!(metadata: document.blob.metadata.merge(
@@ -1473,7 +1473,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "large requirements documents use bounded deterministic evidence groups" do
-    project = users(:one).projects.create!(name: "Bounded requirement evidence", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Bounded requirement evidence")
     project.resources.attach(io: StringIO.new("pdf"), filename: "requirements.pdf", content_type: "application/pdf")
     pdf = project.resources.attachments.last
     requirements = 48.times.map { |index| "Requirement #{index + 1} must produce a distinct observable outcome." }.join("\n\n")
@@ -1584,7 +1584,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "material new scope adds only the necessary delta and preserves completed work" do
-    project = users(:one).projects.create!(name: "Mature roadmap", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Mature roadmap")
     access = project.milestones.create!(name: "Customers access the product", position: 1, status: :completed, completed_at: 1.day.ago)
     completed = access.milestone_items.create!(name: "Email and password access", position: 1, completed: true)
     core = project.milestones.create!(name: "Customers complete the core workflow", position: 2, status: :current)
@@ -1619,7 +1619,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "one source section may support several necessary independently completable outcomes" do
-    project = users(:one).projects.create!(name: "Syllabus planner decomposition", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Syllabus planner decomposition")
     note = project.project_notes.create!(user: users(:one), body: "Professors upload a syllabus and get a plan for every class meeting.")
     works = [
       "Interpret the syllabus topics, readings, assignments, and exams",
@@ -1676,7 +1676,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "additional milestone needs existing project context before contacting OpenAI" do
-    project = users(:one).projects.create!(name: "Empty project", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Empty project")
     client = FakeClient.new({}, 0)
 
     assert_raises(Ai::Error) do
@@ -1784,7 +1784,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "CSV completion and provenance survive generation and repeated application without renaming or duplication" do
-    project = users(:one).projects.create!(name: "Launch my SaaS", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Launch my SaaS")
     project.resources.attach(
       io: StringIO.new("Summary,Status,Description\nBuild email and password authentication,Done,Secure sign in\nAdd password reset flow,Completed,Reset access\nAdd workspace invitations,In Review,Invite teammates"),
       filename: "signalnest.csv",
@@ -1830,7 +1830,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "distinct stable CSV identities never semantic merge and review counts equal applied counts" do
-    project = users(:one).projects.create!(name: "SignalNest integrity", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "SignalNest integrity")
     risky_pairs = [
       [ "Email/password authentication", "Password reset" ],
       [ "Workspace invitations", "Rename workspace" ],
@@ -1872,7 +1872,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "semantic reconciliation chooses the best existing deliverable instead of the first acceptable one" do
-    project = users(:one).projects.create!(name: "Best reconciliation target", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Best reconciliation target")
     milestone = project.milestones.create!(name: "Feedback management", position: 1, status: :current)
     search = milestone.milestone_items.create!(name: "Search and filter feedback by status and tag", position: 1)
     tags = milestone.milestone_items.create!(name: "Create and apply multiple tags to feedback entries", position: 2)
@@ -1896,7 +1896,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "semantic reconciliation requires distinctive work terms and avoids generic false merges" do
-    project = users(:one).projects.create!(name: "Distinct semantic work", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Distinct semantic work")
     milestone = project.milestones.create!(name: "Product work", position: 1, status: :current)
     comments = milestone.milestone_items.create!(name: "Add internal comments to feedback", position: 1)
     mentions = milestone.milestone_items.create!(name: "Support mentions in comments and notifications", position: 2)
@@ -1927,7 +1927,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "semantic reconciliation never merges different outcomes that share generic language" do
-    project = users(:one).projects.create!(name: "Outcome-safe reconciliation", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Outcome-safe reconciliation")
     milestone = project.milestones.create!(name: "Established product scope", position: 1, status: :current)
     workspace = milestone.milestone_items.create!(name: "Enable workspace creation for each organization or team following authentication", position: 1)
     tags = milestone.milestone_items.create!(name: "Organize feedback with tags", position: 2)
@@ -1956,7 +1956,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "unsupported screenshot controls remain visual context and produce zero roadmap changes" do
-    project = users(:one).projects.create!(name: "Screenshot scope boundary", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Screenshot scope boundary")
     milestone = project.milestones.create!(name: "Established scope", position: 1, status: :current)
     milestone.milestone_items.create!(name: "Create one workspace after authentication", position: 1)
     image_reference = { source_kind: "image", document_id: 93, filename: "dashboard.png", source_evidence_id: 1, completed: false }
@@ -1979,7 +1979,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "screenshot evidence can clarify supported presentation and merge with an equivalent outcome" do
-    project = users(:one).projects.create!(name: "Visual reconciliation", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Visual reconciliation")
     milestone = project.milestones.create!(name: "Feedback discovery", position: 1, status: :current)
     existing = milestone.milestone_items.create!(name: "Search feedback", position: 1)
     image_reference = {
@@ -2010,7 +2010,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "semantic reconciliation reuses shared source evidence when a structured title is phrased differently" do
-    project = users(:one).projects.create!(name: "Evidence-backed reconciliation", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Evidence-backed reconciliation")
     milestone = project.milestones.create!(name: "Feedback", position: 1, status: :current)
     existing = milestone.milestone_items.create!(
       name: "Allow pasting of longer feedback notes without losing formatting", position: 1,
@@ -2034,7 +2034,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "implementation work cannot semantic merge into validation coverage" do
-    project = users(:one).projects.create!(name: "Validation boundary", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Validation boundary")
     milestone = project.milestones.create!(name: "Launch", position: 1, status: :current)
     milestone.milestone_items.create!(
       name: "Verify critical account workflows with automated launch coverage", position: 1,
@@ -2055,7 +2055,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "apply can relocate a reconciled sourced item to the reviewed existing milestone" do
-    project = users(:one).projects.create!(name: "Structured relocation", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Structured relocation")
     collaboration = project.milestones.create!(name: "Enable team collaboration and notifications", position: 1, status: :current)
     customer = project.milestones.create!(name: "Build useful customer context and profiles", position: 2, status: :upcoming)
     reference = { filename: "work.csv", row_number: 2, source_issue_key: "WORK-2", source_item: "Copy customer email from profile", imported_status: "To Do", completed: false }
@@ -2074,7 +2074,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "a later unsourced semantic merge cannot reopen or rename sourced completed work" do
-    project = users(:one).projects.create!(name: "Preserve sourced truth", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Preserve sourced truth")
     milestone = project.milestones.create!(name: "Feedback", position: 1, status: :current)
     structured = { filename: "work.csv", row_number: 2, source_issue_key: "WORK-2", source_item: "Add tags to feedback", imported_status: "Done", completed: true }
     item = milestone.milestone_items.create!(name: "Add tags to feedback", position: 1, completed: true, source_references: [ structured ])
@@ -2098,7 +2098,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "one model item cannot collapse distinct unfinished structured titles through similar descriptions" do
-    project = users(:one).projects.create!(name: "Distinct unfinished work", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Distinct unfinished work")
     project.resources.attach(
       io: StringIO.new("Summary,Description,Status\nCreate customer profiles,Manage customer profile data,To Do\nMerge duplicate customer profiles,Manage customer profile data,To Do\nSort themes by activity,Manage customer profile data,To Do"),
       filename: "work.csv", content_type: "text/csv"
@@ -2125,7 +2125,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "compatible structured rows targeting one deliverable consolidate before apply" do
-    project = users(:one).projects.create!(name: "Consolidated evidence", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Consolidated evidence")
     milestone = project.milestones.create!(name: "Feedback management", position: 1, status: :current)
     existing = milestone.milestone_items.create!(name: "Search and filter feedback", position: 1)
     references = [
@@ -2154,7 +2154,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "new evidence for an identically named milestone updates it and preserves structured metadata" do
-    project = users(:one).projects.create!(name: "Stable milestone structure", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Stable milestone structure")
     milestone = project.milestones.create!(name: "Pass launch readiness gates", position: 1, status: :current)
     milestone.milestone_items.create!(name: "Monitor production errors", position: 1)
     reference = {
@@ -2186,7 +2186,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "completion and provenance cannot leak across distinct sourced work" do
-    project = users(:one).projects.create!(name: "No completion leak", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "No completion leak")
     proposal = {
       existing_milestone_suggestions: [],
       new_milestones: [ {
@@ -2215,7 +2215,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "a valid but unrelated model source id cannot transfer provenance or completion" do
-    project = users(:one).projects.create!(name: "Validate model provenance", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Validate model provenance")
     project.resources.attach(
       io: StringIO.new("Summary,Status\nBuild email and password authentication,Done"),
       filename: "signalnest.csv",
@@ -2239,7 +2239,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "source validation chooses the unique best CSV row instead of a wrong valid model id" do
-    project = users(:one).projects.create!(name: "Best source match", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Best source match")
     project.resources.attach(
       io: StringIO.new("Summary,Status\nCustomer feedback tags,Done\nCustomer profile tags,To Do\nCancellation does not update UI immediately,To Do"),
       filename: "work.csv",
@@ -2266,7 +2266,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "model grouping cannot combine distinct stable CSV identities" do
-    project = users(:one).projects.create!(name: "Split model grouping", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Split model grouping")
     project.resources.attach(
       io: StringIO.new("Summary,Status\nCustomer email notifications,Done\nInternal team email notifications,To Do"),
       filename: "work.csv",
@@ -2297,7 +2297,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "an applied unchanged PDF is reviewed as preserved and cannot create empty groups" do
-    project = users(:one).projects.create!(name: "Accepted PDF", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Accepted PDF")
     project.resources.attach(io: StringIO.new("cached"), filename: "requirements.pdf", content_type: "application/pdf")
     document = project.resources.attachments.last
     document.blob.update!(metadata: document.blob.metadata.merge(
@@ -2326,7 +2326,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "replacement import uses durable file row identity to update reworded work" do
-    project = users(:one).projects.create!(name: "Replacement import", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Replacement import")
     original = {
       document_id: 31, filename: "replacement.csv", row_number: 2,
       source_item: "Invite workspace members", imported_status: "To Do", completed: false
@@ -2353,7 +2353,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "regenerating a completed milestone keeps existing truth and still adds legitimate new work" do
-    project = users(:one).projects.create!(name: "Stable regeneration", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Stable regeneration")
     reference = { document_id: 91, filename: "work.csv", row_number: 2, source_item: "Authentication", imported_status: "Done", completed: true }
     original = {
       project_title: "Ignored",
@@ -2378,7 +2378,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "an AI milestone proposal starts its first milestone when nothing is current" do
-    project = users(:one).projects.create!(name: "Unstarted plan", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Unstarted plan")
 
     Ai::ApplyMilestoneProposal.new(
       project: project,
@@ -2396,7 +2396,7 @@ class Ai::GenerationTest < ActiveSupport::TestCase
   end
 
   test "invalid structured data records a failed generation" do
-    project = users(:one).projects.create!(name: "Empty new plan", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Empty new plan")
     client = FakeClient.new({ "project_title" => nil, "milestones" => [] }, 0)
 
     assert_raises(Ai::InvalidResponseError) do

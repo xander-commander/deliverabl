@@ -35,7 +35,7 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
 
   test "dedicated upload explicitly marks requirements" do
     sign_in users(:one)
-    project = users(:one).projects.create!(name: "Upload requirements path", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Upload requirements path")
 
     get friendly_project_url(project.creator.username, project.slug)
     assert_select "label[for='requirements_document']", text: "Upload requirements"
@@ -56,7 +56,7 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
 
   test "a generic PDF is not treated as requirements even when its filename says requirements" do
     sign_in users(:one)
-    project = users(:one).projects.create!(name: "No filename guessing", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "No filename guessing")
     project.resources.attach(
       io: File.open(Rails.root.join("test/fixtures/files/project-requirements.pdf")),
       filename: "definitely-requirements.pdf",
@@ -79,7 +79,7 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
 
   test "creator can generate review edit and save requirements before milestone planning" do
     sign_in users(:one)
-    project = users(:one).projects.create!(name: "Idea requirements path", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Idea requirements path")
     client = FakeClient.new(requirements_payload, 0)
 
     get new_project_project_requirements_url(project)
@@ -150,7 +150,7 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
   test "repository-first ordering initializes README when generated requirements are saved" do
     user = users(:one)
     sign_in user
-    project = user.projects.create!(name: "Repository First", project_kind: :personal_project)
+    project = user.projects.create!(name: "Repository First")
     installation = user.github_installations.create!(
       installation_id: 9_001,
       account_id: 9_002,
@@ -196,7 +196,7 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
 
   test "failed requirements generation returns to an enabled recoverable form" do
     sign_in users(:one)
-    project = users(:one).projects.create!(name: "Recoverable requirements generation", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Recoverable requirements generation")
 
     with_ai_client(ErrorClient.new("Generation is temporarily unavailable.")) do
       post project_project_requirements_url(project), params: { answers: answers }
@@ -212,7 +212,7 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
 
   test "fresh SignalNest generation with material unresolved questions routes to decisions" do
     sign_in users(:one)
-    project = users(:one).projects.create!(name: "SignalNest fresh flow", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "SignalNest fresh flow")
     initial = requirements_payload.merge(
       "project_overview" => "SignalNest turns scattered feedback into organized product insight.",
       "open_questions" => [
@@ -249,7 +249,7 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
 
   test "SignalNest decisions update saved requirements while deferred scope reaches milestone planning unresolved" do
     sign_in users(:one)
-    project = users(:one).projects.create!(name: "SignalNest", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "SignalNest")
     initial = requirements_payload.merge(
       "project_overview" => "SignalNest turns feedback into themes.",
       "open_questions" => [ "How should themes work in the project?", "Should mentions send email notifications?" ],
@@ -335,7 +335,7 @@ class ProjectRequirementsControllerTest < ActionDispatch::IntegrationTest
 
   test "decision step can be skipped without resolving open questions" do
     sign_in users(:one)
-    project = users(:one).projects.create!(name: "Skipped decisions", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Skipped decisions")
     payload = requirements_payload.merge("decisions" => [
       { "id" => "auth", "question" => "How should clients authenticate?", "response_type" => "multiple_choice", "choices" => [ "Magic link", "Password" ] }
     ])

@@ -12,7 +12,7 @@ module Coding
       def success? = exit_status.zero?
     end
 
-    def call(*command, env: {}, timeout: DEFAULT_TIMEOUT)
+    def call(*command, env: {}, timeout: DEFAULT_TIMEOUT, redact: [])
       stdout_str = nil
       stderr_str = nil
       exit_status = nil
@@ -28,7 +28,7 @@ module Coding
           end
         rescue Timeout::Error
           kill_process_tree(wait_thr.pid)
-          raise Coding::CommandFailedError, "Command timed out after #{timeout} seconds: #{command.join(' ')}"
+          raise Coding::CommandFailedError, "Command timed out after #{timeout} seconds: #{scrub(command.join(' '), redact)}"
         end
       end
 
@@ -36,6 +36,10 @@ module Coding
     end
 
     private
+
+    def scrub(text, secrets)
+      secrets.compact.reduce(text.to_s) { |scrubbed, secret| scrubbed.gsub(secret, "[REDACTED]") }
+    end
 
     def kill_process_tree(pid)
       Process.kill("TERM", pid)

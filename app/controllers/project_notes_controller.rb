@@ -28,7 +28,7 @@ class ProjectNotesController < ApplicationController
 
   def set_project
     @project = current_user.accessible_projects.find(params[:project_id])
-    return if @project.creator == current_user || @project.collaborator?(current_user)
+    return if @project.creator == current_user
 
     redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "You have view-only access to this project."
   end

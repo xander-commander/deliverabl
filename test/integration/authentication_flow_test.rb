@@ -10,7 +10,7 @@ class AuthenticationFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h2", text: "Log in to deliverabl"
     assert_select "h1", text: /Pick up right where your build left off/
-    assert_select "body", text: /personal or client apps/
+    assert_select "body", text: /Open your apps in progress/
 
     post user_session_url, params: {
       user: {

@@ -2,7 +2,7 @@ require "test_helper"
 
 class BuildEnvironmentTest < ActiveSupport::TestCase
   def build(attributes = {})
-    project = Project.create!(creator: users(:one), name: "Build env test #{SecureRandom.hex(4)}", client_name: "Demo", project_kind: :personal_project)
+    project = Project.create!(creator: users(:one), name: "Build env test #{SecureRandom.hex(4)}", client_name: "Demo")
     project.create_autonomous_build!(state: :preparing).create_build_environment!(
       { provider: :codespace, status: :provisioning, repo_full_name: "alex-gh/demo-app", branch: "main" }.merge(attributes)
     )

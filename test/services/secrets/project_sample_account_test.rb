@@ -33,7 +33,7 @@ class Secrets::ProjectSampleAccountTest < ActiveSupport::TestCase
 
   test "each project gets its own isolated password" do
     project_a = projects(:public_website)
-    project_b = Project.create!(creator: users(:one), name: "Isolated sample #{SecureRandom.hex(4)}", client_name: "Demo", project_kind: :personal_project)
+    project_b = Project.create!(creator: users(:one), name: "Isolated sample #{SecureRandom.hex(4)}", client_name: "Demo")
 
     credentials_a = Secrets::ProjectSampleAccount.fetch_or_create!(project_a)
     credentials_b = Secrets::ProjectSampleAccount.fetch_or_create!(project_b)

@@ -2,7 +2,7 @@ require "application_system_test_case"
 
 class MilestoneItemDisclosureTest < ApplicationSystemTestCase
   test "view details only appears when the milestone item title is truncated" do
-    project = users(:one).projects.create!(name: "Disclosure cue verification", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Disclosure cue verification")
     milestone = project.milestones.create!(name: "Build", status: :current, position: 1)
     short_item = milestone.milestone_items.create!(name: "Create repository", position: 1)
     long_item = milestone.milestone_items.create!(

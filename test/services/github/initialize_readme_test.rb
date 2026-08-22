@@ -19,7 +19,7 @@ class Github::InitializeReadmeTest < ActiveSupport::TestCase
 
   setup do
     @user = users(:one)
-    @project = @user.projects.create!(name: "Repository README", project_kind: :personal_project)
+    @project = @user.projects.create!(name: "Repository README")
     @installation = @user.github_installations.create!(
       installation_id: 8_001,
       account_id: 8_002,

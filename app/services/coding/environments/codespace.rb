@@ -76,21 +76,28 @@ module Coding
         result.stdout
       end
 
-      def run_command(command, timeout: nil)
+      def run_command(command, timeout: nil, redact: [])
         ensure_connected!
         result = @shell.call(
           "gh", "codespace", "ssh", "--codespace", @codespace_name, "--", command,
           env: { "GH_TOKEN" => @github_client.scoped_installation_token(@installation) },
-          timeout: timeout || Coding::ShellExecutor::DEFAULT_TIMEOUT
+          timeout: timeout || Coding::ShellExecutor::DEFAULT_TIMEOUT,
+          redact: redact
         )
-        raise Coding::CommandFailedError, "Command failed (exit #{result.exit_status}): #{result.stderr.presence || command}" unless result.success?
+        unless result.success?
+          raise Coding::CommandFailedError, "Command failed (exit #{result.exit_status}): #{scrub(result.stderr.presence || command, redact)}"
+        end
 
         result
       end
 
+      # The push URL necessarily embeds a live, repo-write GitHub token as plain
+      # text (there is no remote-env-forwarding path over `gh codespace ssh` to
+      # avoid this) — `redact:` keeps that token out of any exception message a
+      # failed push would otherwise raise it in.
       def commit_and_push!(message:, installation_token:, branch:)
         push_url = "https://x-access-token:#{installation_token}@github.com/#{@owner}/#{@repo}.git"
-        run_command(<<~SHELL.squish)
+        run_command(<<~SHELL.squish, redact: [ installation_token ])
           git add -A &&
           (git diff --cached --quiet || git commit -m #{shell_quote(message)}) &&
           git push #{shell_quote(push_url)} HEAD:#{shell_quote(branch)}
@@ -121,6 +128,10 @@ module Coding
 
       def shell_quote(value)
         Shellwords.escape(value.to_s)
+      end
+
+      def scrub(text, secrets)
+        secrets.compact.reduce(text.to_s) { |scrubbed, secret| scrubbed.gsub(secret, "[REDACTED]") }
       end
     end
   end

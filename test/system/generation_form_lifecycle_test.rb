@@ -35,7 +35,7 @@ class GenerationFormLifecycleTest < ApplicationSystemTestCase
   end
 
   test "milestone generation removes its loading overlay when the review navigation completes" do
-    project = users(:one).projects.create!(name: "Loading lifecycle", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Loading lifecycle")
     project.resources.attach(
       io: StringIO.new("Create team accounts and invite collaborators."),
       filename: "signalnest-requirements.md",
@@ -93,7 +93,7 @@ class GenerationFormLifecycleTest < ApplicationSystemTestCase
   end
 
   test "failed milestone generation removes its loading overlay and permits retry" do
-    project = users(:one).projects.create!(name: "Failed loading lifecycle", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Failed loading lifecycle")
     project.resources.attach(
       io: StringIO.new("Create team accounts and invite collaborators."),
       filename: "signalnest-requirements.md",
@@ -117,7 +117,7 @@ class GenerationFormLifecycleTest < ApplicationSystemTestCase
   end
 
   test "failed requirements generation removes its loading overlay and permits retry" do
-    project = users(:one).projects.create!(name: "Requirements retry", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Requirements retry")
     message = "Generation reached its output limit before finishing. Please retry."
     client = CountingFailingClient.new(message)
 
@@ -147,7 +147,7 @@ class GenerationFormLifecycleTest < ApplicationSystemTestCase
   end
 
   test "timed out requirements generation restores the form and permits retry" do
-    project = users(:one).projects.create!(name: "Requirements timeout", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Requirements timeout")
     message = "AI generation timed out. Please try again."
 
     with_ai_client(TimeoutClient.new(message)) do
@@ -168,7 +168,7 @@ class GenerationFormLifecycleTest < ApplicationSystemTestCase
   end
 
   test "requirements build-method questions reveal only the selected level of technical detail" do
-    project = users(:one).projects.create!(name: "Conditional requirements", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Conditional requirements")
     log_in
     visit new_project_project_requirements_path(project)
 

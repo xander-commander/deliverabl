@@ -2,7 +2,7 @@ require "application_system_test_case"
 
 class ProjectResourceDialogTest < ApplicationSystemTestCase
   test "project resource deletion uses an in-app dialog" do
-    project = users(:one).projects.create!(name: "Resource dialog verification", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Resource dialog verification")
     project.resources.attach(io: StringIO.new("Project context"), filename: "project-context.txt", content_type: "text/plain")
     log_in
 

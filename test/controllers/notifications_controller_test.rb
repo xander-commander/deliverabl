@@ -3,8 +3,7 @@ require "test_helper"
 class NotificationsControllerTest < ActionDispatch::IntegrationTest
   setup do
     @project = projects(:public_website)
-    @activity = @project.record_activity(users(:two), "created", "comment", "Authentication")
-    @notification = users(:one).notifications.find_by!(project_activity: @activity)
+    @notification = users(:one).notifications.create!(project: @project, title: "Something happened on Website Refresh")
     sign_in users(:one)
   end
 
@@ -12,7 +11,7 @@ class NotificationsControllerTest < ActionDispatch::IntegrationTest
     get notifications_url
 
     assert_response :success
-    assert_select "article", text: /Steve J.*commented on milestone.*Authentication/m
+    assert_select "article", text: /Something happened on Website Refresh/
     assert_select "a[href='#{friendly_project_path(@project.creator.username, @project.slug)}']", text: /View project tracker/
   end
 
@@ -46,5 +45,4 @@ class NotificationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal expected_actions, listed_actions
     assert_not second_notification.reload.read?
   end
-
 end

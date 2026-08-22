@@ -4,7 +4,6 @@ class ProjectActivity < ApplicationRecord
   belongs_to :trackable, polymorphic: true, optional: true
 
   validates :action, :subject, :occurred_at, presence: true
-  after_create_commit :create_notifications
 
   def sentence
     return "applied generated project plan" if action == "applied" && subject == "AI project plan"
@@ -44,15 +43,6 @@ class ProjectActivity < ApplicationRecord
   end
 
   private
-
-  def create_notifications
-    return if project.personal_project?
-
-    recipients = [ project.creator, *project.project_memberships.includes(:user).filter_map(&:user) ].uniq
-    recipients.reject { |recipient| recipient == user }.each do |recipient|
-      recipient.notifications.create!(project: project, project_activity: self, title: "#{user&.display_name || "Someone"} #{sentence}")
-    end
-  end
 
   def quoted_detail
     detail.present? ? "“#{detail}”" : ""

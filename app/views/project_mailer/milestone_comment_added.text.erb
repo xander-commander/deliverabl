@@ -1,7 +1,0 @@
-New milestone comment
-
-<%= @comment.user.display_name %> commented on <%= @comment.milestone.name %> in <%= @project.name %>:
-
-<%= @comment.body %>
-
-View the project: <%= client_project_url(@project.share_token, anchor: "milestone-comments-#{@comment.milestone_id}") %>

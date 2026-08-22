@@ -10,7 +10,7 @@ class ProjectRequirementsDecisionsTest < ApplicationSystemTestCase
   end
 
   test "actual decision radios preserve resolved deferred and unanswered states" do
-    project = users(:one).projects.create!(name: "Decision radio verification", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Decision radio verification")
     questions = {
       first: "Which review mode should the first workflow use?",
       another: "Which delivery mode should the second workflow use?",
@@ -93,7 +93,7 @@ class ProjectRequirementsDecisionsTest < ApplicationSystemTestCase
   end
 
   test "AI finalization shows loading immediately and prevents duplicate submission" do
-    project = users(:one).projects.create!(name: "Finalization loading verification", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Finalization loading verification")
     question = "Which review mode should the workflow use?"
     initial = requirements_payload(
       first: question,
@@ -131,7 +131,7 @@ class ProjectRequirementsDecisionsTest < ApplicationSystemTestCase
   end
 
   test "a generated suggestion or Something else submits only the intended resolved answer" do
-    project = users(:one).projects.create!(name: "Custom decision verification", project_kind: :personal_project)
+    project = users(:one).projects.create!(name: "Custom decision verification")
     questions = {
       first: "Which review mode should the first workflow use?",
       another: "Which delivery mode should the second workflow use?",

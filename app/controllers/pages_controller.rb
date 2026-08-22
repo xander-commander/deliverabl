@@ -36,7 +36,7 @@ class PagesController < ApplicationController
     end
     @projects = @portfolio_user.projects.where(show_on_portfolio: true)
       .with_attached_resources
-      .includes(:creator, { project_memberships: :user }, { project_activities: :user }, milestones: [ :milestone_items, { screenshots_attachments: :blob } ])
+      .includes(:creator, { project_activities: :user }, milestones: [ :milestone_items, { screenshots_attachments: :blob } ])
       .order(updated_at: :desc)
       .select(&:complete?)
   end
@@ -49,7 +49,6 @@ class PagesController < ApplicationController
       name: "deliverabl.io",
       client_name: "Acme Studio",
       creator: creator,
-      project_kind: :client_project,
       deadline: Date.current,
       updated_at: 12.minutes.ago
     )

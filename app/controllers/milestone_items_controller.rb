@@ -18,7 +18,6 @@ class MilestoneItemsController < ApplicationController
     was_complete = @project.complete?
     if @item.update(item_params)
       @project.record_activity(current_user, @item.completed? ? "completed" : "updated", "item", @item.name, trackable: @item)
-      @project.source_application&.sync_completion!
       redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "Milestone item updated."
     else
       redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: @item.errors.full_messages.to_sentence
@@ -38,7 +37,6 @@ class MilestoneItemsController < ApplicationController
     items.update_all(completed: completed, updated_at: Time.current)
     @milestone.synchronize_status_from_items!
     @project.record_activity(current_user, completed ? "completed" : "reopened", "items", "#{items.count} items")
-    @project.source_application&.sync_completion!
     redirect_to project_location(celebrate: !was_complete && @project.reload.complete?), notice: "All milestone items marked #{completed ? 'complete' : 'incomplete'}."
   end
 
@@ -72,7 +70,7 @@ class MilestoneItemsController < ApplicationController
 
   def set_project_and_milestone
     @project = current_user.accessible_projects.find(params[:project_id])
-    unless @project.creator == current_user || @project.collaborator?(current_user)
+    unless @project.creator == current_user
       redirect_to friendly_project_path(@project.creator.username, @project.slug), alert: "You have view-only access to this project."
       return
     end
@@ -88,10 +86,6 @@ class MilestoneItemsController < ApplicationController
   end
 
   def project_location(celebrate: false)
-    if params[:return_to] == "tracker"
-      return client_project_path(@project.share_token, selected_milestone: @milestone.id)
-    end
-
     friendly_project_path(@project.creator.username, @project.slug, celebrate: ("1" if celebrate), open_milestone: @milestone.id, anchor: "milestone-#{@milestone.id}")
   end
 end

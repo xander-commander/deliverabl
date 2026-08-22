@@ -6,9 +6,6 @@ Rails.application.routes.draw do
   resources :terms_acceptances, only: [ :create ]
   resource :terms_review, only: [ :show ]
   resources :projects do
-    member do
-      post :send_to_client
-    end
     resources :milestones, only: [ :create, :update, :destroy ] do
       collection { delete :destroy_all }
       member do
@@ -22,9 +19,7 @@ Rails.application.routes.draw do
           patch :bulk_update
         end
       end
-      resources :milestone_comments, only: [ :create, :update, :destroy ]
     end
-    resources :project_memberships, only: [ :create, :update, :destroy ]
     resources :project_notes, only: [ :create, :destroy ]
     resource :project_requirements, only: [ :new, :create ] do
       post :upload
@@ -71,10 +66,6 @@ Rails.application.routes.draw do
   post "github/webhook", to: "github_webhooks#create", as: :github_webhook
   get "railway/callback", to: "railway_callbacks#show", as: :railway_oauth_callback
   resources :project_plan_generations, only: :create
-  get "p/:share_token", to: "projects#client_view", as: :client_project
-  post "p/:share_token/join", to: "projects#client_signup", as: :client_project_signup
-  post "p/:share_token/apply", to: "project_applications#create", as: :project_applications
-  post "p/:share_token/subscribe", to: "project_subscriptions#create", as: :client_project_subscriptions
   resources :requests, controller: "feedbacks", only: [ :index, :new, :create ]
   resources :notifications, only: [ :index, :update, :destroy ] do
     collection do

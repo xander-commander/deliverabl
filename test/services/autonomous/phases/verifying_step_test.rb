@@ -14,7 +14,7 @@ class Autonomous::Phases::VerifyingStepTest < ActiveSupport::TestCase
   end
 
   def build_with_repo_and_milestone(command_result: nil)
-    project = Project.create!(creator: users(:one), name: "Verify test #{SecureRandom.hex(4)}", client_name: "Demo", project_kind: :personal_project)
+    project = Project.create!(creator: users(:one), name: "Verify test #{SecureRandom.hex(4)}", client_name: "Demo")
     installation = users(:one).github_installations.create!(
       installation_id: SecureRandom.random_number(1_000_000), account_id: 1, account_login: "alex-gh", account_type: "User", repository_selection: "all", permissions: {}
     )
@@ -33,7 +33,7 @@ class Autonomous::Phases::VerifyingStepTest < ActiveSupport::TestCase
   end
 
   test "retries when there is no current milestone" do
-    project = Project.create!(creator: users(:one), name: "No milestone #{SecureRandom.hex(4)}", client_name: "Demo", project_kind: :personal_project)
+    project = Project.create!(creator: users(:one), name: "No milestone #{SecureRandom.hex(4)}", client_name: "Demo")
     build = project.create_autonomous_build!(state: :verifying_step)
 
     assert_equal :retry, Autonomous::Phases::VerifyingStep.new(build).call

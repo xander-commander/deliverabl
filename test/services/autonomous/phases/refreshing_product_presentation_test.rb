@@ -17,7 +17,7 @@ class Autonomous::Phases::RefreshingProductPresentationTest < ActiveSupport::Tes
   end
 
   def build_with_repo_and_requirements
-    project = Project.create!(creator: users(:one), name: "Presentation refresh #{SecureRandom.hex(4)}", client_name: "Demo", project_kind: :personal_project)
+    project = Project.create!(creator: users(:one), name: "Presentation refresh #{SecureRandom.hex(4)}", client_name: "Demo")
     installation = users(:one).github_installations.create!(
       installation_id: SecureRandom.random_number(1_000_000), account_id: 1, account_login: "alex-gh", account_type: "User", repository_selection: "all", permissions: {}
     )
@@ -28,14 +28,14 @@ class Autonomous::Phases::RefreshingProductPresentationTest < ActiveSupport::Tes
   end
 
   test "retries when there is no GitHub repository yet" do
-    project = Project.create!(creator: users(:one), name: "No repo #{SecureRandom.hex(4)}", client_name: "Demo", project_kind: :personal_project)
+    project = Project.create!(creator: users(:one), name: "No repo #{SecureRandom.hex(4)}", client_name: "Demo")
     build = project.create_autonomous_build!(state: :refreshing_product_presentation)
 
     assert_equal :retry, Autonomous::Phases::RefreshingProductPresentation.new(build, github_client: FakeGithubClient.new).call
   end
 
   test "retries while finalized requirements are not yet available" do
-    project = Project.create!(creator: users(:one), name: "No requirements #{SecureRandom.hex(4)}", client_name: "Demo", project_kind: :personal_project)
+    project = Project.create!(creator: users(:one), name: "No requirements #{SecureRandom.hex(4)}", client_name: "Demo")
     installation = users(:one).github_installations.create!(
       installation_id: SecureRandom.random_number(1_000_000), account_id: 1, account_login: "alex-gh", account_type: "User", repository_selection: "all", permissions: {}
     )

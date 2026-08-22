@@ -75,20 +75,11 @@ class UserTest < ActiveSupport::TestCase
     assert_includes member.errors[:full_name], "can't be blank"
   end
 
-  test "member keeps shared project access after changing email" do
+  test "member can access their own created projects" do
     member = users(:two)
-    member.update!(email: "jamie-new@example.com")
-
-    assert_equal "jamie-new@example.com", projects(:private_app).reload.client_email
-    assert_includes member.accessible_projects, projects(:private_app)
-  end
-
-  test "member can access both created and shared projects" do
-    member = users(:two)
-    owned = member.projects.create!(name: "Owned", project_kind: :personal_project)
+    owned = member.projects.create!(name: "Owned")
 
     assert_includes member.accessible_projects, owned
-    assert_includes member.accessible_projects, projects(:private_app)
-    assert_includes member.shared_projects, projects(:private_app)
+    assert_not_includes member.accessible_projects, projects(:private_app)
   end
 end

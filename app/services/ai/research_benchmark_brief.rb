@@ -82,7 +82,6 @@ module Ai
     def input_text = [
       "Project: #{project.name}",
       ("Project description: #{project.description}" if project.description.present?),
-      "Project type: #{project.project_kind_label}",
       (@user_provided_comparables.any? ? "User-named comparable product(s): #{@user_provided_comparables.join(', ')}" : "The user did not name a comparable product.")
     ].compact.join("\n\n")
 

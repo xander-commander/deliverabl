@@ -13,12 +13,9 @@ class User < ApplicationRecord
 
   has_many :projects, foreign_key: :creator_id, inverse_of: :creator, dependent: :destroy
   has_many :feedbacks, dependent: :destroy
-  has_many :milestone_comments, dependent: :destroy
-  has_many :project_memberships, dependent: :nullify
   has_many :project_notes, dependent: :destroy
   has_many :ai_generations, dependent: :destroy
   has_many :project_activities, dependent: :nullify
-  has_many :project_applications, dependent: :destroy
   has_many :notifications, dependent: :destroy
   has_many :github_installations, dependent: :destroy
   has_many :railway_connections, dependent: :destroy
@@ -39,7 +36,6 @@ class User < ApplicationRecord
   before_validation :record_terms_acceptance, on: :create
   before_validation :normalize_username
   before_validation :promote_first_user, on: :create
-  after_update :move_private_project_access, if: :saved_change_to_email?
 
   def display_name
     return email.split("@").first if full_name.blank?
@@ -49,14 +45,7 @@ class User < ApplicationRecord
   end
 
   def accessible_projects
-    return Project.all if admin?
-
-    Project.where(creator_id: id).or(shared_projects)
-  end
-
-  def shared_projects
-    invited_ids = ProjectMembership.where(email: email.downcase).select(:project_id)
-    Project.where.not(creator_id: id).where("lower(client_email) = ? OR projects.id IN (?)", email.downcase, invited_ids)
+    admin? ? Project.all : projects
   end
 
   def public_profile?
@@ -90,8 +79,4 @@ class User < ApplicationRecord
     self.role = :admin unless User.exists?
   end
 
-  def move_private_project_access
-    previous_email, current_email = saved_change_to_email
-    Project.where("lower(client_email) = ?", previous_email.downcase).update_all(client_email: current_email.downcase, updated_at: Time.current)
-  end
 end

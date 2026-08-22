@@ -7,7 +7,7 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1", "Product pulse"
-    assert_select "section[aria-label='Admin metrics'] > *", count: 6
+    assert_select "section[aria-label='Admin metrics'] > *", count: 3
     assert_select "a[href='#{admin_users_path}']", text: /Total users.*View users/m
     assert_select "h2", "Feedback and suggestions"
     assert_select "body", text: /milestone-specific updates/
@@ -67,7 +67,7 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "Users"
     assert_select "table", text: /Alex Morgan.*Project creator/m
-    assert_select "table", text: /Steve Jobs.*Client \/ commenter/m
+    assert_select "table", text: /Steve Jobs.*Account only/m
     assert_select "form[action='#{admin_user_path(users(:one))}'] button", text: "Delete user"
     assert_select "form[action='#{admin_user_path(users(:admin))}']", count: 0
   end

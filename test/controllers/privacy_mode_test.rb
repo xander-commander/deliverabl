@@ -39,7 +39,7 @@ class PrivacyModeTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "signed-in dashboard and project tracker stay unbranded" do
+  test "signed-in dashboard stays unbranded" do
     with_privacy_mode do
       sign_in users(:one)
 
@@ -48,13 +48,6 @@ class PrivacyModeTest < ActionDispatch::IntegrationTest
       assert_select "title", text: "Dashboard"
       assert_select ".wordmark", count: 0
       assert_select "link[rel='icon'], link[rel='apple-touch-icon']", count: 0
-      assert_no_match(/\bdeliverabl\b/i, response.body)
-
-      project = projects(:public_website)
-      get client_project_url(project.share_token)
-      assert_response :success
-      assert_select "title", text: "#{project.name} status"
-      assert_select ".wordmark", count: 0
       assert_no_match(/\bdeliverabl\b/i, response.body)
     end
   end

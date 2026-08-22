@@ -8,21 +8,18 @@
       <div>
         <p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Your workspace</p>
         <h1 class="mt-3 text-4xl font-black tracking-[-0.04em] text-stone-950 sm:text-5xl">Projects</h1>
-        <p class="mt-3 max-w-2xl text-lg text-stone-600">Keep your own work moving and follow projects shared with you.</p>
+        <p class="mt-3 max-w-2xl text-lg text-stone-600">Keep your own work moving.</p>
       </div>
 
       <%= link_to "+ New project", new_project_path,
         class: "dashboard-new-project-action internal-primary-action px-6 py-3.5 text-center font-black text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300" %>
     </div>
 
-    <nav class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Project overview">
-      <% overview_links = [
+    <nav class="mt-10 grid gap-4 sm:grid-cols-2" aria-label="Project overview">
+      <% [
         ["Active projects", @active_projects.count, "active-projects"],
-        ["Projects shared with you", @shared_projects.count, "shared-with-you"],
         ["Completed projects", @completed_projects.count, "completed-projects"]
-      ] %>
-      <% overview_links.insert(1, ["Current applicant projects", @applicant_projects.count, "applicant-projects"]) if @applicant_projects.any? %>
-      <% overview_links.each do |label, count, anchor| %>
+      ].each do |label, count, anchor| %>
         <%= link_to "##{anchor}", class: "internal-stat-card group border-2 border-stone-950 bg-white p-5 transition" do %>
           <p class="text-sm font-semibold text-stone-500 group-hover:text-orange-700"><%= label %></p>
           <div class="mt-2 flex items-end justify-between"><p class="text-3xl font-black"><%= count %></p><span class="font-bold text-orange-600" aria-hidden="true">↓</span></div>
@@ -30,27 +27,15 @@
       <% end %>
     </nav>
 
-    <% if @applicant_projects.any? %><section id="applicant-projects" class="scroll-mt-6 pt-10" aria-labelledby="applicant-projects-heading">
-      <div class="flex items-center gap-3"><h2 id="applicant-projects-heading" class="text-2xl font-black">Current applicant projects</h2><span class="rounded-lg border border-stone-200 bg-white px-3 py-1 text-xs font-bold text-stone-500"><%= @applicant_projects.count %></span></div>
-      <div class="mt-5 grid gap-5 lg:grid-cols-2"><% @applicant_projects.each do |project| %><article class="internal-panel border-2 border-stone-950 bg-orange-50 p-6"><div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-black uppercase tracking-wider text-orange-700">Take-home assessment</p><h3 class="mt-2 text-xl font-black"><%= project.name %></h3></div><span class="rounded-full bg-white px-3 py-1.5 text-xs font-black"><%= pluralize(project.project_applications.size, "applicant") %></span></div><p class="mt-4 text-sm font-bold text-stone-600"><%= project.enrollment_deadline? ? "Close date #{project.enrollment_deadline.to_fs(:long)}" : "No close date" %> · <%= project.enrollment_status_label %></p><%= link_to "Review applicants and progress →", friendly_project_path(project.creator.username, project.slug), class: "mt-5 inline-flex font-black text-orange-700" %></article><% end %></div>
-    </section><% end %>
-
-
     <% [
-      ["Active projects", "active-projects", @active_projects, true, "No active projects yet."],
-      ["Projects shared with you", "shared-with-you", @shared_projects, false, "Projects shared with your email address will appear here."],
-      ["Completed projects", "completed-projects", @completed_projects, true, "Completed projects will appear here."]
-    ].each do |heading, anchor, projects, owned, empty_message| %>
+      ["Active projects", "active-projects", @active_projects, "No active projects yet."],
+      ["Completed projects", "completed-projects", @completed_projects, "Completed projects will appear here."]
+    ].each do |heading, anchor, projects, empty_message| %>
       <section id="<%= anchor %>" class="scroll-mt-6 pt-10" aria-labelledby="<%= anchor %>-heading">
         <div class="flex items-center gap-3"><h2 id="<%= anchor %>-heading" class="text-2xl font-black"><%= heading %></h2><span class="rounded-lg border border-stone-200 bg-white px-3 py-1 text-xs font-bold text-stone-500"><%= projects.count %></span></div>
-        <% if anchor == "shared-with-you" %>
-          <p class="mt-2 max-w-2xl text-sm font-semibold text-stone-600" data-testid="shared-projects-client-view-note">
-            Client view: these cards open the same project tracker your client or collaborator sees.
-          </p>
-        <% end %>
         <% if projects.any? %>
           <div class="mt-5 grid gap-5 lg:grid-cols-2">
-            <%= render partial: "project_card", collection: projects, as: :project, locals: { owned: owned } %>
+            <%= render partial: "project_card", collection: projects, as: :project %>
           </div>
         <% else %>
           <div class="internal-empty mt-5 border-2 border-dashed border-stone-950 bg-white px-5 py-8 text-sm text-stone-600"><%= empty_message %></div>
@@ -61,7 +46,7 @@
     <% if @created_projects.empty? %>
       <div class="internal-callout mt-10 border-2 border-stone-950 px-6 py-10 text-center">
         <h2 class="text-2xl font-black">Create your first project</h2>
-        <p class="mx-auto mt-2 max-w-md text-stone-600">Choose personal or client, then map the milestones that move it forward.</p>
+        <p class="mx-auto mt-2 max-w-md text-stone-600">Map the milestones that move it forward.</p>
         <%= link_to "Create a project", new_project_path, class: "internal-primary-action mt-6 inline-flex px-6 py-3 font-black text-white" %>
       </div>
     <% end %>

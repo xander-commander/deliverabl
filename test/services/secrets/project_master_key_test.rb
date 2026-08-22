@@ -55,7 +55,7 @@ class Secrets::ProjectMasterKeyTest < ActiveSupport::TestCase
   end
 
   test "destroying a project cleans up its secrets" do
-    project = Project.create!(creator: users(:one), name: "Temp secret project", client_name: "Temp", project_kind: :personal_project)
+    project = Project.create!(creator: users(:one), name: "Temp secret project", client_name: "Temp")
     Secrets::ProjectMasterKey.fetch_or_create!(project)
 
     assert_difference -> { ProjectSecret.count }, -1 do

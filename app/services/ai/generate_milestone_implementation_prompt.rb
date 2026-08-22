@@ -93,7 +93,6 @@ module Ai
         CURRENT PROJECT SNAPSHOT
         Project name: #{project.name}
         Project description: #{project.description.presence || "No standalone description recorded; synthesize from current evidence without inventing details."}
-        Project kind: #{project.project_kind_label}
         Intended project context/customer: #{project.context_name}
         Selected milestone: #{milestone.name}
 

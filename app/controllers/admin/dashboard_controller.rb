@@ -5,10 +5,7 @@ module Admin
       @stats = {
         users: User.count,
         creators: User.joins(:projects).distinct.count,
-        invitees: User.joins(:project_memberships).distinct.count,
-        invitees_who_created: User.joins(:project_memberships, :projects).distinct.count,
-        user_projects: Project.joins(:creator).where(users: { role: :member }).count,
-        projects_sent: Project.where.not(last_shared_at: nil).count
+        user_projects: Project.joins(:creator).where(users: { role: :member }).count
       }
       @feedbacks = Feedback.includes(:user).order(created_at: :desc)
       @projects = current_user.projects
