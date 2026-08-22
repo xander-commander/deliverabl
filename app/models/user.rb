@@ -12,6 +12,7 @@ class User < ApplicationRecord
   enum :role, { member: 0, admin: 2 }, default: :member
 
   has_many :projects, foreign_key: :creator_id, inverse_of: :creator, dependent: :destroy
+  has_many :purchases, dependent: :destroy
   has_many :feedbacks, dependent: :destroy
   has_many :project_notes, dependent: :destroy
   has_many :ai_generations, dependent: :destroy

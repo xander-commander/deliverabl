@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_22_165750) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_22_184619) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -358,6 +358,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_165750) do
     t.index ["featured_on_hire"], name: "index_projects_on_featured_on_hire"
   end
 
+  create_table "purchases", force: :cascade do |t|
+    t.integer "amount_cents", null: false
+    t.string "billing_interval"
+    t.datetime "consented_at"
+    t.datetime "created_at", null: false
+    t.string "currency", default: "usd", null: false
+    t.integer "kind", null: false
+    t.integer "product_price_cents"
+    t.bigint "project_id", null: false
+    t.string "refund_policy_version"
+    t.integer "status", default: 0, null: false
+    t.string "stripe_checkout_session_id"
+    t.string "stripe_subscription_id"
+    t.integer "subscription_price_cents"
+    t.string "terms_version"
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["project_id"], name: "index_purchases_on_project_id"
+    t.index ["stripe_checkout_session_id"], name: "index_purchases_on_stripe_checkout_session_id", unique: true
+    t.index ["user_id"], name: "index_purchases_on_user_id"
+  end
+
   create_table "qa_reports", force: :cascade do |t|
     t.integer "attempt_number", default: 1, null: false
     t.bigint "autonomous_build_id", null: false
@@ -403,6 +425,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_165750) do
     t.datetime "created_at", null: false
     t.boolean "privacy_mode", default: false, null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "subscriptions", force: :cascade do |t|
+    t.boolean "cancel_at_period_end", default: false, null: false
+    t.datetime "canceled_at"
+    t.datetime "created_at", null: false
+    t.datetime "current_period_end"
+    t.bigint "project_id", null: false
+    t.integer "status", default: 0, null: false
+    t.string "stripe_subscription_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id"], name: "index_subscriptions_on_project_id", unique: true
+    t.index ["stripe_subscription_id"], name: "index_subscriptions_on_stripe_subscription_id", unique: true
   end
 
   create_table "terms_acceptances", force: :cascade do |t|
@@ -471,9 +506,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_22_165750) do
   add_foreign_key "project_notes", "users"
   add_foreign_key "project_secrets", "projects"
   add_foreign_key "projects", "users", column: "creator_id"
+  add_foreign_key "purchases", "projects"
+  add_foreign_key "purchases", "users"
   add_foreign_key "qa_reports", "ai_generations", column: "generation_id"
   add_foreign_key "qa_reports", "autonomous_builds"
   add_foreign_key "qa_reports", "milestones"
   add_foreign_key "railway_connections", "users"
+  add_foreign_key "subscriptions", "projects"
   add_foreign_key "terms_acceptances", "users"
 end

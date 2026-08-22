@@ -19,6 +19,8 @@ class Project < ApplicationRecord
   has_one :autonomous_build, dependent: :destroy
   has_many :project_secrets, dependent: :destroy
   has_many :change_requests, -> { order(created_at: :desc) }, dependent: :destroy
+  has_many :purchases, dependent: :destroy
+  has_one :subscription, dependent: :destroy
   has_many_attached :resources
 
   enum :role_type, { developer: 0, designer: 1, other: 2 }, default: :developer
