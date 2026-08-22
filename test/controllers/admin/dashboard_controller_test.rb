@@ -154,6 +154,27 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_root_url
   end
 
+  test "unit economics section shows revenue, AI cost, and margin" do
+    project = projects(:public_website)
+    Purchase.record_consent!(user: project.creator, project: project, kind: :build_and_subscription, amount_cents: 330_00).update!(status: :paid)
+    change_request = project.change_requests.create!(user: project.creator, kind: :fix, description: "Fix", status: :scoped, scope_summary: "Fix it", scoped_item_names: [ "Fix it" ])
+    Purchase.record_consent!(user: project.creator, project: project, kind: :step, amount_cents: 10_00, change_request: change_request).update!(status: :paid)
+    project.create_subscription!(stripe_subscription_id: "sub_econ_1", status: :active)
+    project.ai_generations.create!(user: project.creator, feature: :additional_milestone, status: :succeeded, generated_at: Time.current, cost_cents: 40_00)
+    project.create_autonomous_build!(state: :blocked, blocked_reason: "budget_exhausted", budget_cents: 60_00, spent_cents: 60_00)
+    sign_in users(:admin)
+
+    get admin_root_url
+
+    assert_response :success
+    assert_select "h2", "Revenue vs. AI cost"
+    assert_select "section[aria-labelledby='business-heading']", text: /\$340\.00/
+    assert_select "section[aria-labelledby='business-heading']", text: /\$40\.00/
+    assert_select "section[aria-labelledby='business-heading']", text: /\$300\.00/
+    assert_select "section[aria-labelledby='business-heading']", text: /Blocked on budget.*1/m
+    assert_select "section[aria-labelledby='business-heading']", text: /Fix\/feature requests by status/
+  end
+
   test "admin can update feedback status and respond to the user" do
     sign_in users(:admin)
     feedback = feedbacks(:feature_request)

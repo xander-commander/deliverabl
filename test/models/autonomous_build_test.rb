@@ -110,6 +110,30 @@ class AutonomousBuildTest < ActiveSupport::TestCase
     assert_equal 150, build.reload.spent_cents
   end
 
+  test "record_spend! logs a warning exactly once per crossed budget threshold" do
+    build = projects(:public_website).create_autonomous_build!(state: :building, budget_cents: 100_00, spent_cents: 0)
+
+    logged = capture_warnings { build.record_spend!(50_00) }
+    assert_equal [ 50 ], logged
+
+    logged = capture_warnings { build.record_spend!(1) }
+    assert_empty logged
+
+    logged = capture_warnings { build.record_spend!(25_00) }
+    assert_equal [ 75 ], logged
+
+    logged = capture_warnings { build.record_spend!(15_00) }
+    assert_equal [ 90 ], logged
+  end
+
+  test "record_spend! never warns when no budget is set" do
+    build = projects(:public_website).create_autonomous_build!(state: :building, spent_cents: 0)
+
+    logged = capture_warnings { build.record_spend!(1_000_00) }
+
+    assert_empty logged
+  end
+
   test "budget_exhausted? is false when no budget has been set" do
     build = projects(:public_website).create_autonomous_build!(state: :building, spent_cents: 1_000_00)
 
@@ -145,5 +169,22 @@ class AutonomousBuildTest < ActiveSupport::TestCase
 
     build.update!(spent_cents: 60_00)
     assert build.budget_exhausted?
+  end
+
+  private
+
+  def capture_warnings
+    logged = []
+    original_logger = Rails.logger
+    Rails.logger = Logger.new(StringIO.new).tap do |logger|
+      logger.define_singleton_method(:warn) do |message|
+        parsed = JSON.parse(message)
+        logged << parsed["threshold_percent"] if parsed["event"] == "autonomous_build.budget_threshold_crossed"
+      end
+    end
+    yield
+    logged
+  ensure
+    Rails.logger = original_logger
   end
 end

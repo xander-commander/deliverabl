@@ -35,6 +35,38 @@
       <% [["Project creators", @stats[:creators]], ["User-created projects", @stats[:user_projects]]].each do |label, value| %><article class="internal-stat-card border-2 border-stone-950 bg-white p-6"><p class="text-sm font-bold text-stone-500"><%= label %></p><p class="mt-2 text-4xl font-black"><%= value %></p></article><% end %>
     </section>
 
+    <section class="mt-10" aria-labelledby="business-heading">
+      <p class="text-xs font-black uppercase tracking-wider text-orange-700">Unit economics</p>
+      <h2 id="business-heading" class="mt-2 text-2xl font-black">Revenue vs. AI cost</h2>
+      <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <article class="internal-stat-card border-2 border-stone-950 bg-white p-6"><p class="text-sm font-bold text-stone-500">Revenue collected</p><p class="mt-2 text-4xl font-black"><%= number_to_currency(@business[:revenue_cents] / 100.0) %></p><p class="mt-2 text-xs font-bold text-stone-500"><%= number_to_currency(@business[:build_revenue_cents] / 100.0) %> builds · <%= number_to_currency(@business[:step_revenue_cents] / 100.0) %> fixes</p></article>
+        <article class="internal-stat-card border-2 border-stone-950 bg-white p-6"><p class="text-sm font-bold text-stone-500">AI cost (all time)</p><p class="mt-2 text-4xl font-black"><%= number_to_currency(@business[:ai_cost_cents] / 100.0) %></p></article>
+        <article class="internal-stat-card border-2 border-stone-950 bg-white p-6"><p class="text-sm font-bold text-stone-500">Margin</p><p class="mt-2 text-4xl font-black <%= @business[:margin_cents].negative? ? "text-red-600" : "text-emerald-700" %>"><%= number_to_currency(@business[:margin_cents] / 100.0) %></p></article>
+        <article class="internal-stat-card border-2 border-stone-950 bg-white p-6"><p class="text-sm font-bold text-stone-500">Monthly recurring revenue</p><p class="mt-2 text-4xl font-black"><%= number_to_currency(@business[:monthly_recurring_revenue_cents] / 100.0) %></p><p class="mt-2 text-xs font-bold text-stone-500"><%= @business[:active_subscriptions] %> active · <%= @business[:canceled_subscriptions] %> canceled</p></article>
+      </div>
+
+      <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <article class="internal-stat-card border-2 <%= @business[:budget_exhausted_builds].positive? ? "border-red-600" : "border-stone-950" %> bg-white p-6"><p class="text-sm font-bold text-stone-500">Blocked on budget</p><p class="mt-2 text-4xl font-black <%= @business[:budget_exhausted_builds].positive? ? "text-red-600" : "" %>"><%= @business[:budget_exhausted_builds] %></p></article>
+        <article class="internal-stat-card border-2 border-stone-950 bg-white p-6"><p class="text-sm font-bold text-stone-500">Nearing budget (75%+)</p><p class="mt-2 text-4xl font-black"><%= @business[:builds_near_budget] %></p></article>
+        <article class="internal-stat-card border-2 border-stone-950 bg-white p-6"><p class="text-sm font-bold text-stone-500">Autonomous projects</p><p class="mt-2 text-4xl font-black"><%= @business[:autonomous_projects] %></p></article>
+        <article class="internal-stat-card border-2 border-stone-950 bg-white p-6">
+          <p class="text-sm font-bold text-stone-500">Builds by state</p>
+          <ul class="mt-2 grid gap-1 text-sm font-bold">
+            <% @business[:builds_by_state].each do |state, count| %><li class="flex justify-between gap-2"><span class="text-stone-600"><%= state.humanize %></span><span><%= count %></span></li><% end %>
+          </ul>
+        </article>
+      </div>
+
+      <% if @business[:change_requests_by_status].any? %>
+        <div class="mt-4 internal-stat-card border-2 border-stone-950 bg-white p-6">
+          <p class="text-sm font-bold text-stone-500">Fix/feature requests by status</p>
+          <ul class="mt-2 grid gap-1 text-sm font-bold sm:grid-cols-4">
+            <% @business[:change_requests_by_status].each do |status, count| %><li class="flex justify-between gap-2"><span class="text-stone-600"><%= status.humanize %></span><span><%= count %></span></li><% end %>
+          </ul>
+        </div>
+      <% end %>
+    </section>
+
     <section class="mt-10" aria-labelledby="admin-projects-heading"><div class="flex items-end justify-between gap-4"><div><p class="text-xs font-black uppercase tracking-wider text-orange-700">Hire Us page</p><h2 id="admin-projects-heading" class="mt-2 text-2xl font-black">Featured prototypes</h2></div><%= link_to "+ New prototype", new_project_path, class: "internal-primary-action px-5 py-3 text-sm font-black text-white" %></div><% if @projects.any? %><div class="mt-5 grid gap-4 lg:grid-cols-2"><% @projects.each do |project| %><article class="border-2 border-stone-950 bg-white p-5"><div class="flex items-start justify-between gap-3"><div><p class="text-xs font-black uppercase tracking-wider text-orange-700">Project</p><h3 class="mt-2 text-xl font-black"><%= project.name %></h3></div><span class="rounded-full bg-stone-100 px-3 py-1 text-xs font-black"><%= @project_progress.fetch(project.id) %>%</span></div><div class="mt-5 flex flex-wrap items-center gap-4"><%= link_to "Open", friendly_project_path(project.creator.username, project.slug), class: "text-sm font-black text-orange-700" %><%= link_to "Edit", edit_project_path(project), class: "text-sm font-black text-stone-600" %><%= button_to(project.featured_on_hire? ? "Remove from /hire" : "Feature on /hire", project_path(project), method: :patch, params: { project: { featured_on_hire: !project.featured_on_hire? } }, form: { class: "inline-flex items-center" }, class: "inline-flex items-center text-sm font-black text-blue-700") %><%= button_to "Delete", project_path(project), method: :delete, params: { delete_confirmation: "DELETE" }, data: { turbo_confirm: "Delete #{project.name} permanently?" }, form: { class: "inline-flex items-center" }, class: "inline-flex items-center text-sm font-black text-red-700" %></div></article><% end %></div><% else %><p class="mt-5 border-2 border-dashed border-stone-950 bg-white p-8 text-stone-500">No Hire Us prototypes yet.</p><% end %></section>
 
     <section class="internal-panel mt-10 overflow-hidden border-2 border-stone-950 bg-white" aria-labelledby="feedback-queue-heading">

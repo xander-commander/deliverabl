@@ -108,8 +108,12 @@ class AutonomousBuild < ApplicationRecord
     awaiting_continue_to_build? && !project.purchases.build_and_subscription.paid.exists?
   end
 
+  BUDGET_ALERT_THRESHOLDS = [ 50, 75, 90 ].freeze
+
   def record_spend!(cents)
+    before = spent_cents.to_i
     increment!(:spent_cents, cents)
+    warn_on_budget_threshold_crossed!(before)
   end
 
   def budget_exhausted?
@@ -166,5 +170,21 @@ class AutonomousBuild < ApplicationRecord
     return "Your roadmap is ready to review." if awaiting_continue_to_build?
 
     STATUS_COPY.fetch(state, "Working on your application…")
+  end
+
+  private
+
+  def warn_on_budget_threshold_crossed!(spent_before)
+    return if budget_cents.blank? || budget_cents.zero?
+
+    BUDGET_ALERT_THRESHOLDS.each do |threshold|
+      mark = budget_cents * threshold / 100.0
+      next unless spent_before < mark && spent_cents >= mark
+
+      Rails.logger.warn({
+        event: "autonomous_build.budget_threshold_crossed",
+        autonomous_build_id: id, threshold_percent: threshold, spent_cents: spent_cents, budget_cents: budget_cents
+      }.to_json)
+    end
   end
 end
