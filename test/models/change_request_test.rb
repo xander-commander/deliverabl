@@ -27,7 +27,7 @@ class ChangeRequestTest < ActiveSupport::TestCase
     change_request = projects(:public_website).change_requests.build(user: users(:one), kind: :test, description: "Check that checkout works")
 
     assert change_request.valid?
-    assert_equal %w[fix feature design test], ChangeRequest.kinds.keys
+    assert_equal %w[fix test feature design], ChangeRequest.kinds.keys
   end
 
   test "notes can be attached to a change request" do

@@ -14,6 +14,7 @@
         </div>
       </div>
       <div class="flex flex-wrap gap-3">
+        <%= link_to "View Project Tracker ↗", tracker_project_path(@project), target: "_blank", rel: "noopener", class: "internal-secondary-action border-2 border-stone-950 bg-white px-5 py-3 text-sm font-black" %>
         <%= link_to "Edit project", edit_project_path(@project), class: "internal-dark-action px-5 py-3 text-sm font-black text-white", data: { turbo_frame: "_top" } %>
       </div>
     </div>

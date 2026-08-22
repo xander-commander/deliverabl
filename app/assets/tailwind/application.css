@@ -240,6 +240,19 @@ textarea,
   .studio-toy-sparkle { animation: none; }
 }
 
+.tracker-current-step {
+  animation: tracker-current-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes tracker-current-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.9), 0 0 20px rgba(250, 204, 21, 0.4); }
+  50% { box-shadow: 0 0 0 7px rgba(250, 204, 21, 0.2), 0 0 32px rgba(250, 204, 21, 0.7); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tracker-current-step { animation: none; box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.9), 0 0 20px rgba(250, 204, 21, 0.4); }
+}
+
 .studio-diy-loop {
   position: relative;
   width: min(100%, 21rem);

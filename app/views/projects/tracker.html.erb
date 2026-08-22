@@ -1,0 +1,16 @@
+<% content_for :title, "#{@project.name} tracker | deliverabl" %>
+
+<main class="internal-shell min-h-screen text-stone-950">
+  <header class="border-b-2 border-stone-950 bg-white">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
+      <%= render "shared/wordmark" %>
+      <%= link_to "← Back to project", friendly_project_path(@project.creator.username, @project.slug), class: "text-sm font-black text-orange-700" %>
+    </div>
+  </header>
+
+  <section class="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+    <turbo-frame id="project-tracker-frame" src="<%= tracker_frame_project_path(@project) %>" data-controller="roadmap-status" data-roadmap-status-interval-value="25000">
+      <%= render "projects/tracker", top_margin: "mt-0" %>
+    </turbo-frame>
+  </section>
+</main>

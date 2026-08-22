@@ -53,7 +53,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Website Refresh"
     assert_select "body[data-controller~='theme'][data-authenticated='true']"
     assert_select "button.theme-toggle[data-action='theme#toggle'][aria-label='Switch to dark mode']", count: 1
-    assert_select "section[aria-label='Milestone progress tracker']", count: 0
+    assert_select "section[aria-label='Project step tracker']", count: 0
     assert_select "h2", "Project setup"
     assert_select "body", text: /Project summary/
     assert_select "[data-testid='project-deadline']", text: /September 18, 2026.*(?:days away|Today|days ago)/m
@@ -251,7 +251,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to friendly_project_url(project.creator.username, project.slug)
     assert project.reload.show_on_portfolio?
     get portfolio_url(project.creator.username)
-    assert_select "section[aria-label='Milestone progress tracker']"
+    assert_select "section[aria-label='Project step tracker']"
   end
 
   test "creator can save and see multiple project notes" do

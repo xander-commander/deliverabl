@@ -8,6 +8,10 @@ class ChangeRequest < ApplicationRecord
       description: "What's not working the way it should?",
       desired_outcome: "How should it behave instead?"
     },
+    "test" => {
+      description: "What should Deliverabl verify is working correctly?",
+      desired_outcome: "What does 'working correctly' look like here?"
+    },
     "feature" => {
       description: "What would you like added?",
       desired_outcome: "What should someone be able to do when this is finished?",
@@ -16,10 +20,6 @@ class ChangeRequest < ApplicationRecord
     "design" => {
       description: "What would you like to look or feel different?",
       inspiration_reference: "Is there a design you're inspired by that you'd like to imitate? Paste a link, or attach a screenshot below."
-    },
-    "test" => {
-      description: "What should Deliverabl verify is working correctly?",
-      desired_outcome: "What does 'working correctly' look like here?"
     }
   }.freeze
   SHARED_QUESTION = { preserve_notes: "Anything we should preserve or avoid changing?" }.freeze
@@ -36,7 +36,7 @@ class ChangeRequest < ApplicationRecord
   # approval and payment. in_progress: paid and building. See Ai::ScopeChangeRequest
   # and Purchases::ChargeStep.
   enum :status, { submitted: 0, in_progress: 1, completed: 2, scoped: 3 }
-  enum :kind, { fix: 0, feature: 1, design: 2, test: 3 }
+  enum :kind, { fix: 0, test: 3, feature: 1, design: 2 }
 
   validates :description, presence: true, length: { maximum: MAX_FIELD_LENGTH }
   validates :desired_outcome, :preserve_notes, :inspiration_reference, length: { maximum: MAX_FIELD_LENGTH }

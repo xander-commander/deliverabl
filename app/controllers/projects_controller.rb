@@ -1,13 +1,23 @@
 class ProjectsController < ApplicationController
   before_action :authenticate_user!
   before_action :require_github_connection!, only: [ :new, :create ]
-  before_action :set_project, only: [ :show, :edit, :update, :destroy ]
+  before_action :set_project, only: [ :show, :edit, :update, :destroy, :tracker, :tracker_frame ]
   before_action :load_project_workspace, only: :show
 
   def show
     load_used_milestone_sources
     load_roadmap_generation
     load_milestone_implementation_prompts
+  end
+
+  def tracker
+  end
+
+  # A distinct endpoint for the tracker's polling turbo-frame — Turbo refuses to
+  # load a frame whose src matches the current page's own URL, so the frame on
+  # the #tracker page can't just point back at itself.
+  def tracker_frame
+    render partial: "tracker_frame"
   end
 
   def friendly

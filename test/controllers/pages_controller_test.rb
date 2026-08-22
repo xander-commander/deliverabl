@@ -168,7 +168,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", project.creator.display_name
     assert_select "h2", project.name
-    assert_select "section[aria-label='Milestone progress tracker']"
+    assert_select "section[aria-label='Project step tracker']"
     assert_select "form", count: 0
   end
 

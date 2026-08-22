@@ -6,6 +6,10 @@ Rails.application.routes.draw do
   resources :terms_acceptances, only: [ :create ]
   resource :terms_review, only: [ :show ]
   resources :projects do
+    member do
+      get :tracker
+      get :tracker_frame
+    end
     resources :milestones, only: [ :create, :update, :destroy ] do
       collection { delete :destroy_all }
       member do
