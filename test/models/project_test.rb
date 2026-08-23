@@ -18,15 +18,6 @@ class ProjectTest < ActiveSupport::TestCase
     assert project.reload.autonomous?
   end
 
-  test "only completed projects can be published to a portfolio" do
-    project = projects(:public_website)
-
-    project.show_on_portfolio = true
-
-    assert_not project.valid?
-    assert_includes project.errors[:show_on_portfolio], "is only available for completed projects"
-  end
-
   test "all projects are forced private" do
     project = projects(:public_website)
     project.visibility = :public_link

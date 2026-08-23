@@ -8,9 +8,6 @@ module Admin
         user_projects: Project.joins(:creator).where(users: { role: :member }).count
       }
       @feedbacks = Feedback.includes(:user).order(created_at: :desc)
-      @projects = current_user.projects
-        .includes(:creator, milestones: :milestone_items).order(updated_at: :desc)
-      @project_progress = @projects.to_h { |project| [ project.id, project.progress_percentage ] }
       @business = business_stats
     end
 

@@ -92,8 +92,6 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{project_milestones_path(project)}'] label", text: /Due date \(optional\)/, count: 1 do
       assert_select "input[name='milestone[due_date]'][type='date']", count: 1
     end
-    assert_select "[data-testid='project-main-column'] aside.hire-cta-subtle", text: /Optional build services/
-    assert_select "[data-testid='project-main-column'] aside a[href='#{hire_path}']", text: /Explore build services/
     assert_select "[data-testid='project-activity-panel'][aria-labelledby='project-activity-heading']"
     assert_select "[data-testid='project-activity-scroll'].overflow-y-auto"
     assert_select "[data-testid='jira-import-card'] a[href='#{project_jira_import_path(project)}']", text: "Import Jira CSV →"
@@ -232,23 +230,6 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "label", text: /requirements\.md.*Already used to generate milestones/m, count: 1
     assert_select "label", text: /other-work\.csv.*Already used to generate milestones/m, count: 0
     assert_select "#proposal_document_#{other_resource.id}", count: 1
-  end
-
-  test "creator can publish a completed project tracker to their portfolio" do
-    project = projects(:public_website)
-    project.milestones.update_all(status: Milestone.statuses.fetch("completed"), completed_at: Time.current)
-    project.milestones.each { |milestone| milestone.milestone_items.update_all(completed: true) }
-    sign_in users(:one)
-
-    get project_url(project)
-    assert_select "section[aria-labelledby='portfolio-publishing-heading']", text: /Add it to your portfolio/
-
-    patch project_url(project), params: { project: { show_on_portfolio: true } }
-
-    assert_redirected_to friendly_project_url(project.creator.username, project.slug)
-    assert project.reload.show_on_portfolio?
-    get portfolio_url(project.creator.username)
-    assert_select "section[aria-label='Project step tracker']"
   end
 
   test "creator can save and see multiple project notes" do

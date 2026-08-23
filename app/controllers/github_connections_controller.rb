@@ -17,11 +17,17 @@ class GithubConnectionsController < ApplicationController
     raise ActiveRecord::RecordNotFound unless installation.user_id == current_user.id
 
     access_token = installation.user_access_token
-    github_client.revoke_authorization(access_token) if access_token.present?
+    # A stale or already-invalid token means the remote revoke call itself fails —
+    # that's not a reason to leave the customer stuck with a broken connection
+    # they can't remove. Disconnect locally either way; GitHub's own record of
+    # the authorization can be cleaned up on their end if the remote call failed.
+    begin
+      github_client.revoke_authorization(access_token) if access_token.present?
+    rescue Github::Client::Error => error
+      Rails.logger.warn(event: "github_connection.revoke_failed", user_id: current_user.id, error_class: error.class.name)
+    end
     installations_for_token(access_token, fallback: installation).each(&:mark_revoked!)
     redirect_to edit_user_registration_path(anchor: "github-connection"), notice: "GitHub unlinked from Deliverabl. Your repositories and code remain in GitHub."
-  rescue Github::Client::Error => error
-    redirect_to edit_user_registration_path(anchor: "github-connection"), alert: "GitHub could not be unlinked: #{error.message}"
   end
 
   private

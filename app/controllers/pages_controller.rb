@@ -7,38 +7,14 @@ class PagesController < ApplicationController
     @project.milestones[2].name = "Delivery"
   end
 
-  def hire
-    @featured_projects = Project.where(featured_on_hire: true, creator: User.admin)
-      .includes(:creator, milestones: :milestone_items).order(updated_at: :desc).limit(4)
-    @hire_inquiry = HireInquiry.new
-  end
-
   def showcase
     @showcase_videos = ShowcaseVideo.published.display_order
-  end
-
-  def hire_project
-    @project = Project.where(featured_on_hire: true, creator: User.admin)
-      .with_attached_resources.includes(:creator, { project_activities: :user }, milestones: [ :milestone_items, { screenshots_attachments: :blob } ]).find(params[:id])
   end
 
   def privacy
   end
 
   def terms
-  end
-
-  def portfolio
-    @portfolio_user = User.find_by!("lower(username) = ?", params[:username].to_s.downcase)
-    if @portfolio_user.profile_private? && current_user != @portfolio_user
-      render_not_found
-      return
-    end
-    @projects = @portfolio_user.projects.where(show_on_portfolio: true)
-      .with_attached_resources
-      .includes(:creator, { project_activities: :user }, milestones: [ :milestone_items, { screenshots_attachments: :blob } ])
-      .order(updated_at: :desc)
-      .select(&:complete?)
   end
 
   private

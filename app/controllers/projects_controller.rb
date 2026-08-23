@@ -131,10 +131,9 @@ class ProjectsController < ApplicationController
   def project_params
     params.require(:project).permit(
       :name, :client_name, :role_type, :other_role,
-      :deadline, :resource_url, :show_on_portfolio,
-      :demo_url, :description, :featured_on_hire, resources: []
+      :deadline, :resource_url,
+      :demo_url, :description, resources: []
     )
-      .tap { |permitted| permitted.delete(:featured_on_hire) unless current_user.admin? }
   end
 
   def updated_project_area(attributes, resources)

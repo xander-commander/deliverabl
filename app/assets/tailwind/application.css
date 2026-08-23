@@ -3309,30 +3309,6 @@ html[data-theme="dark"] body[data-authenticated="true"] .internal-shell .private
   color: #a9c0ff !important;
 }
 
-html[data-theme="dark"] body[data-authenticated="true"] .internal-shell .hire-cta-subtle {
-  border-color: #7da2ff !important;
-  background: #181b22;
-  box-shadow: 6px 6px 0 #4264e8;
-}
-
-html[data-theme="dark"] body[data-authenticated="true"] .internal-shell .hire-cta-subtle h2 {
-  color: #f8fafc !important;
-}
-
-html[data-theme="dark"] body[data-authenticated="true"] .internal-shell .hire-cta-subtle p {
-  color: #cbd5e1 !important;
-}
-
-html[data-theme="dark"] body[data-authenticated="true"] .internal-shell .hire-cta-subtle > a {
-  border-color: #a9c0ff !important;
-  background: #252b35 !important;
-  color: #f8fafc !important;
-}
-
-html[data-theme="dark"] body[data-authenticated="true"] .internal-shell .hire-cta-subtle > a:hover {
-  border-color: #d9ff57 !important;
-  color: #d9ff57 !important;
-}
 
 html[data-theme="dark"] body[data-authenticated="true"] .internal-shell .dashboard-new-project-action {
   border-color: #f8fafc;

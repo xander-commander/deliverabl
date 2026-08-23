@@ -98,13 +98,9 @@ Rails.application.routes.draw do
     resources :showcase_videos, except: :show
   end
   get "/showcase", to: "pages#showcase", as: :showcase
-  get "/hire", to: "pages#hire", as: :hire
   get "/privacy", to: "pages#privacy", as: :privacy
   get "/terms", to: "pages#terms", as: :terms
-  resources :hire_inquiries, only: :create
-  get "/hire/projects/:id", to: "pages#hire_project", as: :hire_project
   get "/:username/:project_slug", to: "projects#friendly", as: :friendly_project
-  get "/:username", to: "pages#portfolio", as: :portfolio
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.

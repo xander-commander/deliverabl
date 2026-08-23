@@ -12,7 +12,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     get dashboard_url
     assert_response :success
     assert_select "h1", text: "Projects"
-    assert_select "a", text: "Edit profile", minimum: 1
+    assert_select "a", text: "Settings", minimum: 1
     assert_select "a[aria-label='deliverabl dashboard']"
   end
 

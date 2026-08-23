@@ -10,13 +10,6 @@
     <div class="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3"><p class="text-sm font-bold">Private by default</p><p class="mt-1 text-xs leading-5 text-stone-500">Only you can access this project.</p></div>
   </div>
 
-  <% if project.persisted? && (project.portfolio_eligible? || project.show_on_portfolio?) %>
-    <label class="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-stone-950 bg-lime-100 p-5">
-      <%= form.check_box :show_on_portfolio, class: "mt-1 size-5 shrink-0" %>
-      <span><span class="block font-black">Show this completed project on my portfolio</span><span class="mt-1 block text-sm leading-6 text-stone-600">Publishes a read-only version of its tracker at <%= portfolio_path(project.creator.username) %>.</span></span>
-    </label>
-  <% end %>
-
   <% if @ai_mode && !project.persisted? %>
     <section class="rounded-2xl border-2 border-orange-400 bg-orange-50 p-5">
       <%= label_tag :requirements, "Requirements, brief, or notes", class: "text-sm font-black" %>

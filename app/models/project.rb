@@ -38,8 +38,6 @@ class Project < ApplicationRecord
   validate :demo_url_is_http
   validate :resources_are_supported
   validate :project_name_available
-  validate :portfolio_requires_completed_project
-  validate :hire_feature_requires_admin
 
   before_validation :set_slug_from_name, if: -> { name_changed? || slug.blank? }
   before_validation :enforce_private_visibility
@@ -142,10 +140,6 @@ class Project < ApplicationRecord
     milestones.any? && progress_percentage == 100
   end
 
-  def portfolio_eligible?
-    complete?
-  end
-
   private
 
   def set_slug_from_name
@@ -202,12 +196,5 @@ class Project < ApplicationRecord
 
     errors.add(:resources, "can include at most 5 images per project") if images > MATERIAL_MAX_IMAGES
     errors.add(:resources, "can include at most #{MATERIAL_MAX_DOCUMENTS} PDF or CSV documents per project") if documents > MATERIAL_MAX_DOCUMENTS
-  end
-  def portfolio_requires_completed_project
-    errors.add(:show_on_portfolio, "is only available for completed projects") if show_on_portfolio? && !complete?
-  end
-
-  def hire_feature_requires_admin
-    errors.add(:featured_on_hire, "can only be managed by an administrator") if featured_on_hire? && creator.present? && !creator.admin?
   end
 end

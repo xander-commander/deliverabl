@@ -127,61 +127,6 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='mailto:privacy@deliverabl.io']", minimum: 1
   end
 
-  test "hire page describes the kinds of projects deliverabl builds" do
-    get hire_url
-
-    assert_response :success
-    assert_select "title", text: "Built by deliverabl"
-    assert_select "h1", text: /You bring the problem\.\s+We’ll build the prototype\./
-    assert_select "h2", text: "Smart prototypes that prove the idea"
-    assert_select "h2", text: "API-powered MVPs"
-    assert_select "h2", text: "Small SaaS tools and automations"
-    assert_select "h2", text: "Built to prove the idea."
-    assert_select "strong", text: "not production-ready"
-    assert_select "body", text: /your own team or another development partner to take forward/
-    assert_select "body", text: /Typical projects/, count: 0
-  end
-
-  test "hire page shows exactly four admin-managed featured project trackers" do
-    projects = 4.times.map do |index|
-      project = users(:admin).projects.create!(name: "Featured prototype #{index + 1}", client_name: "Prototype client", featured_on_hire: true)
-      project.milestones.create!(name: "Prototype milestone", status: :current)
-      project
-    end
-
-    get hire_url
-
-    assert_response :success
-    assert_select "section[aria-labelledby='featured-work-heading'] article", count: 4
-    assert_select "section[aria-labelledby='featured-work-heading'] article > p:first-child", text: "Prototype client", count: 4
-    projects.each { |project| assert_select "a[href='#{hire_project_path(project)}']", text: /View prototype tracker/ }
-  end
-
-  test "public portfolio only shows completed projects selected by their creator" do
-    project = projects(:public_website)
-    project.milestones.update_all(status: Milestone.statuses.fetch("completed"), completed_at: Time.current)
-    project.milestones.each { |milestone| milestone.milestone_items.update_all(completed: true) }
-    project.update!(show_on_portfolio: true)
-
-    get portfolio_url(project.creator.username)
-
-    assert_response :success
-    assert_select "h1", project.creator.display_name
-    assert_select "h2", project.name
-    assert_select "section[aria-label='Project step tracker']"
-    assert_select "form", count: 0
-  end
-
-  test "unknown and private profiles use the standard not found page" do
-    get portfolio_url("nobody_here")
-    assert_response :not_found
-
-    users(:one).update!(profile_private: true)
-    get portfolio_url(users(:one).username)
-    assert_response :not_found
-  end
-
-
   test "Chrome DevTools probe receives an empty successful response" do
     get "/.well-known/appspecific/com.chrome.devtools.json"
 

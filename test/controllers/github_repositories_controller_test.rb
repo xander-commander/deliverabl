@@ -407,7 +407,7 @@ class GithubRepositoriesControllerTest < ActionDispatch::IntegrationTest
     assert_predicate other_installation.reload, :active?
   end
 
-  test "failed GitHub revocation does not claim the account was unlinked" do
+  test "unlinks locally even when the remote GitHub revocation call fails" do
     installation = create_installation
     fake = FakeGithubClient.new(error: Github::Client::Error.new("GitHub is unavailable right now. Please try again."))
 
@@ -415,9 +415,9 @@ class GithubRepositoriesControllerTest < ActionDispatch::IntegrationTest
       delete github_connection_url, params: { github_installation_id: reference(installation) }
     end
 
-    assert_predicate installation.reload, :active?
+    assert_not_predicate installation.reload, :active?
     assert_redirected_to edit_user_registration_url(anchor: "github-connection")
-    assert_match(/could not be unlinked/, flash[:alert])
+    assert_match(/GitHub unlinked from Deliverabl/, flash[:notice])
   end
 
   private

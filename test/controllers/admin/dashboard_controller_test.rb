@@ -13,7 +13,6 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /milestone-specific updates/
     assert_select "textarea[name='feedback[admin_response]']", minimum: 1
     assert_select "select[name='feedback[status]'] option", text: "Resolved", minimum: 1
-    assert_select "a[href='#{hire_path}']", text: "Hire Us page", minimum: 1
     assert_select "section[aria-label='Admin metrics']", text: /User-created projects/
     assert_select "section[aria-labelledby='privacy-mode-heading'] [role='switch'][aria-checked='false']"
   end
@@ -53,7 +52,7 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     get edit_user_registration_url
 
     assert_response :success
-    assert_select "body", text: /Admin profile/
+    assert_select "body", text: /Admin settings/
     assert_select "input[name='user[full_name]']"
     assert_select "input[name='user[username]']"
     assert_select "select[name='user[time_zone]']"
@@ -116,19 +115,9 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_root_url
   end
 
-  test "admin only sees and manages admin-owned Hire Us projects" do
-    admin_project = users(:admin).projects.create!(name: "Admin prototype", client_name: "Prototype")
+  test "admin cannot edit another user's project" do
     user_project = projects(:public_website)
     sign_in users(:admin)
-
-    get admin_root_url
-
-    assert_response :success
-    assert_select "article", text: /Admin prototype/ do
-      assert_select "a[href='#{edit_project_path(admin_project)}']", text: "Edit"
-      assert_select "form[action='#{project_path(admin_project)}'] button", text: "Feature on /hire"
-    end
-    assert_select "article", text: /Website Refresh/, count: 0
 
     get edit_project_url(user_project)
     assert_response :not_found
